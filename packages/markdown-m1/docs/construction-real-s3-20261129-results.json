@@ -1,0 +1,236 @@
+{
+  "main": "be8d2fd18531770a4db01acbf58cdb55224a8a4a",
+  "passed": true,
+  "runtime_files_match_main": 74,
+  "counts": {
+    "target": {
+      "unit": "operation",
+      "total": 40,
+      "registered": 40,
+      "unattempted": 0,
+      "outcome_unknown": 0,
+      "skipped": 0,
+      "verified": 40,
+      "verification_pending": 0,
+      "mismatch": 0,
+      "verification_error": 0
+    },
+    "third": {
+      "unit": "operation",
+      "total": 36,
+      "registered": 36,
+      "unattempted": 0,
+      "outcome_unknown": 0,
+      "skipped": 0,
+      "verified": 36,
+      "verification_pending": 0,
+      "mismatch": 0,
+      "verification_error": 0
+    }
+  },
+  "normal_use": {
+    "password_reset_and_member_login": true,
+    "member_visible_guest_blocked": true,
+    "acf_editor_value_retained": true,
+    "updated_cf7_title": true,
+    "block_image_served": true,
+    "flamingo_readable_without_resend": true
+  },
+  "failure_retry": {
+    "source": {
+      "commit_failure_not_success": true,
+      "previous_commit_and_boundary_retained": true,
+      "retry_confirmed": true,
+      "before": 8,
+      "after": 29
+    },
+    "target": {
+      "commit_failure_not_success": true,
+      "previous_commit_and_boundary_retained": true,
+      "retry_confirmed": true,
+      "before": 40,
+      "after": 46
+    }
+  },
+  "operational_ui": {
+    "ja": true,
+    "en_US": true,
+    "uncertain_retry_refused": true,
+    "stale_visible_claim_retained": true
+  },
+  "anonymous_before": {
+    "target/": "HTTP/1.1 403 Forbidden",
+    "target/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "target/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden",
+    "third/": "HTTP/1.1 403 Forbidden",
+    "third/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "third/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden"
+  },
+  "anonymous_during": {
+    "target/": "HTTP/1.1 403 Forbidden",
+    "target/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "target/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden",
+    "third/": "HTTP/1.1 403 Forbidden",
+    "third/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "third/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden"
+  },
+  "anonymous_after": {
+    "target/": "HTTP/1.1 403 Forbidden",
+    "target/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "target/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden",
+    "third/": "HTTP/1.1 403 Forbidden",
+    "third/?rest_route=/wp/v2/pages": "HTTP/1.1 403 Forbidden",
+    "third/wp-content/uploads/owr-probe.txt": "HTTP/1.1 403 Forbidden"
+  },
+  "s3": {
+    "real_s3": true,
+    "fixed_versions_read_back": 393,
+    "bytes_match": true,
+    "no_overwrites_or_deletes": true,
+    "production_operations": 0,
+    "operations": {
+      "listObjectsV2": 4,
+      "putObject": 697,
+      "getObject": 2131
+    }
+  },
+  "case_results": {
+    "main": {
+      "passed": true,
+      "seconds": 701.45
+    },
+    "review": {
+      "passed": true,
+      "seconds": 9.218
+    },
+    "native": {
+      "passed": true,
+      "seconds": 0.994
+    }
+  },
+  "total_seconds": 824.797,
+  "cleanup_errors": [],
+  "versions": {
+    "source": {
+      "wordpress": "7.1.5",
+      "plugins": {
+        "acf": "6.8.10",
+        "markdown": "0.1.3",
+        "tablepress": "3.4.1",
+        "contact-form-7": "6.2.5",
+        "flamingo": "2.6.4",
+        "wp-members": "3.5.8.3"
+      }
+    },
+    "target": {
+      "wordpress": "7.1.5",
+      "plugins": {
+        "acf": "6.8.10",
+        "markdown": "0.1.3",
+        "tablepress": "3.4.1",
+        "contact-form-7": "6.2.5",
+        "flamingo": "2.6.4",
+        "wp-members": "3.5.8.3"
+      }
+    },
+    "third": {
+      "wordpress": "7.1.5",
+      "plugins": {
+        "acf": "6.8.10",
+        "markdown": "0.1.3",
+        "tablepress": "3.4.1",
+        "contact-form-7": "6.2.5",
+        "flamingo": "2.6.4",
+        "wp-members": "3.5.8.3"
+      }
+    }
+  },
+  "management_timings": [
+    {
+      "site": "source",
+      "operation": "initial",
+      "seconds": 44.975
+    },
+    {
+      "site": "source",
+      "operation": "flush",
+      "seconds": 34.036
+    },
+    {
+      "site": "source",
+      "operation": "flush",
+      "seconds": 41.556
+    },
+    {
+      "site": "target",
+      "operation": "prepare",
+      "seconds": 0.14
+    },
+    {
+      "site": "target",
+      "operation": "queue",
+      "seconds": 12.292
+    },
+    {
+      "site": "target",
+      "operation": "initial",
+      "seconds": 121.892
+    },
+    {
+      "site": "target",
+      "operation": "flush",
+      "seconds": 46.486
+    },
+    {
+      "site": "target",
+      "operation": "flush",
+      "seconds": 46.167
+    },
+    {
+      "site": "third",
+      "operation": "prepare",
+      "seconds": 0.156
+    },
+    {
+      "site": "third",
+      "operation": "queue",
+      "seconds": 13.845
+    }
+  ],
+  "review_runtime": {
+    "unknown_shortcode_held": true,
+    "encoded_shortcode_held": true,
+    "dynamic_block_held": true,
+    "unsafe_cf7_html_held": true,
+    "structured_values_unchanged": true,
+    "real_wordpress_parsers": true
+  },
+  "review_use": {
+    "markdown_source_export_exact": true,
+    "raw_html_direct_and_embed_safe": true,
+    "raw_html_resave_remains_safe": true,
+    "arbitrary_shortcode_executes_in_normal_plugin": true,
+    "arbitrary_shortcode_capture_incomplete": true,
+    "arbitrary_shortcode_application_held": true,
+    "scope": "HTML is escaped by Markdown; arbitrary shortcode display is not safe and must remain outside accepted reconstruction contracts"
+  },
+  "native_readback": {
+    "normal_post_readback": true,
+    "menu_label_and_reference": true,
+    "missing_or_changed_values_rejected": true,
+    "public_member_fields": true
+  },
+  "evidence_sha256": {
+    "trial-3/result.json": "99b5641c75f8d96f781c740e6f7ed228e88c3c3298c4f7360955a4be04b27d99",
+    "s3-audit.json": "e712f0732c4beb101dde257574ace7ae659f47faea04ef2787b32d4f3a16810c",
+    "runtime-fingerprint.json": "c8d0191201a893d4b2a7637a63e0b5774f545cc5948cf89bef5302e46d869449",
+    "privacy-during.json": "bfd76da5ada78bda40da0bc4cc6054a2e6eaf9802a7a516adf748ad95a51e4c7",
+    "trial-3/source-failure-retry.json": "bb4a49870e91b27f2d2fa4ba987338206ed3e65cca51cddcd608a40c4ac2a751",
+    "trial-3/target-failure-retry.json": "6cc79958f33e450ec600ee81b0099af908026eb2a40877f432084067cc184411",
+    "trial-3/management-timings.jsonl": "2f9bb082dce2d2cc1a70b0c01906b20f7248ab0c4113117b1e061d8b6372eb39",
+    "trial-1/result.json": "fafe5af1bb0974eb5b81e2807cf524b1c15222e870501f121385054545ed8355",
+    "trial-2/result.json": "8c758d5b469731c8702b1595aaa9b4109e7a543f4ab952efde98ef465ad5b863",
+    "trial-2/s3-audit.json": "551abb9d1010c6809b80ccab6420263fbc71b845ef8ed8475102a3dc87cf6bfe"
+  },
+  "evidence_note": "Summary extracted from retained synthetic trial evidence; AWS destination identifiers and host paths are omitted. Original evidence SHA-256 values identify the retained files. CI does not rerun real S3."
+}

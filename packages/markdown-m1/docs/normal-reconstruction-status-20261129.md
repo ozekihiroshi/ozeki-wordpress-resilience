@@ -1,5 +1,7 @@
 # Normal registration reconstruction: development status
 
+Latest follow-up: [real-S3 preservation and two-generation reconstruction](construction-real-s3-20261129.md), including failure handling, privacy and remaining deployment checks.
+
 [日本語](normal-reconstruction-status-20261129.ja.md)
 
 See the subsequent [management, preservation and worker integration record](construction-management-20261129.md). The evidence below describes the earlier integration boundary.
