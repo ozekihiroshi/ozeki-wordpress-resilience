@@ -21,8 +21,12 @@ final class ConstructionPreservation {
         if(!add_option($key,$owner,'',false))throw new \RuntimeException('Construction transfer already running; inspect unresolved work');
         try{return $fn();}finally{if(get_option($key)===$owner)delete_option($key);}
     }
-    private function acknowledge(array $ref,array $journal): array {
+    private function acknowledge(array $ref,array $journal,?array $assessment=null,?array $review=null): array {
         $s=['binding'=>$this->binding,'commit'=>$ref,'through'=>count($journal['entries']),'journal_sha256'=>ConstructionContract::hash($journal),'confirmed_at'=>gmdate('c')];
+        $s['material_assessment']=$assessment??['state'=>'unassessed','items'=>[]];
+        $s['operation_contracts_complete']=!array_filter($journal['entries'],static fn($e)=>$e['state']==='registered'&&($e['contract']['coverage']??'')!=='complete');
+        $s['reference_review']=$review??['state'=>'unassessed'];
+        if($review!==null)$s['operation_contracts_complete']=$review['state']==='complete';
         if(get_option(self::KEY)!==$s&&!update_option(self::KEY,$s,false))throw new \RuntimeException('Cannot persist transfer acknowledgment');
         if(get_option(self::KEY)!==$s)throw new \RuntimeException('Transfer acknowledgment read-back differs');
         return $s;
@@ -37,7 +41,8 @@ final class ConstructionPreservation {
                 $journal=ConstructionOperations::stable();
                 $ref=(new ConstructionTransfer($this->store))->flush($packet,$journal);
                 ConstructionJournal::assertContinuous();
-                return $this->acknowledge($ref,$journal);
+                $confirmed=(new ConstructionTransfer($this->store))->load($ref);
+                return $this->acknowledge($ref,$journal,$this->assessment($confirmed),$confirmed['reference_review']??null);
             }finally{if(get_option($key)===$owner)delete_option($key);}
         });
     }
@@ -49,8 +54,13 @@ final class ConstructionPreservation {
             $prefix=$j;$prefix['entries']=array_slice($j['entries'],0,$s['through']);
             if(ConstructionContract::hash($prefix)!==$s['journal_sha256'])throw new \RuntimeException('Confirmed local construction prefix changed');
             $packet=['manifest'=>$kit['manifest'],'files'=>$kit['files'],'construction_anchor'=>$kit['anchor']];
-            $ref=$t->flush($packet,$j);return $this->acknowledge($ref,$j);
+            $ref=$t->flush($packet,$j);$confirmed=$t->load($ref);return $this->acknowledge($ref,$j,$this->assessment($confirmed),$confirmed['reference_review']??null);
         });
+    }
+    private function assessment(array $kit): array {
+        $files=$kit['files'];
+        if(isset($kit['effective_initial_references']))$files[ConstructionInitialReferences::PATH]=wp_json_encode($kit['effective_initial_references']);
+        return ConstructionSourceAssessment::inspect($files,$kit['journal'],$kit['manifest']);
     }
     public function status(): array {
         $status=ConstructionJournal::status();
@@ -62,6 +72,6 @@ final class ConstructionPreservation {
                 elseif(count($j['entries'])===$s['through'])$transfer='confirmed';
             }catch(\Throwable $e){$transfer='record_error';}
         }
-        return $status+['transfer'=>$transfer,'confirmed_through'=>$s['through']??0,'confirmed_at'=>$s['confirmed_at']??null];
+        return $status+['transfer'=>$transfer,'confirmed_through'=>$s['through']??0,'confirmed_at'=>$s['confirmed_at']??null,'material_assessment'=>$s['material_assessment']??['state'=>'unassessed','items'=>[]],'reference_review'=>$s['reference_review']??['state'=>'unassessed'],'operation_contracts_complete'=>$s['operation_contracts_complete']??false];
     }
 }

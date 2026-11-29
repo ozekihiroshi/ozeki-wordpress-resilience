@@ -1,4 +1,6 @@
 <?php
+if(!function_exists('esc_html')){function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}}
+if(!function_exists('wp_parse_url')){function wp_parse_url($s,$component=-1){return parse_url($s,$component);}}
 define('ABSPATH',__DIR__.'/');
 $options=[];
 function home_url(){return 'https://fixture.invalid';}

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/SaveFailure.php';
 require_once __DIR__.'/CheckpointSchedule.php';
@@ -24,7 +25,8 @@ final class Plugin
     private const CONFIG='ozeki_resilience_m1_config';
     private const PENDING='ozeki_resilience_m1_pending';
     public function boot(): void {
-        if(defined('OWR_CONSTRUCTION_ISOLATED')&&OWR_CONSTRUCTION_ISOLATED===true&&defined('OWR_CONSTRUCTION_PERSISTENT')&&OWR_CONSTRUCTION_PERSISTENT===true){
+        ConstructionMode::boot();
+        if(ConstructionMode::enabled()){
             require_once __DIR__.'/ConstructionAdmin.php';ConstructionAdmin::boot();
         }
         add_action('wp_restore_post_revision',static function($postId){
@@ -120,14 +122,21 @@ final class Plugin
     /** Freeze the images used by this exact body, not the entire media library. */
     public function mediaForBody(string $body,Store $store,string $base,?array &$resources=null): array {
         global $wpdb;
-        $ids=[];$upload=wp_upload_dir();
+        $ids=[];$upload=wp_upload_dir();$observedMedia=null;
         preg_match_all('/(?:wp-image-|"id"\s*:\s*)([0-9]+)/',$body,$matches);
         // Non-image attachments have their own complete bundle history. A file block's
         // attachment ID must not be interpreted as an image and stop the article save.
         foreach($matches[1] as $id)if(get_post_type((int)$id)==='attachment'&&str_starts_with((string)get_post_mime_type((int)$id),'image/'))$ids[(int)$id]=true;
         preg_match_all('~'.preg_quote($upload['baseurl'],'~').'/[^\s"<>\)]+~',$body,$urls);
         foreach($urls[0] as $url){$url=html_entity_decode($url,ENT_QUOTES,'UTF-8');if(!preg_match('/\.(jpe?g|png|gif|webp|avif)(?:[?#].*)?$/i',$url))continue;$url=preg_replace('/[?#].*$/','',$url);$id=attachment_url_to_postid($url);
-            if(!$id){$full=preg_replace('/-\d+x\d+(?=\.[^.]+$)/','',$url);$id=attachment_url_to_postid($full);}
+            if(!$id){
+                // The declared rendition URL is authoritative, including imported
+                // filenames that do not use WordPress's usual size suffix.
+                require_once __DIR__.'/ConstructionEmbeds.php';
+                $observedMedia??=ConstructionEmbeds::observeMedia();$owners=[];
+                foreach($observedMedia as $mediaId=>$values)if(in_array($url,$values,true))$owners[]=(int)$mediaId;
+                if(count($owners)===1)$id=$owners[0];
+            }
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
             if(!$id){if(AttachmentHistory::knownDeletedUrl($url))continue;throw new \RuntimeException('Cannot identify local media: '.$url);}
             $ids[$id]=true;
@@ -432,7 +441,13 @@ final class Plugin
             $original=$store->prepare($asset,$operation,$source,$attributes);
             $this->active=['id'=>$id,'original'=>$original,'sequence'=>$sequence,'attributes'=>$attributes,'store'=>$store];
             $this->begin();
-        } catch (\Throwable $e) { $this->stop($e); }
+        } catch (\Throwable $e) {
+            $this->release();
+            // wp_die bypasses rest_request_after_callbacks. Report only this
+            // pre-write rejection, never infer rejection after a partial write.
+            do_action('ozeki_resilience_before_save_rejected');
+            $this->stop($e);
+        }
         return $data;
     }
     public static function sameConfirmedArticle(?array $row,string $source,array $attributes): bool {

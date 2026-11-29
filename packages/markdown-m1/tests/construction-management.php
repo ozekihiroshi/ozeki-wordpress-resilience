@@ -1,5 +1,8 @@
 <?php
 require __DIR__.'/construction-persistence.php';
+// This transport fixture has no WordPress users. Author selection itself is
+// exercised by construction-initial-authors.php, including an empty baseline.
+function get_users($args){return [];}
 define('OWR_CONSTRUCTION_ISOLATED',true);
 require_once __DIR__.'/../src/Store.php';
 require_once __DIR__.'/../src/SiteSnapshot.php';
@@ -41,3 +44,12 @@ check($scheduled===[],'Recovery reader scheduled a write');
 $GLOBALS['test_locale']='ja';check(str_contains(ConstructionAdmin::stateText('gap'),'未記録'),'Japanese gap text missing');
 $GLOBALS['test_locale']='en_US';check(str_contains(ConstructionAdmin::stateText('gap'),'Unrecorded'),'English gap text missing');
 echo "PASS event-driven single transfer, protection-off/recovery refusal, Japanese and English state labels\n";
+$options=[];$memory=new ConstructionMemory();$store=new Store($memory,['bucket'=>'isolated','prefix'=>'scope-check/']);$s=new P($store,'scope-A');
+$files=['content.json'=>json_encode(['tables'=>['posts'=>[['ID'=>80,'post_type'=>'flamingo_inbound','post_status'=>'publish']],'postmeta'=>[]]])];
+$s->initial(fn()=>[$manifest,$files]);$status=$s->status();
+check($status['transfer']==='confirmed'&&$status['material_assessment']['state']==='incomplete','Transport success hid incomplete materials');
+check($status['material_assessment']['items']['receipt:80']['state']==='missing','Missing initial receipt materials hidden');
+$n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['content'=>'[unknown_command]']]);O::finish($n,['response'=>['id'=>21]]);$s->flush();
+check(!$s->status()['operation_contracts_complete'],'Incomplete daily contract called complete preservation');
+check($s->status()['material_assessment']['state']==='incomplete','Daily save erased initial limitation');
+echo "PASS transport acknowledgment separated from initial/daily material completeness; missing initial materials persist\n";

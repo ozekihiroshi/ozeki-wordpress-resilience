@@ -1,0 +1,7 @@
+{
+  "schema": "owr-cf7-additional-settings-1",
+  "boolean_line": "^[ \\t]*(?:subscribers_only|demo_mode|skip_mail|do_not_store)[ \\t]*:[ \\t]*(?:on|off|true|false)[ \\t]*$",
+  "field_line": "^[ \\t]*flamingo_(?:email|name|subject)[ \\t]*:[ \\t]*\"\\[([A-Za-z][A-Za-z0-9_-]*)\\]\"[ \\t]*$",
+  "literal_line": "^[ \\t]*flamingo_(?:email|name|subject)[ \\t]*:[ \\t]*\"[^\"\\[\\]\\x00-\\x1f]*\"[ \\t]*$",
+  "form_field": "(?<!\\[)\\[(?:text|email|url|tel|number|date|textarea|select|checkbox|radio|acceptance|quiz|hidden)\\*?[ \\t]+([A-Za-z][A-Za-z0-9_-]*)(?=[ \\t\\]])[^\\]\\r\\n]*\\](?!\\])"
+}

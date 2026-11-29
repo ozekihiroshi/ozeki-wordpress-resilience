@@ -43,13 +43,20 @@ final class ConstructionContract {
         return ConstructionPolicy::complete($c);
     }
     public static function outputs(array $contract,array $result,bool $accepted): array {
+        if(($contract['coverage']??'')!=='complete')return [];
+        $outputs=self::observedOutputs($contract,$result,$accepted);
+        if($outputs&&$contract['target']&&($contract['result_mode']??'update')!=='create'&&(string)$contract['target']['id']!==(string)$outputs[0]['id'])return [];
+        return $outputs;
+    }
+    /** Recorded outcome facts, independent of whether the input is applicable. */
+    public static function observedOutputs(array $contract,array $result,bool $accepted): array {
         if(!$accepted)return [];
-        if($contract['coverage']!=='complete'||$contract['output_type']===null)return [];
+        if($contract['output_type']===null)return [];
         $id=$result['response']['id']??null;
         $endpoint=$contract['endpoint'];
         if($endpoint==='flamingo.add')$id=$result['id']??null;
         if($endpoint==='tablepress.import'){
-            parse_str(parse_url($result['redirect']??'',PHP_URL_QUERY)??'',$q);
+            parse_str(wp_parse_url($result['redirect']??'',PHP_URL_QUERY)??'',$q);
             if(($q['message']??'')==='success_import'&&!is_array($q['table_id']??null))$id=$q['table_id']??null;
         }
         if(in_array($endpoint,['markdown.import','wordpress.edit','members.create','members.profile'],true)){
@@ -64,7 +71,6 @@ final class ConstructionContract {
         if($endpoint==='tablepress.save')foreach($result['effects']??[] as $e)if(($e['type']??'')==='table-saved')$id=$e['id'];
         if($id===null||$id==='')return [];
         $id=$contract['output_type']==='table'?(string)$id:(int)$id;
-        if($contract['target']&&($contract['result_mode']??'update')!=='create'&&(string)$contract['target']['id']!==(string)$id)return [];
         return [['type'=>$contract['output_type'],'id'=>$id]];
     }
     public static function hash(array $value): string {return hash('sha256',wp_json_encode($value));}

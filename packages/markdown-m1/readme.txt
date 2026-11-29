@@ -4,13 +4,15 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.3
+Stable tag: 0.3.4-dev2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Preserve supported site content and confirmed history in Amazon S3, then reconstruct it on a prepared WordPress.
 
 == Description ==
+
+This is a private deployment candidate. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. Existing legacy preservation remains active alongside the new recording; new confirmed references are evaluated separately. Reconstruction requires the matching private Python/WP-CLI worker on the prepared destination.
 
 = Keep information usable after an attack =
 

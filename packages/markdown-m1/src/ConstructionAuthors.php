@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if(!defined('ABSPATH'))exit;
 
 /** Explicit registration material; never credentials, roles, or inferred account matches. */
@@ -9,11 +10,17 @@ final class ConstructionAuthors {
     public const SCHEMA='owr-construction-authors-experiment-1';
     private const FIELDS=['user_login','user_email','user_nicename','display_name'];
     public static function capture(array $files): array {
-        $d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);$users=[];
+        $d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);$users=[];$ids=[];
+        // An empty initial site still has authors who will create its first
+        // content. Preserve their registration material before later actions
+        // reference them; never substitute a recovery administrator.
+        foreach(get_users(['capability'=>'edit_posts','fields'=>'ID']) as $id)$ids[(int)$id]=true;
         foreach($d['tables']['posts'] as $p){
             if(!in_array($p['post_status'],['publish','private','inherit'],true)||!in_array($p['post_type'],['post','page','attachment','ozmd_document'],true))continue;
-            $id=(int)$p['post_author'];if(!$id)continue;
-            $u=get_userdata($id);if(!$u)throw new \RuntimeException('Source author is missing: '.$id);
+            $id=(int)$p['post_author'];if($id)$ids[$id]=true;
+        }
+        foreach(array_keys($ids) as $id){
+            $u=get_userdata($id);if(!$u)throw new \RuntimeException(esc_html('Source author is missing: '.$id));
             $record=[];foreach(self::FIELDS as $k)$record[$k]=(string)$u->$k;
             self::validate($record);$users[(string)$id]=$record;
         }
@@ -32,7 +39,7 @@ final class ConstructionAuthors {
         return $data['users'];
     }
     public static function register(array $kit): array {
-        if(!defined('OWR_CONSTRUCTION_ISOLATED')||OWR_CONSTRUCTION_ISOLATED!==true||!current_user_can('create_users'))throw new \RuntimeException('Isolated author registration only');
+        if(!ConstructionMode::enabled()||!current_user_can('create_users'))throw new \RuntimeException('Isolated author registration only');
         $users=self::read($kit['files']);$key='owr_construction_authors_'.hash('sha256',wp_json_encode([$kit['anchor'],$users]));
         $state=get_option($key,null);
         if($state!==null){
@@ -46,7 +53,7 @@ final class ConstructionAuthors {
         $map=[];
         foreach($users as $old=>$r){
             $id=wp_insert_user($r+['user_pass'=>wp_generate_password(64,true,true),'role'=>'']);
-            if(is_wp_error($id))throw new \RuntimeException($id->get_error_message());
+            if(is_wp_error($id))throw new \RuntimeException(esc_html($id->get_error_message()));
             $map[$old]=(int)$id;
             if(!update_option($key,['state'=>'registering','map'=>$map],false))throw new \RuntimeException('Cannot record author registration');
         }

@@ -1,11 +1,60 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/ReceiptInputs.php';
 
 /** Normal CF7 channel registration and Flamingo inbound add(); no private writes. */
 final class FlamingoReconstruction {
+    /** Initial state is not a missing operation log. Register the saved receipt
+     * values through Flamingo's normal API, then compare that saved state. */
+    public static function initialPlan(array $manifest,array $files): array {
+        $d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);$meta=[];$posts=[];$channels=[];
+        foreach($d['tables']['posts']??[] as $p)$posts[(int)$p['ID']]=$p;
+        foreach($d['tables']['postmeta']??[] as $m){
+            // Match get_metadata(single=true): raw SQL NULL falls through to
+            // the empty-string default. This is storage decoding, not a repair.
+            $v=$m['meta_value'];$value=is_serialized($v)?unserialize($v,['allowed_classes'=>false]):$v;
+            $meta[(int)$m['post_id']][$m['meta_key']]=$value===null?'':$value;
+        }
+        foreach($posts as $id=>$p)if($p['post_type']==='wpcf7_contact_form'&&isset($meta[$id]['_flamingo']['channel']))$channels[(int)$meta[$id]['_flamingo']['channel']][]=$id;
+        $tax=[];foreach($d['tables']['term_taxonomy']??[] as $t)if($t['taxonomy']==='flamingo_inbound_channel')$tax[(int)$t['term_taxonomy_id']]=(int)$t['term_id'];
+        $terms=[];foreach($d['tables']['terms']??[] as $t)$terms[(int)$t['term_id']]=$t['slug'];
+        $dependencies=[];foreach(['contact-form-7/wp-contact-form-7.php','flamingo/flamingo.php'] as $file){
+            $version=$manifest['software_inventory']['plugins'][$file]['version']??null;
+            if(is_string($version))$dependencies[$file]=$version;
+        }
+        $out=['schema'=>'owr-normal-flamingo-registration-2','source_url'=>$manifest['source_url']??'','through'=>$manifest['through']??0,'receipts'=>[],'held'=>[]];
+        foreach($posts as $id=>$p){
+            if($p['post_type']!=='flamingo_inbound')continue;
+            try{
+                if(!in_array($p['post_status'],['publish','flamingo-spam'],true))throw new \RuntimeException('Initial receipt lifecycle not supported');
+                if(count($dependencies)!==2)throw new \RuntimeException('Saved receipt dependency versions missing');
+                $m=$meta[$id]??[];
+                foreach(['_fields','_subject','_from','_from_name','_from_email','_submission_status','_meta','_akismet','_recaptcha','_spam_log','_consent','_hash'] as $key)if(!array_key_exists($key,$m))throw new \RuntimeException('Initial receipt material missing: '.$key);
+                if(!is_array($m['_fields']))throw new \RuntimeException('Invalid saved field map');
+                $fields=[];$seen=[];
+                foreach($m['_fields'] as $key=>$unused){
+                    $mk=sanitize_key('_field_'.$key);
+                    if(isset($seen[$mk])||!array_key_exists($mk,$m))throw new \RuntimeException('Missing or ambiguous saved receipt field');
+                    $seen[$mk]=true;$fields[$key]=$m[$mk];
+                }
+                $linked=[];foreach($d['tables']['term_relationships'] as $rel)if((int)$rel['object_id']===$id&&isset($tax[(int)$rel['term_taxonomy_id']]))$linked[]=$tax[(int)$rel['term_taxonomy_id']];
+                if(count($linked)!==1||count($channels[$linked[0]]??[])!==1||!isset($terms[$linked[0]]))throw new \RuntimeException('Initial receipt CF7 channel relationship missing or ambiguous');
+                $fid=$channels[$linked[0]][0];$timestamp=strtotime($p['post_date_gmt'].' UTC');
+                if($timestamp===false||gmdate('Y-m-d H:i:s',$timestamp)!==$p['post_date_gmt'])throw new \RuntimeException('Invalid saved receipt timestamp');
+                $a=['channel'=>$terms[$linked[0]],'status'=>$m['_submission_status'],'subject'=>$m['_subject'],'from'=>$m['_from'],'from_name'=>$m['_from_name'],'from_email'=>$m['_from_email'],'fields'=>$fields,'timestamp'=>$timestamp,'posted_data_hash'=>$m['_hash'],'spam'=>$p['post_status']==='flamingo-spam'];
+                foreach(['meta','akismet','recaptcha','spam_log','consent'] as $key)$a[$key]=$m['_'.$key];
+                self::plain($a);
+                $expected=[];foreach(['subject','from','from_name','from_email','fields','meta','akismet','recaptcha','spam_log','consent','spam','channel'] as $key)$expected[$key]=$a[$key];
+                $expected['submission_status']=$a['status'];$expected['received_gmt']=$p['post_date_gmt'];$expected['posted_data_hash']=$m['_hash'];
+                $raw=wp_json_encode($a);
+                $out['receipts'][]=['registration_basis'=>'initial-state','origin_id'=>$id,'form_origin_id'=>$fid,'input'=>$a,'input_json'=>$raw,'input_sha256'=>hash('sha256',$raw),'expected'=>$expected,'dependencies'=>$dependencies];
+            }catch(\Throwable $e){$out['held'][(string)$id]=$e->getMessage();}
+        }
+        return $out;
+    }
     /** Bridge from an operation captured during CF7 registration; no form resubmission. */
     public static function recorded(array $entry,string $source,int $newForm,string $journal,bool $isolated=false): array {
         if(($entry['operation']??'')!=='flamingo-add'||($entry['state']??'')!=='registered')throw new \RuntimeException('A confirmed registration input is required');
@@ -21,6 +70,10 @@ final class FlamingoReconstruction {
         if(!is_scalar($v)&&$v!==null)throw new \RuntimeException('Unsupported object in receipt');
     }
     public static function plan(array $manifest,array $files): array {
+        return self::initialPlan($manifest,$files);
+    }
+    /** Explicit recorded-input validation, not the initial snapshot route. */
+    public static function recordedInputPlan(array $manifest,array $files): array {
         $d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
         $meta=[];foreach($d['tables']['postmeta'] as $m)$meta[(int)$m['post_id']][$m['meta_key']][]=$m['meta_value'];
         $out=['schema'=>'owr-normal-flamingo-registration-2','source_url'=>$manifest['source_url'],'through'=>$manifest['through'],'receipts'=>[],'held'=>[]];
@@ -48,12 +101,12 @@ final class FlamingoReconstruction {
         if(!class_exists('Flamingo_Inbound_Message')||!function_exists('wpcf7_flamingo_add_channel'))throw new \RuntimeException('Prepare CF7 and Flamingo before reconstruction');
         $s=['state'=>'registering','through'=>$plan['through'],'receipts'=>[],'channels'=>[],'verified'=>[],'held'=>$plan['held'],'failed'=>[]];
         $identity=hash('sha256',wp_json_encode([$plan,$formMap,home_url()]));
-        $f=fopen($journal,'c+');if(!$f||!flock($f,LOCK_EX|LOCK_NB))throw new \RuntimeException('Private registration journal is busy');chmod($journal,0600);
+        $f=fopen($journal,'c+');if(!$f||!flock($f,LOCK_EX|LOCK_NB))throw new \RuntimeException('Private registration journal is busy');chmod($journal,0600); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Private worker journal needs an open stream and exclusive flock; WP_Filesystem cannot preserve this locking contract.
         try {
         $previous=stream_get_contents($f);
         if($previous!==''){$s=json_decode($previous,true,512,JSON_THROW_ON_ERROR);if(($s['identity']??'')!==$identity)throw new \RuntimeException('Different reconstruction attempt; journal unchanged');}
         else {$s['identity']=$identity;$s['attempting']=[];}
-        $record=static function()use(&$s,$f){$raw=wp_json_encode($s);rewind($f);if(fwrite($f,$raw)!==strlen($raw)||!ftruncate($f,strlen($raw))||!fflush($f))throw new \RuntimeException('Cannot persist registration journal');};$record();
+        $record=static function()use(&$s,$f){$raw=wp_json_encode($s);rewind($f);if(fwrite($f,$raw)!==strlen($raw)||!ftruncate($f,strlen($raw))||!fflush($f))throw new \RuntimeException('Cannot persist registration journal');};$record(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Private worker journal needs an open stream and exclusive flock; WP_Filesystem cannot preserve this locking contract.
         foreach($plan['receipts'] as $item){
             $old=(string)$item['origin_id'];$new=null;
             if(isset($s['attempting'][$old])&&!isset($s['receipts'][$old])){$s['held'][$old]='Interrupted registration: outcome unknown; not registered again automatically';$record();continue;}
@@ -68,12 +121,16 @@ final class FlamingoReconstruction {
                 if(!$term||is_wp_error($term))throw new \RuntimeException('Normal channel registration failed');
                 if(hash('sha256',$item['input_json'])!==$item['input_sha256']||json_decode($item['input_json'],true,512,JSON_THROW_ON_ERROR)!==$item['input'])throw new \RuntimeException('Immutable input mismatch.');
                 $a=$item['input'];self::plain($a);$a['channel']=$term->slug;
-                // Only the new channel identity changes; no slashing or output repair.
+                // A baseline contains already-stored values. Prepare the normal
+                // WordPress API escaping once; never repair stored output.
+                if(($item['registration_basis']??'')==='initial-state')$a=wp_slash($a);
+                // Captured later-operation inputs are replayed unchanged except
+                // for the registered channel identity; no output repair.
                 if(isset($s['receipts'][$old]))$new=(int)$s['receipts'][$old];
                 else {
                     $s['attempting'][$old]=true;$record();
                     $capture=null;
-                    if(defined('OWR_CONSTRUCTION_ISOLATED')&&OWR_CONSTRUCTION_ISOLATED===true){
+                    if(ConstructionMode::enabled()){
                         require_once __DIR__.'/ConstructionOperations.php';
                         $capture=ConstructionOperations::begin('flamingo-add',['form_id'=>$fid,'arguments'=>$a,'dependencies'=>$item['dependencies']]);
                     }
@@ -90,6 +147,6 @@ final class FlamingoReconstruction {
             }catch(\Throwable $e){$s['failed'][$old]=['created_id'=>$new,'reason'=>$e->getMessage()];$record();}
         }
         $s['state']=$s['failed']?'completed_with_failures':($s['held']?'completed_with_holds':'completed');$record();return $s;
-        } finally {flock($f,LOCK_UN);fclose($f);}
+        } finally {flock($f,LOCK_UN);fclose($f);} // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Private worker journal needs an open stream and exclusive flock; WP_Filesystem cannot preserve this locking contract.
     }
 }

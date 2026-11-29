@@ -41,7 +41,10 @@ def main():
         def api(value):
             wp('construction-job.php','heartbeat')
             # Journal paths are destination-local, never taken from stored input.
-            if value.get('operation')=='receipt':value={**value,'journal':str(work/'receipts.json')}
+            if value.get('operation')=='initial-receipt':
+                value={**value,'journal':str(work/('initial-receipt-'+str(int(value['item']['origin_id']))+'.json'))}
+            elif value.get('operation')=='receipt':
+                value={**value,'journal':str(work/('receipt-operation-'+str(int(value['entry']['sequence']))+'.json'))}
             p=work/'request.json';p.write_text(json.dumps(value,ensure_ascii=False));os.chmod(p,0o600)
             return wp('construction-api.php',p)
         coordinator=load('kit').Reconstruction(clients,api,work/'registration.json')

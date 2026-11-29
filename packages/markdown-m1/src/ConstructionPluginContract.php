@@ -82,7 +82,8 @@ final class ConstructionPluginContract {
             if(!in_array($b['wpmem_admin_a'],['update_settings','add_field','edit_field'],true))$c['reasons'][]='Unclassified member settings action: '.$b['wpmem_admin_a'];
             if($b['wpmem_admin_a']==='update_settings'){
                 foreach(array_keys($b) as $key)if(!preg_match('~^(?:wpmem_admin_a|wpmem_(?:block|show_login|show_reg)_(?:post|page)|wpmem_autoex_(?:post|page)(?:_len|_text)?|wpmem_settings_(?:captcha|logpage|logurl|regpage|regurl|mspage|msurl|cssurl|moderate|act_link|products))$~D',$key))$c['reasons'][]='Unclassified member setting: '.$key;
-                foreach(['logurl','regurl','msurl','cssurl'] as $key)if(!empty($b['wpmem_settings_'.$key]))$c['reasons'][]='Member URL requires a source URL contract: '.$key;
+                $c=self::memberPageUrls($c);
+                if(!empty($b['wpmem_settings_cssurl']))$c['reasons'][]='Member URL requires a source URL contract: cssurl';
             }else{
                 self::keys($b,['wpmem_admin_a','add_name','add_option','add_type','add_placeholder','add_pattern','add_title','add_timestamp_display','add_min','add_max','add_rows','add_cols','add_file_value','add_checkbox_label','add_checked_value','add_delimiter_value','add_dropdown_value','add_radio_value','add_hidden_value','add_terms_check_href','add_order_id','add_display','add_required','add_profile','add_checked_default','field_arr'],$c);
                 if($b['wpmem_admin_a']==='edit_field'){
@@ -98,6 +99,7 @@ final class ConstructionPluginContract {
             $c['password_policy']='new-account-reset';
             if(isset($b['checkuser_id']))$c['destination_actor_paths']=[['body','checkuser_id']];
             $allowed=['action','from','checkuser_id','admin_color','admin_bar_front','locale','user_login','role','first_name','last_name','nickname','display_name','email','url','description','user_id','pw_weak'];
+            if(self::emptyApplicationPasswordControl($b))$allowed[]='new_application_password_name';
             foreach($i['member_fields']??[] as $key=>$f){if(in_array($f['type'],['text','textarea','email','url','number','select','radio','checkbox'],true))$allowed[]=$key;else $c['reasons'][]='Member value needs a source type contract: '.$key;}
             self::keys($b,$allowed,$c);
             if(($b['role']??'subscriber')!=='subscriber')$c['reasons'][]='Account role outside member registration contract';
@@ -118,6 +120,27 @@ final class ConstructionPluginContract {
             }
         }else $c['reasons'][]='No source contract for this operation';
         if(!$c['reasons'])$c['coverage']='complete';return ConstructionPolicy::complete($c);
+    }
+    public static function emptyApplicationPasswordControl(array $body): bool {
+        return array_key_exists('new_application_password_name',$body)&&$body['new_application_password_name']==='';
+    }
+    /** Capture the ordinary paired page selector/URL control at source only. */
+    public static function memberPageUrls(array $c,?array $recordedLinks=null): array {
+        $b=$c['arguments']['body']??[];
+        foreach(['logurl'=>'logpage','regurl'=>'regpage','msurl'=>'mspage'] as $urlKey=>$pageKey){
+            $key='wpmem_settings_'.$urlKey;$url=$b[$key]??'';if($url==='')continue;
+            $id=(int)($b['wpmem_settings_'.$pageKey]??0);$reason='Member URL requires a source URL contract: '.$urlKey;
+            $known=$recordedLinks===null?($id>0&&function_exists('get_permalink')?get_permalink($id):null):null;
+            $ref=is_string($url)?($recordedLinks[$url]??null):null;
+            $valid=is_string($url)&&$id>0&&($recordedLinks===null?$known===$url:(($ref['type']??null)==='post-url'&&(int)($ref['id']??0)===$id));
+            if(!$valid){$c['reasons'][]=$reason;continue;}
+            $span=['path'=>['body',$key],'offset'=>0,'length'=>strlen($url),'literal'=>$url,'type'=>'post-url','id'=>$id];
+            $old=array_values(array_filter($c['spans']??[],static fn($s)=>$s['path']===['body',$key]));
+            if($old&&$old!==[$span]){$c['reasons'][]='Conflicting member page URL reference';continue;}
+            if(!$old)$c['spans'][]=$span;
+            $c['reasons']=array_values(array_filter($c['reasons']??[],static fn($why)=>$why!==$reason));
+        }
+        $c['reasons']=array_values(array_unique($c['reasons']??[]));$c['coverage']=$c['reasons']?'incomplete':'complete';return $c;
     }
     private static function keys(array $b,array $allowed,array &$c): void {foreach(array_keys($b) as $k)if(!in_array($k,$allowed,true))$c['reasons'][]='Unclassified input field: '.$k;}
     private static function table(array $t,array &$c): void {

@@ -29,6 +29,7 @@ final class ConstructionResults {
         if($p['acf']!==null)$add('acf','acf-definitions-values');
         if($p['members']!==null)$add('member-settings','member-definitions-values-restrictions');
         foreach($p['receipts'] as $e)$add('receipt:'.$e['result']['id'],'receipt-input-result');
+        foreach($p['initial_receipts']['receipts']??[] as $item)$add('receipt:'.$item['origin_id'],'receipt-initial-state');
         foreach($p['tail'] as $e){
             $skip=$e['state']==='rejected';
             $comparison=$skip?'source-rejected':(ConstructionPolicy::all()['endpoints'][$e['contract']['endpoint']??'']['comparison']??'not-yet-connected');

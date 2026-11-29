@@ -1,8 +1,14 @@
 name: Offline recovery contracts
 
 on:
+  workflow_dispatch:
+    inputs:
+      build_distributions:
+        description: 'Explicitly build development ZIPs after contract checks'
+        type: boolean
+        default: false
   push:
-    branches: [main, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness]
+    branches: [main, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness, codex/community-standard-upgrade-20261129]
   pull_request:
 
 permissions:
@@ -32,6 +38,20 @@ jobs:
       - name: Independent M1 package contracts
         run: |
           php packages/markdown-m1/tests/construction-initial-content.php
+          php packages/markdown-m1/tests/construction-source-patterns.php
+          python3 packages/markdown-m1/tests/cf7-settings-parity.py
+          php packages/markdown-m1/tests/construction-reference-review.php
+          php packages/markdown-m1/tests/construction-recorded-reference-review.php
+          php packages/markdown-m1/tests/construction-initial-recheck.php
+          php packages/markdown-m1/tests/construction-opaque-source.php
+          php packages/markdown-m1/tests/construction-initial-authors.php
+          php packages/markdown-m1/tests/article-media-identity.php
+          php packages/markdown-m1/tests/flamingo-initial-contract.php
+          php packages/markdown-m1/tests/construction-mode.php
+          php packages/markdown-m1/tests/construction-receipt-boundary.php
+          php packages/markdown-m1/tests/construction-core-post.php
+          python3 packages/markdown-m1/tests/construction-api-mode.py
+          python3 packages/markdown-m1/tests/construction-acf-notices.py
           php packages/markdown-m1/tests/construction-management.php
           php packages/markdown-m1/tests/construction-preparation.php
           php packages/markdown-m1/tests/construction-bootstrap.php
@@ -106,8 +126,8 @@ jobs:
           php packages/markdown-m1/tests/members.php
           php -d auto_prepend_file=vendor/autoload.php packages/markdown-m1/tests/unset-object-lock.php packages/markdown-m1
           php packages/markdown-m1/tests/cleanup.php packages/markdown-m1
-            php packages/markdown-m1/tests/site-retention.php packages/markdown-m1
-            php packages/markdown-m1/tests/site-retention-fallback.php packages/markdown-m1
+          php packages/markdown-m1/tests/site-retention.php packages/markdown-m1
+          php packages/markdown-m1/tests/site-retention-fallback.php packages/markdown-m1
       - name: Verify contracts without private fixtures or cloud access
         run: |
           test ! -e .local
@@ -115,6 +135,7 @@ jobs:
           for test in tests/*.php; do php "$test"; done
           node tests/native-upload-async.js
       - name: Build development distributions
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.build_distributions == true
         run: |
           /tmp/owr-ci-venv/bin/python tools/build-release.py --output dist/candidate
           test -f dist/candidate/manifest.json

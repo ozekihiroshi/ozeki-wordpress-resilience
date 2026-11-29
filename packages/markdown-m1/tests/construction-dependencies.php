@@ -1,5 +1,6 @@
 <?php
 define('ABSPATH',__DIR__.'/');define('WP_PLUGIN_DIR','/prepared/plugins');
+function esc_html($value){return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}
 function get_option($key){return $GLOBALS['active'];}
 function get_file_data($file,$fields){return ['Version'=>$GLOBALS['versions'][substr($file,strlen(WP_PLUGIN_DIR)+1)]??''];}
 require __DIR__.'/../src/ConstructionJob.php';

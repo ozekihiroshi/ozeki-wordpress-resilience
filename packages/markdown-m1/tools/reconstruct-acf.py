@@ -6,6 +6,18 @@ spec=importlib.util.spec_from_file_location('acf_http',Path(__file__).with_name(
 http=importlib.util.module_from_spec(spec);spec.loader.exec_module(http)
 Unsupported=http.Unsupported
 
+def require_import_success(markup):
+    """ACF's notice type is stable across administrator languages; content is not."""
+    class Notices(HTMLParser):
+        def __init__(self):super().__init__();self.success=False;self.failure=False
+        def handle_starttag(self,tag,attrs):
+            classes=set(dict(attrs).get('class','').split())
+            if 'acf-admin-notice' not in classes:return
+            self.success |= 'notice-success' in classes
+            self.failure |= bool(classes & {'notice-error','notice-warning'})
+    notices=Notices();notices.feed(markup)
+    if not notices.success or notices.failure:raise Unsupported('Normal ACF import not confirmed; inspect destination, do not retry blindly')
+
 class Controls(HTMLParser):
     """Read successful field controls, including multi-select and hidden checkbox defaults."""
     def __init__(self,markup):
@@ -60,7 +72,7 @@ class NormalAcfClient(http.NormalMarkdownClient):
         for k,v in {'_acf_nonce':nonce,'import_type':'json'}.items():chunks.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="'+k+'"\r\n\r\n'+v+'\r\n').encode())
         chunks.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="acf_import_file"; filename="material.json"\r\nContent-Type: application/json\r\n\r\n').encode()+raw+b'\r\n')
         result=self.request(url,b''.join(chunks)+('--'+boundary+'--\r\n').encode(),{'Content-Type':'multipart/form-data; boundary='+boundary})[0].decode()
-        if not re.search(r'Imported (?:1 item|[0-9]+ items)',result):raise Unsupported('Import not confirmed; inspect destination, do not retry blindly')
+        require_import_success(result)
         actual=self.export([g['key'] for g in groups])
         if {g['key']:g for g in actual}!={g['key']:g for g in groups}:raise Unsupported('Normal import/export differs; no repair attempted')
     def save_values(self,pid,kind,values):

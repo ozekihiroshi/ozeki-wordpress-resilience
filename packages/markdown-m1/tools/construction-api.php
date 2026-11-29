@@ -1,10 +1,16 @@
 <?php
 use OzekiResilience\M1\{ConstructionTransfer,ConstructionAuthors,ConstructionBundle,FlamingoReconstruction,ConstructionFollow};
-// Isolated CLI bridge for normal APIs not exposed by WordPress REST.
-if(!defined('OWR_CONSTRUCTION_ISOLATED')||!OWR_CONSTRUCTION_ISOLATED||!defined('WP_CLI')||!WP_CLI)throw new RuntimeException('Isolated CLI only');
+// Prepared local CLI bridge; use the same explicit mode as the job entry point.
+if(!class_exists(OzekiResilience\M1\ConstructionMode::class))require_once __DIR__.'/../src/ConstructionMode.php';
+if(!defined('WP_CLI')||!WP_CLI||!OzekiResilience\M1\ConstructionMode::enabled())throw new RuntimeException('Enabled construction mode and local CLI required');
 if(!current_user_can('manage_options'))throw new RuntimeException('Select a prepared destination administrator with WP-CLI --user');
 $input=json_decode(file_get_contents($args[0]),true,512,JSON_THROW_ON_ERROR);
 switch($input['operation']){
+case 'register-initial-post':
+    if(!class_exists(OzekiResilience\M1\ConstructionCorePost::class))require_once __DIR__.'/../src/ConstructionCorePost.php';
+    $out=OzekiResilience\M1\ConstructionCorePost::register((int)$input['id'],$input['type'],$input['arguments']);break;
+case 'post-url':
+    $out=get_permalink((int)$input['id']);if(!$out)throw new RuntimeException('Registered post URL unavailable');break;
 case 'prepare-initial-content':
     $out=ConstructionFollow::initial($input['material'],$input['identities']);break;
 case 'accept-operation':
@@ -52,6 +58,10 @@ case 'menu-item':
     $id=wp_update_nav_menu_item($input['menu'],0,$input['item']);if(is_wp_error($id))throw new RuntimeException($id->get_error_message());$out=['id'=>$id];break;
 case 'receipt':
     $out=FlamingoReconstruction::recorded($input['entry'],$input['source'],$input['form'],$input['journal'],true);break;
+case 'initial-receipt':
+    if(($input['item']['registration_basis']??'')!=='initial-state')throw new RuntimeException('Initial receipt basis required');
+    $plan=['schema'=>'owr-normal-flamingo-registration-2','source_url'=>$input['source'],'through'=>0,'held'=>[],'receipts'=>[$input['item']]];
+    $out=FlamingoReconstruction::run($plan,[(string)$input['item']['form_origin_id']=>$input['form']],$input['journal'],true);break;
 default:throw new RuntimeException('Unsupported normal API operation');
 }
 echo wp_json_encode($out);
