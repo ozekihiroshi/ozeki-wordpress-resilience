@@ -2,7 +2,7 @@ name: Offline recovery contracts
 
 on:
   push:
-    branches: [main, codex/native-wordpress-reconstruction]
+    branches: [main, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness]
   pull_request:
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
         run: |
           php packages/markdown-m1/tests/construction-initial-content.php
           php packages/markdown-m1/tests/construction-management.php
+          php packages/markdown-m1/tests/construction-preparation.php
           php packages/markdown-m1/tests/construction-bootstrap.php
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php

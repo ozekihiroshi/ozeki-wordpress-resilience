@@ -82,6 +82,25 @@ try:
    try:wp(site,'post','get',str(pid),'--field=ID')
    except RuntimeError:continue
    wp(site,'post','delete',str(pid),'--force')
+ # Server-owned boundary: host gateway/loopback allowed; sibling anonymous client denied.
+ gateway=json.loads(run('network','inspect',name))[0]['IPAM']['Config'][0]['Gateway']
+ rule=('<Directory /var/www/html>\nRequire ip 127.0.0.1 ::1 '+gateway+'\n</Directory>\n').encode()
+ for site in ['target','third']:
+  web=name+'-'+site
+  run('exec','-i',web,'sh','-c','cat > /etc/apache2/conf-enabled/owr-private.conf',raw=rule)
+  run('exec',web,'sh','-c','mkdir -p /var/www/html/wp-content/uploads; printf synthetic > /var/www/html/wp-content/uploads/owr-probe.txt')
+  run('exec',web,'apache2ctl','-k','graceful')
+ def anonymous_probe():
+  out={}
+  for site in ['target','third']:
+   url=wp(site,'option','get','home').strip()
+   for path in ['/','/?rest_route=/wp/v2/pages','/wp-content/uploads/owr-probe.txt']:
+    script='$c=stream_context_create(["http"=>["ignore_errors"=>true,"timeout"=>10]]);file_get_contents('+json.dumps(url+path)+',false,$c);echo $http_response_header[0];'
+    status=run('exec',name+'-source','php','-r',script).decode()
+    if ' 403 ' not in status:raise RuntimeError('Anonymous boundary failed: '+site+' '+path+' '+status)
+    out[site+path]=status
+  return out
+ result['anonymous_before']=anonymous_probe()
  result['environment_seconds']=round(time.monotonic()-started,3)
  for site in ['source','target','third']:
   web=name+'-'+site;run('exec',web,'mkdir','-p','/tmp/product','/var/www/html/wp-content/mu-plugins');run('cp',str(b/'product')+'/.',web+':/tmp/product/')
@@ -110,6 +129,9 @@ try:
   t=time.monotonic()
   result['native_readback']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/native-readback.php')))
   result['case_results']['native']={'passed':True,'seconds':round(time.monotonic()-t,3)}
+ spec=importlib.util.spec_from_file_location('operational_check',b/'product/tests/construction-management/operational-check.py');operational=importlib.util.module_from_spec(spec);spec.loader.exec_module(operational)
+ result['operational_ui']=operational.verify(run,wp,name,b)
+ result['anonymous_after']=anonymous_probe()
  for case in set(['main','review','native'])-set(cases):result['case_results'][case]={'state':'not_selected'}
 except Exception as e:
  result['error']=str(e);result['traceback']=traceback.format_exc();result['passed']=False

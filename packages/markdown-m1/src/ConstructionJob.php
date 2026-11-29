@@ -12,6 +12,7 @@ require_once __DIR__.'/ContactFormReconstruction.php';
 require_once __DIR__.'/MemberReconstruction.php';
 require_once __DIR__.'/AcfReconstruction.php';
 require_once __DIR__.'/ConstructionSafety.php';
+require_once __DIR__.'/ConstructionPreparation.php';
 
 /** Durable destination job; a prepared worker performs only ordinary registration. */
 final class ConstructionJob {
@@ -32,6 +33,7 @@ final class ConstructionJob {
         return $s;
     }
     public function queue(array $ref): array {
+        ConstructionPreparation::requireReady();
         if(get_option(self::KEY,null)!==null)throw new \RuntimeException('Existing reconstruction job must not be replaced');
         $kit=(new ConstructionTransfer($this->store))->load($ref);
         if(rtrim($kit['manifest']['source_url'],'/')===rtrim(home_url(),'/'))throw new \RuntimeException('Cannot reconstruct over the source site');
@@ -45,6 +47,7 @@ final class ConstructionJob {
         return $s;
     }
     public function claim(): array {
+        ConstructionPreparation::requireReady();
         $s=$this->read();
         if($s['state']!=='queued'||$s['actor']!==get_current_user_id())throw new \RuntimeException('Reconstruction outcome unresolved or operator differs');
         // Never expire a claim automatically: the previous worker may have registered data.
@@ -53,7 +56,7 @@ final class ConstructionJob {
         self::requirePreparedSoftware($kit);
         if(ConstructionContract::hash($plan)!==$s['plan_sha256'])throw new \RuntimeException('Reconstruction plan changed');
         if(ConstructionSafety::inspect($plan))throw new \RuntimeException('Reconstruction application requires review');
-        $s['state']='running';
+        $s['state']='running';$s['heartbeat_at']=time();
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction start');
         return ['plan'=>$plan,'kit'=>$kit,'url'=>home_url(),'actor'=>$s['actor']];
     }
@@ -69,11 +72,30 @@ final class ConstructionJob {
         $s['result']=$result;$s['finished_at']=gmdate('c');
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction outcome');
     }
+    public function heartbeat(): void {
+        $s=$this->read();
+        if($s['state']!=='running'||$s['actor']!==get_current_user_id())throw new \RuntimeException('No owned running job');
+        $s['heartbeat_at']=time();update_option(self::KEY,$s,false);
+        if(get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist worker heartbeat');
+    }
+    public function uncertain(): void {
+        $s=$this->read();
+        if($s['actor']!==get_current_user_id()||!in_array($s['state'],['running','queued'],true))return;
+        $s['state']='outcome_unknown';$s['finished_at']=gmdate('c');update_option(self::KEY,$s,false);
+        if(get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist uncertain outcome');
+        // Permanent claim remains. Never infer that side effects did not happen.
+    }
     public static function summary(): array {
         $s=get_option(self::KEY,null);if(!is_array($s))return ['state'=>'not_requested'];
         if(($s['state']??'')==='queued'&&get_option(self::KEY.'_claim',null)!==null)$s['state']='claim_outcome_unknown';
+        if(($s['state']??'')==='running'&&($s['heartbeat_at']??0)<time()-300)$s['state']='worker_contact_lost';
         $out=array_intersect_key($s,array_flip(['state','created_at','finished_at']));
         if(isset($s['result']['result_summary']))$out['counts']=$s['result']['result_summary'];
+        $out['items']=[];
+        foreach($s['result_targets']??[] as $label=>$target){
+            $row=$s['result']['result_ledger']['items'][$label]??[];
+            $out['items'][]=['target'=>$label,'registration'=>$row['registration']??'not_reported','verification'=>$row['verification']??'pending'];
+        }
         return $out;
     }
 }

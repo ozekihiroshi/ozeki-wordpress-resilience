@@ -34,6 +34,7 @@ final class ConstructionAdmin {
         if(empty($c['protect'])||($c['setup_role']??'source')!=='source'||!SetupReadiness::accepted($c))return;
         try{
             (new ConstructionPreservation(self::$isolatedStore??$p->store(),SetupReadiness::identity($c)))->flush();
+            delete_option(ConstructionPreservation::KEY.'_reason');
             update_option(ConstructionPreservation::KEY.'_notice','confirmed',false);
         }catch(\Throwable $e){update_option(ConstructionPreservation::KEY.'_notice','incomplete',false);}
         // No retry loop, periodic backup, or deletion scheduling is added.
@@ -56,6 +57,7 @@ final class ConstructionAdmin {
             'initial_required'=>['Initial preservation required','初回保存が必要'], 'pending'=>['Transfer pending','転送待ち'], 'confirmed'=>['Confirmed in storage','保存先で確定済み'],
             'destination_changed'=>['Storage destination differs','保存先が変更されています'], 'storage_not_ready'=>['Storage preparation required','保存先の準備が必要'],
             'not_requested'=>['Reconstruction not requested','再構築は未要求'], 'queued'=>['Waiting for the prepared local worker','準備済みローカル実行器の開始待ち'],
+            'worker_contact_lost'=>['Worker contact lost; outcome unknown. Confirm the process has stopped; do not retry this destination.','実行器との連絡が途絶えています・結果不明です。プロセス停止を確認し、この復旧先では再試行しないでください。'],
             'running'=>['Reconstruction running; do not start another worker','再構築中・別の実行器を開始しないでください'],
             'claim_outcome_unknown'=>['Worker start is uncertain; do not retry automatically','実行器の開始結果が不明・自動再試行不可'],
             'registered_pending_use_check'=>['Registration finished; usage checks remain','通常登録が終了・利用確認待ち'], 'held'=>['Reconstruction held; inspect the private result','再構築を保留・非公開の結果記録を確認してください'],
@@ -67,7 +69,9 @@ final class ConstructionAdmin {
         self::authorize();check_admin_referer('ozeki_construction');
         $op=isset($_POST['operation'])&&is_string($_POST['operation'])?wp_unslash($_POST['operation']):'';
         try {
-            if($op==='queue'){
+            if($op==='prepare'){
+                ConstructionPreparation::confirm(array_intersect_key($_POST,array_flip(['private_gate','anonymous_checks','outbound_blocked','reader_only','worker_ready'])));
+            }elseif($op==='queue'){
                 $p=new Plugin();$c=$p->config();
                 if(($c['setup_role']??'')!=='recovery')throw new \RuntimeException('Prepare a separate recovery destination');
                 if(!is_string($_POST['commit']??null))throw new \RuntimeException('Commit reference missing');
@@ -79,8 +83,17 @@ final class ConstructionAdmin {
                 $s->initial(static function(){ $snapshot=new SiteSnapshot(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
             }elseif($op==='flush')self::service()->flush();
             else throw new \RuntimeException('Unknown construction action');
+            delete_option(ConstructionPreservation::KEY.'_reason');
             update_option(ConstructionPreservation::KEY.'_notice','confirmed',false);
         }catch(\Throwable $e){
+            $reason=match(true){
+                str_starts_with($e->getMessage(),'Prepare and activate'),str_starts_with($e->getMessage(),'Prepared plugin version')=>'software',
+                str_starts_with($e->getMessage(),'Confirm destination'),str_starts_with($e->getMessage(),'Preparation confirmation')=>'preparation',
+                str_starts_with($e->getMessage(),'Existing reconstruction')=>'existing',
+                str_starts_with($e->getMessage(),'Reconstruction material')=>'material',
+                default=>'inspect',
+            };
+            update_option(ConstructionPreservation::KEY.'_reason',$reason,false);
             // Never expose input bodies, AWS errors, credentials, or exception paths.
             update_option(ConstructionPreservation::KEY.'_notice','incomplete',false);
         }
@@ -99,6 +112,12 @@ final class ConstructionAdmin {
             $n=$job['counts'];
             echo '<p>'.esc_html(sprintf(SetupReadiness::text('Operations: %d total / %d registered / %d verified / %d verification pending / %d outcome unknown / %d mismatches / %d verification errors','操作数：対象 %d / 登録済み %d / 照合一致 %d / 照合待ち %d / 結果不明 %d / 不一致 %d / 照合エラー %d'),$n['total'],$n['registered'],$n['verified'],$n['verification_pending'],$n['outcome_unknown'],$n['mismatch'],$n['verification_error'])).'</p>';
         }
+        if(!empty($job['items'])){
+            echo '<details><summary>'.esc_html($t('Operation results (not document counts)','操作別の結果（文書件数ではありません）')).'</summary><table><thead><tr><th>'.esc_html($t('Target','対象')).'</th><th>'.esc_html($t('Registration','登録')).'</th><th>'.esc_html($t('Verification','照合')).'</th></tr></thead><tbody>';
+            $labels=['pending'=>['Not completed','未完了'],'not_reported'=>['No result received; inspect private worker evidence','結果未受信・非公開の実行証跡を確認'],'attempting'=>['Outcome unknown','結果不明'],'outcome_unknown'=>['Outcome unknown','結果不明'],'registered'=>['Registered','登録済み'],'matched'=>['Matched','一致'],'mismatch'=>['Mismatch; inspect the target in private evidence','不一致・非公開の証跡で対象を確認'],'error'=>['Verification failed','照合失敗'],'skipped'=>['Source operation rejected','保存元で拒否'],'not-applicable'=>['Not applicable','適用対象外']];
+            foreach($job['items'] as $item){echo '<tr><td>'.esc_html($item['target']).'</td>';foreach(['registration','verification'] as $k)echo '<td>'.esc_html($t(...($labels[$item[$k]]??['Unknown','不明']))).'</td>';echo '</tr>';}
+            echo '</tbody></table></details>';
+        }
         $saved=get_option(ConstructionPreservation::KEY,null);
         if(isset($saved['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($saved['commit'])).'</pre>';
         $notice=get_option(ConstructionPreservation::KEY.'_notice');
@@ -109,6 +128,16 @@ final class ConstructionAdmin {
             if($op==='initial')echo '<label><input type="checkbox" name="trust_initial" value="1" required> '.esc_html($t('I trust this initial site and have paused editing.','初回保存の内容を確認し、編集を停止しました。')).'</label> ';
             submit_button($label,'secondary','submit',false);echo '</form>';
         }
+        $reason=get_option(ConstructionPreservation::KEY.'_reason','');
+        $reasons=['software'=>['Install and activate the recorded supported plugin version separately, then retry preparation.','記録された対応プラグインの版を別途導入・有効化し、準備確認をやり直してください。'],'preparation'=>['Complete the destination preparation checklist before queueing.','予約前に復旧先の準備確認を完了してください。'],'existing'=>['A job already exists. Keep its evidence; use a new private destination to retry.','既存ジョブがあります。証跡を保持し、新しい非公開の復旧先でやり直してください。'],'material'=>['Material or application conditions are incomplete. Inspect the private preparation report; do not invent missing data.','素材または適用条件が不足しています。非公開の準備記録を確認し、不足を推測で補わないでください。'],'inspect'=>['Inspect private worker evidence and the selected original reference. No completion is claimed.','非公開の実行証跡と選択した原本参照を確認してください。完了として扱いません。']];
+        if(isset($reasons[$reason]))echo '<p>'.esc_html($t(...$reasons[$reason])).'</p>';
+        echo '<h2>'.esc_html($t('Destination preparation','復旧先の準備確認')).'</h2><p>'.esc_html($t('These are administrator confirmations, not an automatic firewall or IAM test. Confirm again after changes and within 24 hours before starting. The plugin never removes server access controls.','これは管理者による確認記録であり、ファイアウォールやIAMの自動検査ではありません。設定変更後、および開始前24時間以内に再確認してください。プラグインはサーバーのアクセス制限を解除しません。')).'</p>';
+        echo '<p>'.esc_html(ConstructionPreparation::ready()?$t('Preparation confirmed for this administrator and destination.','この管理者と復旧先の準備確認は有効です。'):$t('Preparation incomplete, expired, or not a recovery-only destination.','準備未完了・期限切れ、または復旧専用の設定ではありません。')).'</p>';
+        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('ozeki_construction');
+        echo '<input type="hidden" name="action" value="ozeki_construction"><input type="hidden" name="operation" value="prepare">';
+        foreach(['private_gate'=>['Server access control covers the entire destination, including media and REST; I will retain it until review.','メディア・RESTを含む復旧先全体にサーバーのアクセス制限を設定し、確認完了まで維持します。'],'anonymous_checks'=>['From an untrusted connection, page, REST and a test attachment are denied without credentials.','許可していない接続元から、ページ・REST・確認用添付への認証なしアクセスが拒否されました。'],'outbound_blocked'=>['Mail and outbound integrations are contained; no live notifications will be sent.','メールと外部連携を停止または試験内に収容し、実際の通知を送信しません。'],'reader_only'=>['Source storage uses read-only credentials; protection and deletion are off on this destination.','原本保存先には読取り専用権限で接続し、この復旧先の保護開始・削除はオフです。'],'worker_ready'=>['Python, WP-CLI, supported software and private evidence storage are prepared.','Python・WP-CLI・対応ソフトウェアと公開領域外の証跡保存先を準備しました。']] as $key=>$pair)echo '<p><label><input type="checkbox" name="'.esc_attr($key).'" value="1" required> '.esc_html($t(...$pair)).'</label></p>';
+        submit_button($t('Record preparation confirmation','準備確認を記録'),'secondary','submit',false);echo '</form>';
+        echo '<h2>'.esc_html($t('If reconstruction is incomplete','未完了の場合')).'</h2><p>'.esc_html($t('Retain originals and private worker evidence. Confirm that the old worker has stopped. Do not clear its claim or rerun it. Prepare a new private destination and use the same confirmed original reference. Do not automatically publish, roll back, or overwrite prepared settings.','原本と非公開の実行証跡を保持し、旧実行器の停止を確認してください。ロック解除や同じジョブの再実行は行わず、新しい非公開の復旧先で同じ確定原本を使います。自動公開・自動巻戻し・準備済み設定の上書きは行いません。')).'</p><p>'.esc_html($t('Registration and verification are not publication approval. Review administrator/member/guest access before manually changing server access controls. A reconstructed site needs separate storage and a new initial preservation point before protection starts.','登録・照合完了は公開承認ではありません。管理者・会員・非会員の利用を確認してから、サーバーの制限解除を別途判断してください。再構築先を保全する場合は別の保存領域と新しい初回保存が必要です。')).'</p>';
         echo '<h2>'.esc_html($t('Request normal registration on this destination','この復旧先で通常登録を要求')).'</h2><p>'.esc_html($t('A prepared local worker is required. This page does not install software or start a shell. Uncertain jobs are never retried automatically.','準備済みのローカル実行器が必要です。この画面はソフトウェアの導入やシェルの起動を行いません。結果不明の作業は自動再実行しません。')).'</p>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('ozeki_construction');
         echo '<input type="hidden" name="action" value="ozeki_construction"><input type="hidden" name="operation" value="queue"><textarea name="commit" rows="4" cols="80" required aria-label="'.esc_attr($t('Confirmed commit reference','確定記録の参照')).'"></textarea>';
