@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionEmbeds.php';
+require_once __DIR__.'/ConstructionPolicy.php';
 require_once __DIR__.'/ConstructionPluginContract.php';
 
 /** Recorded BEFORE the ordinary handler. Replay never infers the meaning of numbers. */
@@ -14,9 +15,9 @@ final class ConstructionContract {
         if($operation!=='rest'||!preg_match('~^/wp/v2/(posts|pages)(?:/([1-9][0-9]*))?$~D',$input['route']??'',$m)){
             return ConstructionPluginContract::describe($operation,$input,$c);
         }
-        $c['endpoint']='/wp/v2/'.$m[1];$c['output_type']='post';
+        $c['endpoint']='/wp/v2/'.$m[1];
         if(isset($m[2]))$c['target']=['type'=>'post','id'=>(int)$m[2]];
-        $allowed=['title','content','excerpt','status','slug','date','date_gmt','password','author','parent','featured_media','categories','tags','comment_status','ping_status','menu_order'];
+        $allowed=ConstructionPolicy::fields($c['endpoint']);
         foreach(array_keys($c['arguments']) as $k)if(!in_array($k,$allowed,true))$c['reasons'][]='Unspecified input field: '.$k;
         if(!$c['target']&&!isset($c['arguments']['author'])){
             if(empty($input['actor']))$c['reasons'][]='Missing actor for the normal default author';
@@ -39,7 +40,7 @@ final class ConstructionContract {
             ConstructionEmbeds::capture($s,[$key],$c);
         }
         if(!$c['reasons'])$c['coverage']='complete';
-        return $c;
+        return ConstructionPolicy::complete($c);
     }
     public static function outputs(array $contract,array $result,bool $accepted): array {
         if(!$accepted)return [];

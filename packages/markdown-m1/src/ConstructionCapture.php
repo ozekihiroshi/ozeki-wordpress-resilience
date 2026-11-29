@@ -25,12 +25,16 @@ final class ConstructionCapture {
         // core admin_init. Capture the request before any normal handler runs.
         add_action('init',[$this,'adminBefore'],PHP_INT_MIN);
         add_action('wp_after_insert_post',function($id,$p,$update,$before){
+            // Block-theme styles/navigation belong to the prepared environment,
+            // not this stream (classic nav_menu_item is covered separately).
+            // Core can create these posts on the first ordinary frontend view.
+            if(in_array($p->post_type,['wp_global_styles','wp_navigation'],true))return;
             if($p->post_type==='revision'||$p->post_status==='auto-draft')return;
             if($this->active===null&&!in_array($p->post_status,['publish','private','inherit'],true)&&(!$before||!in_array($before->post_status,['publish','private','inherit'],true)))return;
             $this->effect('post',['id'=>$id,'post_type'=>$p->post_type]);
         },PHP_INT_MAX,4);
         add_action('delete_attachment',fn($id)=>$this->effect('attachment-delete-attempt',['id'=>$id]),PHP_INT_MAX);
-        add_action('deleted_post',function($id,$p){if($p&&$p->post_type!=='revision')$this->effect('post-delete',['id'=>$id,'post_type'=>$p->post_type]);},PHP_INT_MAX,2);
+        add_action('deleted_post',function($id,$p){if($p&&!in_array($p->post_type,['revision','wp_global_styles','wp_navigation'],true))$this->effect('post-delete',['id'=>$id,'post_type'=>$p->post_type]);},PHP_INT_MAX,2);
         add_action('user_register',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('profile_update',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('acf/import_field_group',[$this,'acfImported'],PHP_INT_MAX);
@@ -50,6 +54,13 @@ final class ConstructionCapture {
         },PHP_INT_MAX,3);
         foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $hook)add_action($hook,function($unused,$id,$key){
             if(str_starts_with($key,'_ozeki_resilience')||in_array($key,['_edit_lock','_edit_last'],true))return;
+            // CF7 creates its local channel-ID cache before the inbound-input
+            // hook. The receipt records the form reference and channel input;
+            // this derived local ID is not a separate authoring operation.
+            if($key==='_flamingo'&&get_post_type($id)==='wpcf7_contact_form')return;
+            // Normal frontend rendering regenerates these from the preserved
+            // Markdown source. A cache fill is not an authoring operation.
+            if(get_post_type($id)==='ozmd_document'&&in_array($key,['_ozmd_rendered_html','_ozmd_render_hash'],true))return;
             if(!in_array(get_post_type($id),['post','page','attachment','ozmd_document','wpcf7_contact_form','flamingo_inbound','acf-field','acf-field-group'],true))return;
             if(!in_array(get_post_status($id),['publish','private','inherit'],true))return;
             if($this->active===null)$this->effect('unrecorded-meta',['id'=>(int)$id,'key'=>(string)$key]);

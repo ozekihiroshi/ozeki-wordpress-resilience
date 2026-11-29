@@ -1,0 +1,48 @@
+{
+  "docker": [
+    "/srv/dm-laravel-clone-20261116/docker/docker",
+    "-H",
+    "unix:///srv/dm-laravel-clone-20261116/docker.sock"
+  ],
+  "web_image": "wordpress:php8.3-apache",
+  "db_image": "mariadb:10.11",
+  "wp_cli": "/tmp/owr-community-rc23-roundtrip-20261128/wp.phar",
+  "source": {
+    "wordpress": {
+      "path": "/tmp/owr-community-rc23-roundtrip-20261128/core/wordpress",
+      "version": "7.1.5"
+    },
+    "plugins": {
+      "acf": {
+        "path": "/tmp/construction-integrated-20261128/acf.zip",
+        "slug": "advanced-custom-fields",
+        "version": "6.8.10"
+      },
+      "markdown": {
+        "path": "/tmp/construction-integrated-20261128/markdown.zip",
+        "slug": "ozeki-markdown-documents",
+        "version": "0.1.3"
+      },
+      "tablepress": {
+        "path": "/tmp/construction-integrated-20261128/tablepress.zip",
+        "slug": "tablepress",
+        "version": "3.4.1"
+      },
+      "contact-form-7": {
+        "path": "/tmp/construction-integrated-20261128/contact-form-7.zip",
+        "slug": "contact-form-7",
+        "version": "6.2.5"
+      },
+      "flamingo": {
+        "path": "/tmp/construction-integrated-20261128/flamingo.zip",
+        "slug": "flamingo",
+        "version": "2.6.4"
+      },
+      "wp-members": {
+        "path": "/tmp/construction-integrated-20261128/wp-members.zip",
+        "slug": "wp-members",
+        "version": "3.5.8.3"
+      }
+    }
+  }
+}

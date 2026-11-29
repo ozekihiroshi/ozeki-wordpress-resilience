@@ -54,7 +54,8 @@ class NormalContactFormClient(_http.NormalMarkdownClient):
         return {'title':response['title'],'locale':response['locale'],'form':p['form']['content'],'additional_settings':p['additional_settings']['content'],'mail':p['mail'],'mail_2':p['mail_2'],'messages':p['messages']}
     def verify(self,form_id,expected):
         actual=self.inputs(self.cf7(form_id));defaults={}
-        for k in KEYS:
+        if set(expected)-set(KEYS):raise Unsupported('Unspecified CF7 comparison field')
+        for k in expected:
             if isinstance(expected[k],dict):
                 for key,value in expected[k].items():
                     if key not in actual[k] or actual[k][key]!=value:raise Unsupported('Normal CF7 save changed '+k+'.'+key+'; no internal repair attempted')

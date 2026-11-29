@@ -18,6 +18,14 @@ final class ConstructionJob {
     public const KEY='ozeki_resilience_construction_job_v1';
     public function __construct(private Store $store,private string $binding){}
     private function destination(): string {return hash('sha256',home_url());}
+    public static function requirePreparedSoftware(array $kit): void {
+        foreach($kit['manifest']['software_inventory']['plugins']??[] as $file=>$header){
+            if(!is_string($file)||!preg_match('~^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.php$~D',$file)||!is_string($header['version']??null))throw new \RuntimeException('Invalid prepared plugin requirement');
+            if(!in_array($file,(array)get_option('active_plugins'),true))throw new \RuntimeException('Prepare and activate the recorded plugin before reconstruction: '.$file);
+            $data=get_file_data(WP_PLUGIN_DIR.'/'.$file,['Version'=>'Version']);
+            if(($data['Version']??'')!==$header['version'])throw new \RuntimeException('Prepared plugin version differs: '.$file);
+        }
+    }
     private function read(): array {
         $s=get_option(self::KEY,null);
         if(!is_array($s)||($s['binding']??'')!==$this->binding||($s['destination']??'')!==$this->destination())throw new \RuntimeException('Reconstruction job destination/storage differs');
@@ -31,8 +39,8 @@ final class ConstructionJob {
         $assetHolds=array_filter(array_keys($plan['tables']['held']??[]),fn($key)=>str_starts_with((string)$key,'table:'));
         $assetHolds=array_merge($assetHolds,array_filter(array_keys($plan['forms']['held']??[]),fn($key)=>str_starts_with((string)$key,'form:')));
         if($ready['blocking']||$plan['held']||$assetHolds||($plan['acf']['held']??[])||($plan['members']['held']??[])||ConstructionSafety::inspect($plan))throw new \RuntimeException('Reconstruction material requires resolution before registration');
-        foreach($kit['manifest']['software_inventory']['plugins']??[] as $file=>$header)FormHistory::checkDependency($file,$header['version']);
-        $s=['state'=>'queued','binding'=>$this->binding,'destination'=>$this->destination(),'commit'=>$ref,'plan_sha256'=>ConstructionContract::hash($plan),'actor'=>get_current_user_id(),'created_at'=>gmdate('c')];
+        self::requirePreparedSoftware($kit);
+        $s=['state'=>'queued','binding'=>$this->binding,'destination'=>$this->destination(),'commit'=>$ref,'plan_sha256'=>ConstructionContract::hash($plan),'result_targets'=>$plan['result_targets'],'policy_sha256'=>$plan['policy_sha256'],'actor'=>get_current_user_id(),'created_at'=>gmdate('c')];
         if(!add_option(self::KEY,$s,'',false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction request');
         return $s;
     }
@@ -42,6 +50,7 @@ final class ConstructionJob {
         // Never expire a claim automatically: the previous worker may have registered data.
         if(!add_option(self::KEY.'_claim',wp_generate_uuid4(),'',false))throw new \RuntimeException('Reconstruction worker already claimed');
         $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
+        self::requirePreparedSoftware($kit);
         if(ConstructionContract::hash($plan)!==$s['plan_sha256'])throw new \RuntimeException('Reconstruction plan changed');
         if(ConstructionSafety::inspect($plan))throw new \RuntimeException('Reconstruction application requires review');
         $s['state']='running';
@@ -51,14 +60,20 @@ final class ConstructionJob {
     public function finish(array $result): void {
         $s=$this->read();if($s['state']!=='running'||$s['actor']!==get_current_user_id())throw new \RuntimeException('No owned running reconstruction');
         if(!is_array($result['operations']??null))throw new \RuntimeException('Reconstruction result missing');
-        // Ordinary registration is not the final browser-use acceptance result.
-        $s['state']=($result['state']??'')==='registered_pending_remaining_scope_review'?'registered_pending_use_check':'held';
+        if(($s['policy_sha256']??'')!==ConstructionPolicy::fingerprint())throw new \RuntimeException('Queued execution policy changed');
+        $counts=ConstructionResults::summarize($result['result_ledger']??[],$s['result_targets']);
+        // Count from fixed inventory, never trust worker-supplied success totals.
+        $result['result_summary']=$counts;
+        $registered=($result['state']??'')==='registered_pending_remaining_scope_review'&&$counts['registered']+$counts['skipped']===$counts['total']&&!$counts['outcome_unknown']&&!$counts['mismatch']&&!$counts['verification_error'];
+        $s['state']=$registered?($counts['verification_pending']?'registered_pending_verification':'registered_pending_use_check'):'held';
         $s['result']=$result;$s['finished_at']=gmdate('c');
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction outcome');
     }
     public static function summary(): array {
         $s=get_option(self::KEY,null);if(!is_array($s))return ['state'=>'not_requested'];
         if(($s['state']??'')==='queued'&&get_option(self::KEY.'_claim',null)!==null)$s['state']='claim_outcome_unknown';
-        return array_intersect_key($s,array_flip(['state','created_at','finished_at']));
+        $out=array_intersect_key($s,array_flip(['state','created_at','finished_at']));
+        if(isset($s['result']['result_summary']))$out['counts']=$s['result']['result_summary'];
+        return $out;
     }
 }

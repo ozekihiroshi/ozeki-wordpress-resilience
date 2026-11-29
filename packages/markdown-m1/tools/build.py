@@ -6,6 +6,7 @@ assert (vendor/'autoload.php').is_file()
 assert not output.exists(), 'Use a new output filename; preserve earlier evidence'
 files=[root/x for x in ['ozeki-wordpress-resilience.php','README.md','RAADME-jp.md','readme.txt','LICENSE','composer.json','composer.lock']]
 files+=list((root/'src').glob('*.php'))
+files.append(root/'src'/'construction-policy.json') # Executable shared contract, not development documentation.
 # Only maintained user instructions belong in the installable package.
 USER_DOCS = ['user-guide','aws-setup','terms-of-use']
 USER_DOCS = [name+suffix+'.md' for name in USER_DOCS for suffix in ['', '-ja']]

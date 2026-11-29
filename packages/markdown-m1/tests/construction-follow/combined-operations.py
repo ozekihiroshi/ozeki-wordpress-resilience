@@ -1,7 +1,7 @@
 """Normal source actions are only test setup; destination consumes the recorded journal."""
 import importlib.util,json,urllib.parse,urllib.request,re,html,time,struct,zlib,hashlib
 
-def execute(run,wp,name,b):
+def execute(run,wp,name,b,managed=None):
  def load(key):
   spec=importlib.util.spec_from_file_location('test_'+key,b/('product/tools/reconstruct-'+key+'.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
  mods={k:load(k) for k in ['markdown','tablepress','contact-form','members','acf']}
@@ -37,7 +37,7 @@ def execute(run,wp,name,b):
  cf=source['contact-form'].cf7(payload={'title':'Inquiry','locale':'en_US','form':'[text your-name]\n[textarea probe]\n[submit "Send"]','additional_settings':'skip_mail: on','context':'save'})['id']
  forms=source['contact-form'].cf7();cfhash=next(x['hash'] for x in forms if x['id']==cf)
  # Capture a real SiteSnapshot after normal source registrations, before updates.
- baseline=json.loads(wp('source','eval-file','/tmp/integrated-operation.php','capture'))
+ baseline=managed.initial('source') if managed else json.loads(wp('source','eval-file','/tmp/integrated-operation.php','capture'))
  raw+='\n\nAfter initial save'
  source['markdown'].save(doc,raw.encode(),{'title':'Explanation','slug':'explanation','status':'publish','password':'','date':'2026-11-28 12:00:00','author_destination':source['markdown'].me['id']})
  source['markdown'].rest('pages/'+str(login),{'title':'Updated login'})
@@ -75,19 +75,22 @@ def execute(run,wp,name,b):
  journal=json.loads(wp('source','eval','echo wp_json_encode(OzekiResilience\\M1\\ConstructionOperations::stable());'))
  b.joinpath('plugin-journal.json').write_text(json.dumps(journal,ensure_ascii=False,indent=2))
  stages=[{'sequence':e['sequence'],'command':e['contract']['endpoint'],'coverage':e['contract']['coverage'],'reasons':e['contract']['reasons'],'outputs':e.get('outputs')} for e in journal['entries']]
- transfer=json.loads(wp('source','eval-file','/tmp/integrated-operation.php','publish'))
- run('cp',name+'-source:/tmp/kit-objects/.',str(b/'kit-objects'))
- run('cp',name+'-source:/tmp/kit-commit.json',str(b/'kit-commit.json'))
- run('exec',name+'-target','mkdir','-p','/tmp/kit-objects')
- run('cp',str(b/'kit-objects')+'/.',name+'-target:/tmp/kit-objects/')
- run('cp',str(b/'kit-commit.json'),name+'-target:/tmp/kit-commit.json')
- plan=json.loads(wp('target','eval-file','/tmp/integrated-operation.php','bundle'))
- if plan['held']:return {'passed':False,'baseline':baseline,'holds':plan['held']}
- def api(value):
-  path=b/'follow-request.json';path.write_text(json.dumps(value));run('cp',str(path),name+'-target:/tmp/follow-request.json')
-  return json.loads(wp('target','--user=destination-admin','eval-file','/tmp/product/tools/construction-api.php','/tmp/follow-request.json'))
- kitmod=load('kit')
- result=kitmod.Reconstruction(target,api,b/('reconstruction-'+str(time.time_ns())+'.json')).run(plan,lambda:json.loads(wp('target','eval-file','/tmp/integrated-operation.php','register')))
+ if managed:
+  transfer=managed.flush('source');plan,result=managed.reconstruct('source','target',transfer)
+ else:
+  transfer=json.loads(wp('source','eval-file','/tmp/integrated-operation.php','publish'))
+  run('cp',name+'-source:/tmp/kit-objects/.',str(b/'kit-objects'))
+  run('cp',name+'-source:/tmp/kit-commit.json',str(b/'kit-commit.json'))
+  run('exec',name+'-target','mkdir','-p','/tmp/kit-objects')
+  run('cp',str(b/'kit-objects')+'/.',name+'-target:/tmp/kit-objects/')
+  run('cp',str(b/'kit-commit.json'),name+'-target:/tmp/kit-commit.json')
+  plan=json.loads(wp('target','eval-file','/tmp/integrated-operation.php','bundle'))
+  if plan['held']:return {'passed':False,'baseline':baseline,'holds':plan['held']}
+  def api(value):
+   path=b/'follow-request.json';path.write_text(json.dumps(value));run('cp',str(path),name+'-target:/tmp/follow-request.json')
+   return json.loads(wp('target','--user=destination-admin','eval-file','/tmp/product/tools/construction-api.php','/tmp/follow-request.json'))
+  kitmod=load('kit')
+  result=kitmod.Reconstruction(target,api,b/('reconstruction-'+str(time.time_ns())+'.json')).run(plan,lambda:json.loads(wp('target','eval-file','/tmp/integrated-operation.php','register')))
  if result['state']=='held':return {'passed':False,'baseline':baseline,'registration':result,'stages':stages}
  identities=result['follow']['identities'];completed=result['follow']['completed']
  assert completed==[e['sequence'] for e in plan['tail']]

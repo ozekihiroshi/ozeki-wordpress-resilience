@@ -2,7 +2,7 @@
 import importlib.util,json,urllib.request,urllib.parse,http.cookiejar,re,html,subprocess
 from pathlib import Path
 
-def verify(run,wp,name,b,ids,objects):
+def verify(run,wp,name,b,ids,objects,acf_value='42 is text; not a post ID',company='42 Incorporated'):
  def load(k):
   sp=importlib.util.spec_from_file_location('use_'+k,b/('product/tools/reconstruct-'+k+'.py'));m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m);return m
  md=load('markdown');members=load('members');url=wp('third','option','get','home').strip()
@@ -21,7 +21,9 @@ def verify(run,wp,name,b,ids,objects):
  assert any('wordpress_logged_in_' in c.name for c in jar)
  assert 'SECOND-GENERATION-EDIT' in rendered and 'SECOND-TABLE' in rendered
  assert 'SECOND-GENERATION-EDIT' not in guest and 'SECOND-TABLE' not in guest
- editor=admin.request('/wp-admin/post.php?post='+str(page)+'&action=edit')[0].decode();assert '42 is text; not a post ID' in editor and members.block_control(editor)=='1'
+ editor=admin.request('/wp-admin/post.php?post='+str(page)+'&action=edit')[0].decode();assert acf_value in html.unescape(editor) and members.block_control(editor)=='1'
+ member_client=members.NormalMemberClient(url,'third-admin','isolated-only-123',True)
+ assert member_client.form('/wp-admin/user-edit.php?user_id='+str(ids['user:'+str(objects['member'])]),'your-profile').values['company']==company
  form=ids['post:'+str(objects['form'])];forms=json.loads(admin.request('/?rest_route=/contact-form-7/v1/contact-forms',None,{'X-WP-Nonce':admin.nonce})[0]);assert next(f for f in forms if f['id']==form)['title']=='Second inquiry title'
  images=re.findall(r'<img[^>]+src="([^"]+)"',admin.rest('pages/'+str(ids['post:'+str(objects['imagepage'])])+'?context=edit')['content']['raw']);assert images and all(admin.request(html.unescape(u))[0].startswith(b'\x89PNG') for u in images)
  receipts=json.loads(wp('third','eval',"$a=[];foreach(get_posts(['post_type'=>'flamingo_inbound','posts_per_page'=>-1,'post_status'=>'any']) as $p){$m=new Flamingo_Inbound_Message($p->ID);$a[]=['id'=>$p->ID,'fields'=>$m->fields];}echo wp_json_encode($a);"));assert len(receipts)==1 and receipts[0]['fields']['probe']=='C:manual42 日本語'

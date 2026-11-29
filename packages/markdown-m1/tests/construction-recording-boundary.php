@@ -5,12 +5,26 @@ $hooks=[];
 function add_action($name,$callback,$priority=10,$accepted=1){$GLOBALS['hooks'][$name][]=[$callback,$accepted];}
 function add_filter($name,$callback,$priority=10,$accepted=1){add_action($name,$callback,$priority,$accepted);}
 function get_post_status($id){return $GLOBALS['fixture_status'][$id]??'publish';}
-function get_post_type($id){return 'page';}
+function get_post_type($id){return $GLOBALS['fixture_type'][$id]??'page';}
 function fire($name,...$args){foreach($GLOBALS['hooks'][$name]??[] as [$callback,$accepted])$callback(...array_slice($args,0,$accepted));}
 function clear_fixture_gap(){delete_option(J::KEY.'_gap');}
 update_option('ozeki_resilience_m1_config',['setup_role'=>'source','protect'=>true]);
 (new ConstructionCapture())->boot();
 clear_fixture_gap();$GLOBALS['fixture_status'][4]='auto-draft';
+fire('wp_after_insert_post',18,(object)['post_type'=>'wp_global_styles','post_status'=>'publish'],false,null);
+fire('wp_after_insert_post',19,(object)['post_type'=>'wp_navigation','post_status'=>'publish'],false,null);
+fire('deleted_post',19,(object)['post_type'=>'wp_navigation']);
+check(get_option(J::KEY.'_gap',null)===null,'Destination-managed theme styles blocked supported content preservation');
+$GLOBALS['fixture_type'][20]='wpcf7_contact_form';
+fire('updated_post_meta',1,20,'_flamingo');
+check(get_option(J::KEY.'_gap',null)===null,'CF7 derived channel identity treated as a lost input');
+fire('updated_post_meta',1,20,'_form');
+check(get_option(J::KEY.'_gap',null)!==null,'Actual CF7 definition change ignored');clear_fixture_gap();
+$GLOBALS['fixture_type'][21]='ozmd_document';
+fire('updated_post_meta',1,21,'_ozmd_rendered_html');fire('updated_post_meta',1,21,'_ozmd_render_hash');
+check(get_option(J::KEY.'_gap',null)===null,'Markdown frontend cache fill treated as a lost authoring input');
+fire('updated_post_meta',1,21,'_ozmd_source');
+check(get_option(J::KEY.'_gap',null)!==null,'Actual Markdown source change ignored');clear_fixture_gap();
 fire('set_object_terms',4,[],[],'category');
 fire('wp_after_insert_post',4,(object)['post_type'=>'page','post_status'=>'auto-draft'],false,null);
 check(get_option(J::KEY.'_gap',null)===null,'Unpublished auto-draft reported as lost publication');

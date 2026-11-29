@@ -121,6 +121,8 @@ class NormalMemberClient(http.NormalMarkdownClient):
             old=s.get('user_pages',{}).get(key,0)
             if old and str(old) not in page_map:raise Unsupported('Missing prepared page mapping: '+key)
             p[control]=str(page_map[str(old)]) if old else '';expected[control]=p[control]
+            pairs=json.loads(Path(__file__).resolve().parents[1].joinpath('src/construction-policy.json').read_text())['member_page_controls']
+            if old:expected[pairs[control]]=self.rest('pages/'+str(page_map[str(old)]))['link']
         self.submit(form,p);after=self.form(self.settingsurl,'updatesettings').values
         for key,value in expected.items():
             if after.get(key,'0' if value in ('0','1') else '')!=value:raise Unsupported('Normal settings save differs: '+key)

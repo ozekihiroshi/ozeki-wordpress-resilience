@@ -48,6 +48,7 @@ final class ConstructionAdmin {
     }
     public static function stateText(string $state): string {
         $labels=[
+            'registered_pending_verification'=>['Registered; information verification remains incomplete','登録済み・情報の照合は未完了'],
             'not_started'=>['No recorded operations','操作記録なし'], 'transfer_pending'=>['Local recording complete; transfer pending','ローカル記録済み・転送待ち'],
             'gap'=>['Unrecorded change detected; preservation is incomplete','未記録の変更を検出・保全未完了'], 'outcome_unknown'=>['Operation outcome is unknown','操作結果が不明'],
             'unsupported'=>['An operation requires an additional recording contract','記録の契約が不足している操作あり'], 'record_error'=>['Record integrity could not be confirmed','記録の整合性を確認できません'],
@@ -92,7 +93,12 @@ final class ConstructionAdmin {
         try{$status=self::service()->status();}catch(\Throwable $e){$status=ConstructionJournal::status()+['transfer'=>'storage_not_ready'];}
         echo '<p>'.esc_html(self::stateText($status['state'])).'</p><p>'.esc_html(self::stateText($status['transfer'])).'</p>';
         echo '<p>'.esc_html($t('Recorded operations / confirmed through: ','記録した操作数／確定済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??0)).'</p>';
-        echo '<p>'.esc_html(self::stateText(ConstructionJob::summary()['state'])).'</p>';
+        $job=ConstructionJob::summary();
+        echo '<p>'.esc_html(self::stateText($job['state'])).'</p>';
+        if(isset($job['counts'])){
+            $n=$job['counts'];
+            echo '<p>'.esc_html(sprintf(SetupReadiness::text('Operations: %d total / %d registered / %d verified / %d verification pending / %d outcome unknown / %d mismatches / %d verification errors','操作数：対象 %d / 登録済み %d / 照合一致 %d / 照合待ち %d / 結果不明 %d / 不一致 %d / 照合エラー %d'),$n['total'],$n['registered'],$n['verified'],$n['verification_pending'],$n['outcome_unknown'],$n['mismatch'],$n['verification_error'])).'</p>';
+        }
         $saved=get_option(ConstructionPreservation::KEY,null);
         if(isset($saved['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($saved['commit'])).'</pre>';
         $notice=get_option(ConstructionPreservation::KEY.'_notice');

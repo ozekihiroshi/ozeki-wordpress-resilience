@@ -27,6 +27,8 @@ jobs:
           composer install --no-interaction --prefer-dist --no-progress
           python3 -m venv /tmp/owr-ci-venv
           /tmp/owr-ci-venv/bin/pip install -r requirements-dev.txt
+      - name: Lightweight simulation launcher checks (no Docker or S3)
+        run: python3 -B packages/markdown-m1/tests/construction-simulation-cli.py
       - name: Independent M1 package contracts
         run: |
           php packages/markdown-m1/tests/construction-initial-content.php
@@ -34,8 +36,12 @@ jobs:
           php packages/markdown-m1/tests/construction-bootstrap.php
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php
+          php packages/markdown-m1/tests/construction-dependencies.php
           python3 -B packages/markdown-m1/tests/construction-shipping.py
           python3 packages/markdown-m1/tests/construction-normal-dispatch.py
+          python3 -B packages/markdown-m1/tests/construction-results.py
+          python3 -B packages/markdown-m1/tests/construction-readback.py
+          php packages/markdown-m1/tests/construction-results.php
           python3 packages/markdown-m1/tests/construction-record-test.py
           php packages/markdown-m1/tests/prepared-settings.php
           find packages/markdown-m1/src -name '*.php' -exec php -l {} \;

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
+require_once __DIR__.'/ConstructionResults.php';
 
 /** Material projection only. No fixture recipe, source lookups or destination IDs. */
 final class ConstructionBundle {
@@ -47,6 +48,9 @@ final class ConstructionBundle {
                 if(!is_string($text)||$norm(wp_kses_post($text))!==$norm($text)||($e['contract']['coverage']??'')!=='complete')$out['held']['operation:'.$e['sequence']]='Recorded content needs a safe application decision';
             }
         }
+        $out['authors']=ConstructionAuthors::read($f);
+        $out['result_targets']=ConstructionResults::targets($out);
+        $out['policy_sha256']=ConstructionPolicy::fingerprint();
         return $out;
     }
 }

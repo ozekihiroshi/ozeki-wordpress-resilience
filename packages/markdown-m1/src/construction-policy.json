@@ -1,0 +1,220 @@
+{
+  "schema": "owr-construction-policy-1",
+  "endpoints": {
+    "/wp/v2/posts": {
+      "fields": [
+        "title",
+        "content",
+        "excerpt",
+        "status",
+        "slug",
+        "date",
+        "date_gmt",
+        "password",
+        "author",
+        "parent",
+        "featured_media",
+        "categories",
+        "tags",
+        "comment_status",
+        "ping_status",
+        "menu_order"
+      ],
+      "comparison": "rest-input-fields",
+      "output_type": "post",
+      "completion": null
+    },
+    "/wp/v2/pages": {
+      "fields": [
+        "title",
+        "content",
+        "excerpt",
+        "status",
+        "slug",
+        "date",
+        "date_gmt",
+        "password",
+        "author",
+        "parent",
+        "featured_media",
+        "categories",
+        "tags",
+        "comment_status",
+        "ping_status",
+        "menu_order"
+      ],
+      "comparison": "rest-input-fields",
+      "output_type": "post",
+      "completion": null
+    },
+    "/wp/v2/media": {
+      "fields": [
+        "title",
+        "caption",
+        "description",
+        "alt_text",
+        "author",
+        "post"
+      ],
+      "comparison": "rest-input-fields",
+      "output_type": "post",
+      "completion": null
+    },
+    "/contact-form-7/v1/contact-forms": {
+      "fields": [
+        "title",
+        "locale",
+        "form",
+        "mail",
+        "mail_2",
+        "messages",
+        "additional_settings",
+        "context"
+      ],
+      "comparison": "cf7-input-fields",
+      "output_type": "post",
+      "completion": null
+    },
+    "wordpress.media-upload": {
+      "fields": null,
+      "comparison": "media-bytes",
+      "output_type": "post",
+      "completion": null
+    },
+    "wordpress.media-edit": {
+      "fields": null,
+      "comparison": "media-edit-result",
+      "output_type": "post",
+      "completion": null
+    },
+    "wordpress.media-delete": {
+      "fields": null,
+      "comparison": "media-absence",
+      "output_type": null,
+      "completion": "media-delete"
+    },
+    "wordpress.edit": {
+      "fields": null,
+      "comparison": "editor-participants",
+      "output_type": "post",
+      "completion": null
+    },
+    "markdown.import": {
+      "fields": null,
+      "comparison": "markdown-source",
+      "output_type": "post",
+      "completion": null
+    },
+    "tablepress.import": {
+      "fields": null,
+      "comparison": "table-export",
+      "output_type": "table",
+      "completion": null
+    },
+    "tablepress.save": {
+      "fields": null,
+      "comparison": "table-export",
+      "output_type": "table",
+      "completion": null
+    },
+    "members.settings": {
+      "fields": null,
+      "comparison": "member-definition-settings",
+      "output_type": null,
+      "completion": "option"
+    },
+    "members.create": {
+      "fields": null,
+      "comparison": "member-profile",
+      "output_type": "user",
+      "completion": null
+    },
+    "members.profile": {
+      "fields": null,
+      "comparison": "member-profile",
+      "output_type": "user",
+      "completion": null
+    },
+    "acf.import": {
+      "fields": null,
+      "comparison": "acf-export",
+      "output_type": null,
+      "completion": "acf-import"
+    },
+    "flamingo.add": {
+      "fields": null,
+      "comparison": "receipt-input-result",
+      "output_type": "post",
+      "completion": null
+    }
+  },
+  "reference_types": {
+    "post": "positive-id",
+    "user": "positive-id",
+    "category": "positive-id",
+    "tag": "positive-id",
+    "table": "table-id",
+    "cf7-hash": "nonempty-text"
+  },
+  "reference_prefixes": {
+    "image-url:": "nonempty-text"
+  },
+  "comparison_revision": 2,
+  "member_page_controls": {
+    "wpmem_settings_logpage": "wpmem_settings_logurl",
+    "wpmem_settings_regpage": "wpmem_settings_regurl",
+    "wpmem_settings_mspage": "wpmem_settings_msurl"
+  },
+  "member_field_controls": {
+    "base": [
+      "add_name",
+      "add_option",
+      "add_type",
+      "add_order_id",
+      "add_display",
+      "add_required",
+      "add_profile",
+      "add_terms_check_href"
+    ],
+    "types": {
+      "text": [
+        "add_placeholder",
+        "add_pattern",
+        "add_title"
+      ],
+      "email": [
+        "add_placeholder",
+        "add_pattern",
+        "add_title"
+      ],
+      "url": [
+        "add_placeholder",
+        "add_pattern",
+        "add_title"
+      ],
+      "number": [
+        "add_placeholder",
+        "add_pattern",
+        "add_title",
+        "add_min",
+        "add_max"
+      ],
+      "textarea": [
+        "add_placeholder",
+        "add_rows",
+        "add_cols"
+      ],
+      "select": [
+        "add_dropdown_value"
+      ],
+      "radio": [
+        "add_radio_value"
+      ],
+      "checkbox": [
+        "add_checked_value",
+        "add_checked_default",
+        "add_checkbox_label"
+      ]
+    }
+  }
+}

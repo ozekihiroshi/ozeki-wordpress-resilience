@@ -2,10 +2,10 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
+require_once __DIR__.'/ConstructionPolicy.php';
 
 /** Non-mutating application checks. Structured values are not HTML documents. */
 final class ConstructionSafety {
-    private const ENDPOINTS=['/wp/v2/posts','/wp/v2/pages','/wp/v2/media','/contact-form-7/v1/contact-forms','wordpress.media-upload','wordpress.media-edit','wordpress.media-delete','wordpress.edit','markdown.import','tablepress.import','tablepress.save','members.settings','members.create','members.profile','acf.import','flamingo.add'];
     public static function html(string $text): bool {return wp_kses_post($text)===$text;}
     public static function form(array $input): array {
         $issues=[];
@@ -24,14 +24,9 @@ final class ConstructionSafety {
             if($e['state']==='rejected')continue;
             $c=$e['contract'];
             if(($c['coverage']??'')!=='complete'){$issues['operation:'.$e['sequence']]=['incomplete_contract'];continue;}
-            if(!in_array($c['endpoint']??'',self::ENDPOINTS,true)){$issues['operation:'.$e['sequence']]=['unrecognized_registration_entry'];continue;}
+            if(!array_key_exists($c['endpoint']??'',ConstructionPolicy::all()['endpoints'])){$issues['operation:'.$e['sequence']]=['unrecognized_registration_entry'];continue;}
             $a=$c['arguments']??[];
-            $allowed=match($c['endpoint']){
-                '/wp/v2/posts','/wp/v2/pages'=>['title','content','excerpt','status','slug','date','date_gmt','password','author','parent','featured_media','categories','tags','comment_status','ping_status','menu_order'],
-                '/wp/v2/media'=>['title','caption','description','alt_text','post','author'],
-                '/contact-form-7/v1/contact-forms'=>['title','locale','form','mail','mail_2','messages','additional_settings','context'],
-                default=>null,
-            };
+            $allowed=ConstructionPolicy::fields($c['endpoint']);
             if($allowed!==null&&array_diff(array_keys($a),$allowed))$issues['operation:'.$e['sequence']][]='unrecognized_registration_field';
             if(in_array($c['endpoint'],['members.create','members.profile'],true)){
                 $body=$a['body']??[];

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
+require_once __DIR__.'/ConstructionPolicy.php';
 
 /** Strict sequence follower. Initial identities come from actual baseline registration. */
 final class ConstructionFollow {
@@ -12,6 +13,7 @@ final class ConstructionFollow {
         if(ConstructionContract::hash([$e['state'],$e['result'],$e['outputs']])!==($e['completion_sha256']??''))throw new \RuntimeException('Changed operation completion');
         if(($c['schema']??'')!==ConstructionContract::SCHEMA||ConstructionContract::hash($c)!==($e['contract_sha256']??'')||ConstructionContract::hash($e['input'])!==$e['input_sha256'])throw new \RuntimeException('Missing or changed operation contract');
         if($e['state']==='rejected')return ['skip'=>true];
+        ConstructionPolicy::check($c);
         if($c['coverage']!=='complete'||count($e['outputs'])!==($c['output_type']===null?0:1))throw new \RuntimeException('Capture incomplete; do not compensate at reconstruction');
         if(($c['completion']??'')==='media-delete'&&(empty($e['result']['response']['deleted'])||(int)($e['result']['response']['previous']['id']??0)!==(int)$c['target']['id']))throw new \RuntimeException('Deletion result does not match the recorded target');
         if(($c['completion']??'')==='option'&&!array_filter($e['result']['effects']??[],fn($x)=>$x['type']==='option'))throw new \RuntimeException('Settings completion absent');
@@ -34,6 +36,7 @@ final class ConstructionFollow {
                 $deleted=!empty($map['deleted:'.$r['id']]);$sourceDeleted=($r['source_state']??'live')==='deleted';
                 if($deleted!==$sourceDeleted)throw new \RuntimeException('Recorded reference lifecycle differs: '.$key);
             }
+            ConstructionPolicy::referenceValue($r['type'],$map[$key]);
             return $map[$key];
         };
         $target=$c['target']?$resolve($c['target']):null;
@@ -64,10 +67,12 @@ final class ConstructionFollow {
         $id=is_array($returned)?($returned['id']??null):$returned;
         foreach($entry['outputs'] as $out){
             if($out['type']==='table'?(!is_string($id)||!preg_match('/^[A-Za-z0-9_-]+$/D',$id)):(!is_int($id)||$id<1))throw new \RuntimeException('Normal result identity missing');
+            ConstructionPolicy::referenceValue($out['type'],$id);
             $key=$out['type'].':'.$out['id'];if(isset($map[$key])&&$map[$key]!==$id)throw new \RuntimeException('Normal update changed identity');$map[$key]=$id;
             foreach($entry['result']['reference_values']??[] as $type=>$sourceValue){
                 $value=is_array($returned)?($returned['reference_values'][$type]??null):null;
                 if(!is_string($value)||$value==='')throw new \RuntimeException('Normal result lacks recorded reference kind: '.$type);
+                ConstructionPolicy::referenceValue($type,$value);
                 $map[$type.':'.$out['id']]=$value;
             }
         }

@@ -22,6 +22,12 @@ class Shipping(unittest.TestCase):
         unsafe=copy.deepcopy(table);unsafe['options']['datatables_custom_commands']='alert(1)'
         with self.assertRaises(ValueError):m.import_input(unsafe)
         self.assertEqual(unsafe['options']['datatables_custom_commands'],'alert(1)')
+    def test_shared_policy_is_packaged(self):
+        self.assertIn("files.append(root/'src'/'construction-policy.json')",ROOT.joinpath('tools/build.py').read_text())
+        import json
+        p=json.loads(ROOT.joinpath('src/construction-policy.json').read_text())
+        self.assertEqual(p['schema'],'owr-construction-policy-1')
+        self.assertTrue(all('comparison' in v and 'output_type' in v and 'completion' in v for v in p['endpoints'].values()))
     def test_existing_review_guards_remain_in_ci(self):
         text=ROOT.parents[1].joinpath('.github/workflows/contracts.yml').read_text()
         for name in ['no-software-install.php','workspace-boundary.php','startup-boundary.php','review-backup-write.php','review-media-cost.php','editor-nonce.php','prepared-settings.php']:

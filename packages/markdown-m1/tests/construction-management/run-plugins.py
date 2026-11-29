@@ -1,0 +1,132 @@
+from pathlib import Path
+import subprocess,json,time,argparse,importlib.util,re,traceback
+p=argparse.ArgumentParser(description='Offline normal-registration roundtrip. Synthetic environments only.')
+p.add_argument('--config',type=Path,required=True)
+p.add_argument('--work-dir',type=Path,required=True)
+p.add_argument('--cases',default='main,review,native',help='main required; optional review,native')
+a=p.parse_args()
+cases=a.cases.split(',')
+if len(set(cases))!=len(cases) or 'main' not in cases or set(cases)-{'main','review','native'}:p.error('Select main and optionally review,native')
+cfg=json.loads(a.config.read_text());b=a.work_dir.resolve();started=time.monotonic()
+if b.exists():p.error('work-dir must be new; previous evidence is never overwritten')
+b.mkdir(parents=True,mode=0o700)
+import shutil,hashlib,uuid
+product=Path(__file__).resolve().parents[2]
+shutil.copytree(product,b/'product',ignore=shutil.ignore_patterns('__pycache__','.git','vendor','node_modules'))
+for folder,files in [('construction-management',['plugin-fixture.php','managed-bridge.py']),('construction-follow',['roundtrip-operations.py','combined-operations.py','third-use.py'])]:
+ for f in files:shutil.copyfile(product/'tests'/folder/f,b/f)
+D=cfg['docker'];name='owr-sim-'+uuid.uuid4().hex[:12];label='ozeki.isolation='+name
+result={'selected_cases':cases,'case_results':{},'configuration':cfg,'artifacts':{},'versions':{}};owned=False
+plugins=['acf','markdown','tablepress','contact-form-7','flamingo','wp-members']
+def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+for site in ['source','target','third']:
+ profile=cfg.get('destination',cfg['source']) if site!='source' else cfg['source']
+ if set(profile['plugins'])!=set(plugins):raise ValueError('Specify all six plugin artifacts')
+ artifacts={k:{'sha256':digest(v['path']),'expected_version':v['version']} for k,v in profile['plugins'].items()}
+ root=Path(profile['wordpress']['path']);h=hashlib.sha256()
+ for f in sorted(root.rglob('*')):
+  if f.is_file():h.update(f.relative_to(root).as_posix().encode());h.update(f.read_bytes())
+ artifacts['wordpress']={'sha256':h.hexdigest(),'expected_version':profile['wordpress']['version']}
+ result['artifacts'][site]=artifacts
+result['artifacts']['wp_cli_sha256']=digest(cfg['wp_cli'])
+result['source_sha256']=digest(__file__)
+created={'containers':[],'volumes':[],'networks':[]}
+
+def run(*args,raw=None):
+ r=subprocess.run(D+list(args),input=raw,capture_output=True,timeout=120)
+ if r.returncode:raise RuntimeError(r.stderr.decode(errors='replace')[-2000:])
+ if args[0]=='run' and '--name' in args:created['containers'].append(args[args.index('--name')+1])
+ if args[:2]==('volume','create'):created['volumes'].append(args[-1])
+ if args[:2]==('network','create'):created['networks'].append(args[-1])
+ return r.stdout
+def wp(site,*args):return run('exec',name+'-'+site,'php','/tmp/wp.phar','--allow-root',*args).decode()
+try:
+ run('network','create','--internal','--label',label,name)
+ owned=True
+ run('run','-d','--name',name+'-db','--network',name,'--label',label,'--memory','384m','--tmpfs','/var/lib/mysql','-e','MARIADB_ROOT_PASSWORD=fixture','-e','MARIADB_DATABASE=fixture','-e','MARIADB_USER=fixture','-e','MARIADB_PASSWORD=fixture',cfg.get('db_image','mariadb:10.11'))
+ for _ in range(60):
+  try:run('exec',name+'-db','healthcheck.sh','--connect','--innodb_initialized');break
+  except RuntimeError:time.sleep(1)
+ for site in ['source','target','third']:
+  web=name+'-'+site;run('volume','create','--label',label,web)
+  run('run','-d','--name',web,'--network',name,'--label',label,'--memory','384m','-v',web+':/var/www/html','-v',str(b)+':'+str(b),'-e','WORDPRESS_DB_HOST='+name+'-db','-e','WORDPRESS_DB_NAME=fixture','-e','WORDPRESS_DB_USER=fixture','-e','WORDPRESS_DB_PASSWORD=fixture','-e','WORDPRESS_TABLE_PREFIX='+site+'_','-e',"WORDPRESS_CONFIG_EXTRA=define('DISABLE_WP_CRON',true);define('WP_HTTP_BLOCK_EXTERNAL',true);",cfg.get('web_image','wordpress:php8.3-apache'))
+  for _ in range(60):
+   try:run('exec',web,'test','-f','/var/www/html/wp-config.php');break
+   except RuntimeError:time.sleep(1)
+  profile=cfg.get('destination',cfg['source']) if site!='source' else cfg['source']
+  run('cp',profile['wordpress']['path']+'/.',web+':/var/www/html/');run('cp',cfg['wp_cli'],web+':/tmp/wp.phar')
+  actual=wp(site,'core','version').strip()
+  if actual!=profile['wordpress']['version']:raise RuntimeError('WordPress version mismatch: '+actual)
+  result['versions'][site]={'wordpress':actual,'plugins':{}}
+  login={'source':'source-operator','target':'destination-admin','third':'third-admin'}[site]
+  wp(site,'core','install','--url=http://'+web+'.invalid','--title=Follow fixture','--admin_user='+login,'--admin_password=isolated-only-123','--admin_email='+login+'@example.invalid','--skip-email')
+  ip=json.loads(run('inspect',web))[0]['NetworkSettings']['Networks'][name]['IPAddress'];wp(site,'option','update','home','http://'+ip);wp(site,'option','update','siteurl','http://'+ip)
+  for plugin in ['acf','markdown','tablepress','contact-form-7','flamingo','wp-members']:
+   artifact=profile['plugins'][plugin]
+   run('cp',artifact['path'],web+':/tmp/'+plugin+'.zip');wp(site,'plugin','install','/tmp/'+plugin+'.zip','--activate')
+   actual=wp(site,'plugin','get',artifact['slug'],'--field=version').strip()
+   if actual!=artifact['version']:raise RuntimeError(plugin+' version mismatch: '+actual)
+   result['versions'][site]['plugins'][plugin]=actual
+  run('exec',web,'chown','-R','www-data:www-data','/var/www/html')
+  spec=importlib.util.spec_from_file_location('members_setup',b/'product/tools/reconstruct-members.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+  c=mod.NormalMemberClient('http://'+ip,login,'isolated-only-123',True)
+  forms=[f for f in re.findall(r'<form\b[^>]*>.*?</form>',c.request(c.settingsurl)[0].decode(),re.S) if 'name="wpmem_onboarding_action"' in f]
+  if len(forms)!=1:raise RuntimeError('Unexpected normal onboarding form')
+  f=mod.Form(forms[0],None);v=f.values.copy();v.pop('optin',None);c.request(f.action or c.settingsurl,v)
+  if site!='source':
+   for n in range(5 if site=='target' else 9):c.rest('pages',{'title':'Prepared '+str(n),'status':'draft'})
+ # Fresh WordPress sample content is not part of a prepared empty reconstruction target.
+ # Remove only these synthetic installer examples through normal deletion; never source content.
+ for site in ['target','third']:
+  for pid in [1,2]:
+   try:wp(site,'post','get',str(pid),'--field=ID')
+   except RuntimeError:continue
+   wp(site,'post','delete',str(pid),'--force')
+ result['environment_seconds']=round(time.monotonic()-started,3)
+ for site in ['source','target','third']:
+  web=name+'-'+site;run('exec',web,'mkdir','-p','/tmp/product','/var/www/html/wp-content/mu-plugins');run('cp',str(b/'product')+'/.',web+':/tmp/product/')
+  config={'bucket':'synthetic','region':'ap-northeast-1','prefix':'isolated/','owner':'000000000000','setup_role':'source' if site=='source' else 'recovery','protect':False}
+  wp(site,'option','update','ozeki_resilience_m1_config',json.dumps(config),'--format=json')
+  wp(site,'option','update','fixture_submission_count','0')
+  run('cp',str(b/'product/tests/construction-management/fixture.php'),web+':/var/www/html/wp-content/mu-plugins/managed.php')
+  run('cp',str(b/'plugin-fixture.php'),web+':/var/www/html/wp-content/mu-plugins/observations.php')
+ t=time.monotonic();result['fast_contract']=run('exec',name+'-source','php','/tmp/product/tests/construction-initial-content.php').decode()
+ result['contract_process_seconds']=round(time.monotonic()-t,3)
+ result['form_contract']=subprocess.run(['python3',str(b/'product/tests/construction-normal-dispatch.py')],capture_output=True,text=True,check=True).stdout
+ spec=importlib.util.spec_from_file_location('plugin_operations',b/'roundtrip-operations.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+ bridge_spec=importlib.util.spec_from_file_location('managed_bridge',b/'managed-bridge.py');bridge=importlib.util.module_from_spec(bridge_spec);bridge_spec.loader.exec_module(bridge)
+ t=time.monotonic()
+ result['plugins']=mod.execute(run,wp,name,b,bridge.Managed(run,wp,name,b,D))
+ result['passed']=result['plugins']['passed']
+ result['case_results']['main']={'passed':result['passed'],'seconds':round(time.monotonic()-t,3)}
+ result['common_results']={site:json.loads((b/(site+'-common-summary.json')).read_text()) for site in ['target','third']}
+ if result['passed'] and 'review' in cases:
+  t=time.monotonic()
+  result['review_runtime']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/review-runtime.php')))
+  spec=importlib.util.spec_from_file_location('review_use',b/'product/tests/construction-management/review-use.py');review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
+  result['review_use']=review.verify(run,wp,name,b)
+  result['case_results']['review']={'passed':True,'seconds':round(time.monotonic()-t,3)}
+ if result['passed'] and 'native' in cases:
+  t=time.monotonic()
+  result['native_readback']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/native-readback.php')))
+  result['case_results']['native']={'passed':True,'seconds':round(time.monotonic()-t,3)}
+ for case in set(['main','review','native'])-set(cases):result['case_results'][case]={'state':'not_selected'}
+except Exception as e:
+ result['error']=str(e);result['traceback']=traceback.format_exc();result['passed']=False
+ for site in ['source','target','third']:
+  try:result[site+'_recording']=json.loads(wp(site,'eval','echo wp_json_encode(["status"=>OzekiResilience\\M1\\ConstructionJournal::status(),"gap"=>get_option("ozeki_resilience_construction_local_v1_gap")]);'))
+  except Exception:pass
+finally:
+ result['kept']=False;result['cleanup_errors']=[]
+ if owned:
+  for kind,command in [('containers',['rm','-f']),('volumes',['volume','rm']),('networks',['network','rm'])]:
+   for resource in reversed(created[kind]):
+    try:
+     inspect=['inspect',resource] if kind=='containers' else [kind[:-1],'inspect',resource]
+     info=json.loads(run(*inspect))[0]
+     labels=info['Config']['Labels'] if kind=='containers' else info['Labels']
+     if labels.get('ozeki.isolation')!=name:raise RuntimeError('Resource ownership mismatch')
+     run(*command,resource)
+    except Exception as e:result['cleanup_errors'].append(str(e))
+ result['total_seconds']=round(time.monotonic()-started,3);b.joinpath('result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps(result,ensure_ascii=False,indent=2))
+if not result.get('passed') or result['cleanup_errors']:raise SystemExit(1)
