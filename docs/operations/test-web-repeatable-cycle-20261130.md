@@ -84,3 +84,9 @@ Chromeの接続は最初にタイムアウトしたが、再接続後に以下�
 - この開発ブランチのActionsでは配布ZIPビルドを実行しない。配布物生成の既存ステップはmainに限定する。
 
 CIの成功はこの代表試験範囲の回帰確認であり、前述の実ブラウザ未確認事項や公開判断を置き換えない。
+
+### GitHubでの最終確認
+
+修正コミット [`037b787`](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/commit/037b7874f2b342ba9c60afa4230a8ba6c7414a15) を開発ブランチへpushした。[Actions #46283500075](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/actions/runs/46283500075) はPHP 8.1・8.3とも成功（59秒・49秒）。軽量シミュレーション起動検査、M1契約試験、クラウド・私有fixture不要の共通試験が通過し、配布ZIP生成はスキップされた。
+
+ローカルPHP 8.3でもM1契約試験を確認した。既存単体試験の代替関数不足2件を直した後、依存が不要な範囲と、AWS SDKが必要な保持・削除・権限試験が通過。Windows上のComposer展開が失敗したため、後者は同じlockファイルを使ってWSLの一時領域に準備した依存で実行した。これは試験準備の問題であり、S3や本番の失敗ではない。全体の合否は上記GitHub Actionsでも確認している。
