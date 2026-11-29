@@ -29,6 +29,7 @@ class Managed:
   self.run('exec',self.name+'-'+target,'mkdir','-p','/tmp/construction-objects')
   self.run('cp',str(local)+'/.',self.name+'-'+target+':/tmp/construction-objects/')
   self.run('exec',self.name+'-'+target,'chown','-R','www-data:www-data','/tmp/construction-objects')
+  self.action(target,'prepare',private_gate='1',anonymous_checks='1',outbound_blocked='1',reader_only='1',worker_ready='1')
   try:self.action(target,'queue',commit=json.dumps(state['commit']))
   except Exception:
    ref=self.b/(target+'-diagnostic-ref.json');ref.write_text(json.dumps(state['commit']))

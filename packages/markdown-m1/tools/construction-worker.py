@@ -39,6 +39,7 @@ def main():
         if any(c.me['id']!=job['actor'] for c in clients.values()):raise RuntimeError('HTTP operator differs from queued operator')
         kit=work/'kit.json';kit.write_text(json.dumps(job['kit'],ensure_ascii=False));os.chmod(kit,0o600)
         def api(value):
+            wp('construction-job.php','heartbeat')
             # Journal paths are destination-local, never taken from stored input.
             if value.get('operation')=='receipt':value={**value,'journal':str(work/'receipts.json')}
             p=work/'request.json';p.write_text(json.dumps(value,ensure_ascii=False));os.chmod(p,0o600)
@@ -48,6 +49,10 @@ def main():
         output=work/'result.json';output.write_text(json.dumps(result,ensure_ascii=False));os.chmod(output,0o600)
         print(json.dumps(wp('construction-job.php','finish',output)))
         if result['state']!='registered_pending_remaining_scope_review':raise RuntimeError('Registration held; do not retry the job automatically')
+    except BaseException:
+        try:wp('construction-job.php','uncertain')
+        except Exception:pass  # Last heartbeat still exposes lost contact; never release claim.
+        raise
     finally:
         # Keep private evidence for uncertain operations; no automatic destructive cleanup.
         print('Private worker evidence: '+str(work))
