@@ -25,7 +25,23 @@ final class ConstructionReadiness {
         foreach($posts as $id=>$p){
             if($p['post_type']!=='attachment')continue;
             $path='uploads/'.($meta[$id]['_wp_attached_file']??'');
+            if(!SiteSnapshot::isInformationFile($path)){
+                $out['blocking']['attachment:'.$id]=['reason'=>'file_type_not_automatically_applied','classification'=>'excluded','path'=>$path];continue;
+            }
             if(!isset($kit['files'][$path]))$out['blocking']['attachment:'.$id]=['reason'=>'original_file_missing','path'=>$path];
+        }
+        if(isset($kit['files'][ConstructionSourceAssessment::PATH])){
+            $assessment=json_decode($kit['files'][ConstructionSourceAssessment::PATH],true,512,JSON_THROW_ON_ERROR);
+            if(($assessment['schema']??'')!=='owr-construction-source-assessment-1')throw new \RuntimeException('Unknown source assessment');
+            // The transfer reader has already verified the source-written,
+            // hash-bound supplement. Assess that recorded contract, not the
+            // stale pre-review classification kept with the immutable original.
+            if(isset($kit['effective_initial_references'])){
+                $files=$kit['files'];$files[ConstructionInitialReferences::PATH]=wp_json_encode($kit['effective_initial_references']);
+                $assessment=ConstructionSourceAssessment::inspect($files,$kit['journal'],$kit['manifest']);
+            }
+            $out['source_assessment']=$assessment;
+            foreach($assessment['items'] as $target=>$item)if($item['state']!=='supported')$out['blocking']['source:'.$target]=$item;
         }
         foreach($kit['tail'] as $e){
             if($e['state']==='rejected')continue;

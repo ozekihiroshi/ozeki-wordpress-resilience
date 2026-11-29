@@ -40,6 +40,6 @@ final class ConstructionPolicy {
             'nonempty-text'=>is_string($value)&&$value!=='',
             default=>false,
         };
-        if(!$ok)throw new \RuntimeException('Invalid normal registration reference: '.$type);
+        if(!$ok)throw new \RuntimeException(esc_html('Invalid normal registration reference: '.$type));
     }
 }

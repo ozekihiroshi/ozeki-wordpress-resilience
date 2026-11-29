@@ -1,0 +1,56 @@
+<?php
+require __DIR__.'/construction-operations.php';
+use OzekiResilience\M1\{ConstructionOperations as O,ConstructionInitialReferences as I,ConstructionContract as K,ConstructionReferenceReview as R,ConstructionCapture as Capture};
+require_once __DIR__.'/../src/ConstructionReferenceReview.php';
+$options=[];
+foreach(['[download id="121" template="button"]','[dlm_no_access]','[another_plugin url="https://fixture.invalid/private-object/" id="123"]','[future]Text[/future]'] as $raw){
+ foreach(['page','ozmd_document'] as $type){
+  $p=['post_type'=>$type,'post_content'=>$raw,'post_excerpt'=>''];
+  $m=I::material($p,$type==='ozmd_document'?$raw:null,'',['media'=>[],'links'=>[],'offline'=>true]);
+  check($m['contract']['coverage']==='complete'&&reset($m['input'])===$raw&&!$m['contract']['spans'],'Opaque original was held, changed or reinterpreted');
+ }
+}
+foreach(['[table id="not recorded" unsupported="yes"]','[ozeki_markdown_document id="unknown"]','<a href="https://fixture.invalid/missing/">Missing</a>'] as $raw){
+ $m=I::material(['post_type'=>'page','post_content'=>$raw,'post_excerpt'=>''],null,'',['media'=>[],'links'=>[],'offline'=>true]);
+ check($m['contract']['coverage']==='incomplete','Supported reference deficit was hidden');
+}
+// A failed attempt remains an audit event, not a successful registration.
+$packet=O::initialSave(fn()=>[['source_url'=>home_url()],['content.json'=>'unchanged']]);
+$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'[unknown]']]);
+O::finish($n,['error'=>'ordinary handler refused'],false);
+$row=O::read()['entries'][0];check($row['state']==='rejected'&&!$row['outputs'],'Failure registered');
+$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'[unknown]']]);
+check(rejects(fn()=>O::afterInitialSave($packet['construction_anchor'],$packet['manifest'],$packet['files'],O::read())),'Unknown outcome finalized');
+// Admin success/redirect alone is insufficient if Markdown source was refused.
+function get_post_type($id){return 'ozmd_document';}
+function get_permalink($id){return home_url().'/document/'.$id.'/';}
+function get_post_meta($id,$key,$single){return $GLOBALS['storedMarkdown'];}
+$storedMarkdown='Accepted before attempt';$options=[];
+$observer=new Capture();$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/post.php'];$_GET=[];$_FILES=[];
+if(!function_exists('wp_unslash')){function wp_unslash($v){return $v;}}
+$_POST=['action'=>'editpost','post_ID'=>77,'post_type'=>'ozmd_document','ozmd_source'=>"Rejected\0source"];
+$observer->adminBefore();
+foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+$observer->shutdown();
+check(O::read()['entries'][0]['state']==='attempting'&&!isset(O::read()['entries'][0]['completion_sha256']),'Rejected Markdown declared successful');
+$options=[];$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore();
+foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+$observer->shutdown();check(O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
+foreach(['rest','admin'] as $kind){
+ $options=[];$observer=new Capture();$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'unchanged']]);
+ foreach(['active'=>$n,'kind'=>$kind] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+ $observer->beforeSaveRejected();$observer->shutdown();
+ check(O::read()['entries'][0]['state']==='rejected','Pre-write rejection left unknown');
+ $next=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'retry']]);
+ foreach(['active'=>$next,'kind'=>$kind,'effects'=>[['type'=>'post','id'=>77]]] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+ $observer->beforeSaveRejected();
+ check(O::read()['entries'][1]['state']==='attempting','Partial write incorrectly rejected');
+}
+foreach([true,false] as $matches){
+ $options=[];$observer=new Capture();$n=O::begin('admin',['path'=>'options-general.php','query'=>['page'=>'wpmem-settings'],'body'=>['wpmem_admin_a'=>'update_settings']]);
+ foreach(['active'=>$n,'kind'=>'admin'] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+ $value=['block'=>['page'=>0]];$options['wpmembers_settings']=$matches?$value:['block'=>['page'=>1]];
+ check($observer->optionBefore($value,'wpmembers_settings',$value)===$value,'Observer changed option');
+ $observer->shutdown();check(O::read()['entries'][0]['state']===($matches?'registered':'attempting'),'No-op option readback mismatch');
+}
+echo "PASS opaque originals, supported reference deficits, rejected/unknown outcomes, Markdown read-back before completion, pre-write rejection and unchanged settings\n";

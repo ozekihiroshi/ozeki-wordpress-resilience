@@ -3,16 +3,21 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPolicy.php';
+require_once __DIR__.'/ConstructionCf7Settings.php';
 
 /** Non-mutating application checks. Structured values are not HTML documents. */
 final class ConstructionSafety {
-    public static function html(string $text): bool {return wp_kses_post($text)===$text;}
+    public static function html(string $text): bool {
+        // Compare, never rewrite: core may normalize the space before an XHTML
+        // closing slash or serialize block comments without changing their data.
+        $normalize=static fn($s)=>preg_replace('~\s*/>~',' />',function_exists('parse_blocks')?serialize_blocks(parse_blocks($s)):$s);
+        return $normalize(wp_kses_post($text))===$normalize($text);
+    }
     public static function form(array $input): array {
         $issues=[];
         if(isset($input['form'])&&(!is_string($input['form'])||!self::html($input['form'])))$issues[]='form_html_requires_review';
         if(isset($input['additional_settings'])){
-            if(!is_string($input['additional_settings']))$issues[]='form_settings_type';
-            else foreach(preg_split('/\R/',$input['additional_settings']) as $line)if(trim($line)!==''&&!preg_match('/^\s*(?:subscribers_only|demo_mode|skip_mail|do_not_store)\s*:\s*(?:on|off|true|false)\s*$/D',$line))$issues[]='form_setting_requires_review';
+            $issues=array_merge($issues,ConstructionCf7Settings::issues($input['additional_settings'],$input['form']??null));
         }
         foreach(['mail','mail_2'] as $key)if(!empty($input[$key]['attachments']))$issues[]='form_attachment_reference_required';
         return array_values(array_unique($issues));

@@ -6,7 +6,7 @@ def import_acf(c,modules,groups):
  url=c.tools+'&tool=import';nonce=modules['markdown'].Fields(c.request(url)[0].decode()).values['_acf_nonce'];boundary='----RecordedAcfOperation';raw=json.dumps(groups,ensure_ascii=False).encode()
  body=('--'+boundary+'\r\nContent-Disposition: form-data; name="_acf_nonce"\r\n\r\n'+nonce+'\r\n--'+boundary+'\r\nContent-Disposition: form-data; name="import_type"\r\n\r\njson\r\n--'+boundary+'\r\nContent-Disposition: form-data; name="acf_import_file"; filename="material.json"\r\nContent-Type: application/json\r\n\r\n').encode()+raw+('\r\n--'+boundary+'--\r\n').encode()
  response=c.request(url,body,{'Content-Type':'multipart/form-data; boundary='+boundary})[0].decode()
- if not re.search(r'Imported (?:1 item|[0-9]+ items)',response):raise RuntimeError('Normal ACF import not confirmed')
+ modules['acf'].require_import_success(response)
  return c.export([g['key'] for g in groups])
 
 def flatten(value,prefix=''):
@@ -17,8 +17,12 @@ def flatten(value,prefix=''):
   for n,v in enumerate(value):pairs+=flatten(v,prefix+'['+str(n)+']')
  else:pairs.append((prefix,'' if value is None else str(value)))
  return pairs
-def dispatch(q,e,clients,modules,receipt):
+def dispatch(q,e,clients,modules,receipt,api=None):
  ep=q['endpoint'];a=q['arguments'];id=q['target'];c=clients['markdown']
+ def post_result(new):
+  if 'post-url' not in e.get('result',{}).get('reference_values',{}):return new
+  if api is None:raise RuntimeError('Normal permalink reader required for recorded link result')
+  return {'id':new,'reference_values':{'post-url':api({'operation':'post-url','id':new})}}
  if ep=='wordpress.media-upload':
   import base64
   r=json.loads(c.request('/?rest_route=/wp/v2/media',base64.b64decode(a['base64']),{'X-WP-Nonce':c.nonce,'Content-Type':a['content_type'],'Content-Disposition':a['content_disposition']})[0])
@@ -45,6 +49,8 @@ def dispatch(q,e,clients,modules,receipt):
   if ep=='/wp/v2/media':
    values={'image-url:full':response['source_url']};values.update({'image-url:'+k:v['source_url'] for k,v in response.get('media_details',{}).get('sizes',{}).items() if 'source_url' in v})
    return {'id':response['id'],'reference_values':values}
+  if ep in ('/wp/v2/posts','/wp/v2/pages'):
+   return {'id':response['id'],'reference_values':{'post-url':response['link']}}
   return response['id']
  if ep=='flamingo.add':return receipt(e,a['form_id'])
  body=a['body'].copy()
@@ -55,7 +61,7 @@ def dispatch(q,e,clients,modules,receipt):
    body[k]=fields[k]
  if ep=='markdown.import':
   import base64
-  f=a['files']['ozmd_file'];return c.import_document(base64.b64decode(f['base64']),f['name'])
+  f=a['files']['ozmd_file'];return post_result(c.import_document(base64.b64decode(f['base64']),f['name']))
  if ep=='tablepress.import':return clients['tablepress'].import_table(json.loads(body['import']['form-field']))
  if ep=='tablepress.save':
   t=body['tablepress'];data={k:t[k] for k in ['name','description']};data.update({k:json.loads(t[k]) for k in ['data','options','visibility']});clients['tablepress'].save_table(str(id),data);return str(id)
@@ -65,7 +71,7 @@ def dispatch(q,e,clients,modules,receipt):
  if ep=='wordpress.edit':
   fields=modules['markdown'].Fields(c.request('/wp-admin/post.php?post='+str(id)+'&action=edit')[0].decode()).values
   tokens(fields)
-  c.request('/wp-admin/post.php',urllib.parse.urlencode(flatten(body)).encode());return id
+  c.request('/wp-admin/post.php',urllib.parse.urlencode(flatten(body)).encode());return post_result(id)
  if ep=='members.settings':
   m=clients['members'];mode=body['wpmem_admin_a']
   if mode=='update_settings':f=m.form(m.settingsurl,'updatesettings')

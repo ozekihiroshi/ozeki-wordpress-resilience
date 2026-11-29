@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/ConstructionOperations.php';
 require_once __DIR__.'/ReceiptInputs.php';
@@ -16,11 +17,15 @@ final class ConstructionCapture {
     private string $redirectUrl='';
     private ?int $restRequest=null;
     private array $importedGroups=[];
+    private ?array $markdownExpected=null;
+    private array $optionExpected=[];
     public function boot(): void {
-        if(!defined('OWR_CONSTRUCTION_ISOLATED') || OWR_CONSTRUCTION_ISOLATED!==true)throw new \RuntimeException('Isolated construction experiment only');
+        if(!ConstructionMode::enabled())throw new \RuntimeException('Isolated construction experiment only');
         if(self::$booted)return;self::$booted=true;
         add_filter('rest_request_before_callbacks',[$this,'restBefore'],PHP_INT_MAX,3);
         add_filter('rest_request_after_callbacks',[$this,'restAfter'],PHP_INT_MAX,3);
+        add_action('ozeki_resilience_before_save_rejected',[$this,'beforeSaveRejected']);
+        add_filter('pre_update_option',[$this,'optionBefore'],PHP_INT_MAX,3);
         // WP-Members executes field updates from load_admin() on init, before
         // core admin_init. Capture the request before any normal handler runs.
         add_action('init',[$this,'adminBefore'],PHP_INT_MIN);
@@ -28,13 +33,15 @@ final class ConstructionCapture {
             // Block-theme styles/navigation belong to the prepared environment,
             // not this stream (classic nav_menu_item is covered separately).
             // Core can create these posts on the first ordinary frontend view.
-            if(in_array($p->post_type,['wp_global_styles','wp_navigation'],true))return;
+            // Flamingo's derived address book is explicitly outside the inbound
+            // adapter. CF7 updates it before the preserved inbound-input hook.
+            if(in_array($p->post_type,['wp_global_styles','wp_navigation','flamingo_contact'],true))return;
             if($p->post_type==='revision'||$p->post_status==='auto-draft')return;
             if($this->active===null&&!in_array($p->post_status,['publish','private','inherit'],true)&&(!$before||!in_array($before->post_status,['publish','private','inherit'],true)))return;
             $this->effect('post',['id'=>$id,'post_type'=>$p->post_type]);
         },PHP_INT_MAX,4);
         add_action('delete_attachment',fn($id)=>$this->effect('attachment-delete-attempt',['id'=>$id]),PHP_INT_MAX);
-        add_action('deleted_post',function($id,$p){if($p&&!in_array($p->post_type,['revision','wp_global_styles','wp_navigation'],true))$this->effect('post-delete',['id'=>$id,'post_type'=>$p->post_type]);},PHP_INT_MAX,2);
+        add_action('deleted_post',function($id,$p){if($p&&!in_array($p->post_type,['revision','wp_global_styles','wp_navigation','flamingo_contact'],true))$this->effect('post-delete',['id'=>$id,'post_type'=>$p->post_type]);},PHP_INT_MAX,2);
         add_action('user_register',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('profile_update',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('acf/import_field_group',[$this,'acfImported'],PHP_INT_MAX);
@@ -114,6 +121,15 @@ final class ConstructionCapture {
         }
         $this->active=ConstructionOperations::begin('rest',$input);return $response;
     }
+    public function optionBefore($value,string $name,$old) {
+        if($this->active!==null&&$this->kind==='admin'&&in_array($name,['wpmembers_settings','wpmembers_fields'],true))$this->optionExpected[$name]=$value;
+        return $value;
+    }
+    public function beforeSaveRejected(): void {
+        if($this->active===null||$this->effects||!in_array($this->kind,['rest','admin'],true))return;
+        ConstructionOperations::finish($this->active,['response'=>null,'effects'=>[],'reason'=>'protected_save_rejected_before_write'],false);
+        $this->active=null;$this->kind=null;
+    }
     public function restAfter($response,$handler,$request) {
         if($this->kind!=='rest'||$this->active===null||$this->restRequest!==spl_object_id($request))return $response;
         $ok=!is_wp_error($response);$r=$ok?rest_ensure_response($response):null;
@@ -134,6 +150,7 @@ final class ConstructionCapture {
             || ($path==='admin-post.php'&&$action==='tablepress_import') || ($path==='admin-ajax.php'&&$action==='tablepress_save_table')
             || ($page==='acf-tools'&&isset($p['import_type']));
         if(!$known)return;
+        $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($p['ozmd_source'])?['id'=>(int)($p['post_ID']??0),'source'=>(string)$p['ozmd_source']]:null;
         $files=[];foreach($_FILES as $key=>$f){if(!is_array($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
             if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds development limit');
             $files[$key]=['name'=>$f['name'],'base64'=>base64_encode(file_get_contents($f['tmp_name']))];
@@ -146,10 +163,22 @@ final class ConstructionCapture {
     public function shutdown(): void {
         if($this->active===null || $this->kind!=='admin')return;
         $last=error_get_last();if($last&&in_array($last['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR],true))return;
-        // No success inferred from a 200 response. Unobserved/no-op saves stay pending.
+        // update_option intentionally emits no updated_option when the value
+        // is unchanged. Observe the normal handler's requested value and read
+        // it back; do not confuse a successful no-op with an unknown outcome.
+        foreach($this->optionExpected as $name=>$expected)if(get_option($name)!==$expected)return;
+        foreach($this->optionExpected as $name=>$expected)if(!array_filter($this->effects,fn($e)=>$e['type']==='option'&&$e['name']===$name))$this->effect('option',['name'=>$name,'read_back'=>true]);
+        // A core post update/redirect is not proof that the Markdown handler
+        // accepted the source. Preserve an unresolved attempt on mismatch.
+        if($this->markdownExpected!==null){
+            $id=$this->markdownExpected['id'];
+            if(!$id||get_post_type($id)!=='ozmd_document'||get_post_meta($id,'_ozmd_source',true)!==$this->markdownExpected['source'])return;
+        }
+        // No success inferred from a 200 response. Saves without observed
+        // effects or matching requested option values stay pending.
         $optionSaved=(bool)array_filter($this->effects,fn($e)=>$e['type']==='option');
         if($this->effects&&($this->redirect||wp_doing_ajax()||$optionSaved||$this->importCompleted())){
-            ConstructionOperations::finish($this->active,['effects'=>$this->effects,'redirect'=>$this->redirectUrl]);$this->active=null;
+            ConstructionOperations::finish($this->active,['effects'=>$this->effects,'redirect'=>$this->redirectUrl,'reference_values'=>ConstructionResultReferences::effects($this->effects)]);$this->active=null;
         }
     }
     public function receiptBefore(array $input): array {

@@ -154,7 +154,9 @@
     "category": "positive-id",
     "tag": "positive-id",
     "table": "table-id",
-    "cf7-hash": "nonempty-text"
+    "cf7-hash": "nonempty-text",
+    "post-url": "nonempty-text",
+    "wordpress-url": "nonempty-text"
   },
   "reference_prefixes": {
     "image-url:": "nonempty-text"

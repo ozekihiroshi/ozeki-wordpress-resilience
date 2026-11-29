@@ -12,6 +12,7 @@ function wp_unslash($v){return stripslashes($v);}
 function sanitize_text_field($v){return trim(strip_tags($v));}
 function wp_verify_nonce($v,$action){$GLOBALS['nonce_checks']++;return $v==='valid'&&$action==='ozmd_save_markdown_source';}
 function update_option(...$args){}
+function do_action($name){check($name==='ozeki_resilience_before_save_rejected','Unexpected pre-write notification');$GLOBALS['rejection_notices']=($GLOBALS['rejection_notices']??0)+1;}
 function wp_strip_all_tags($v){return strip_tags($v);}
 function esc_html($v){return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
 class WP_Error {function __construct(public $code,public $message){}}
@@ -33,10 +34,11 @@ foreach([
  ['ozmd_source'=>['new'],'ozmd_source_nonce'=>'valid'],
  ['ozmd_source_nonce'=>'valid'],
 ] as $request){
- $_POST=$request;$lock_attempts=0;$nonce_checks=0;
+ $_POST=$request;$lock_attempts=0;$nonce_checks=0;$rejection_notices=0;
  try{(new Plugin())->before($data,['ID'=>1],[],true);throw new RuntimeException('Expected rejection');}
  catch(SaveStopped $e){check(!str_contains($e->getMessage(),'Reached lock boundary'),'Malformed editor request rejected first');}
  check($lock_attempts===0,'No lock or storage effects');
+ check($rejection_notices===1,'Rejected attempt reported once before exit');
 }
 foreach([['ozmd_source'=>"# Text\n```php\necho 'example';\n```",'ozmd_source_nonce'=>'valid'],[]] as $request){
  $_POST=$request;$lock_attempts=0;$nonce_checks=0;

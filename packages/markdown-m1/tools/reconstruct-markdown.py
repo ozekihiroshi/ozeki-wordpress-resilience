@@ -139,6 +139,24 @@ class NormalMarkdownClient:
             raise Unsupported('Normal import did not identify exactly one new draft; do not retry blindly')
         return int(urllib.parse.parse_qs(urllib.parse.urlsplit(links[0]).query)['post'][0])
 
+    def create_editor_document(self, raw, title):
+        """Use the existing new-document form, without manufacturing a file."""
+        markup = self.request('/wp-admin/post-new.php?post_type=ozmd_document')[0].decode()
+        fields = Fields(markup).values
+        if not all(fields.get(k) for k in ('post_ID', '_wpnonce', 'ozmd_source_nonce')):
+            raise Unsupported('Normal Markdown new-document form unavailable')
+        if not re.fullmatch(r'[1-9][0-9]*', fields['post_ID']):
+            raise Unsupported('Normal editor did not allocate a document ID')
+        new = int(fields['post_ID'])
+        self.request('/wp-admin/post.php', {'action': 'editpost', 'post_ID': new,
+            'post_type': 'ozmd_document', '_wpnonce': fields['_wpnonce'],
+            'ozmd_source_nonce': fields['ozmd_source_nonce'], 'ozmd_source': raw.decode('utf-8'),
+            'post_title': title, 'post_status': 'draft',
+            'original_post_status': fields.get('original_post_status', 'auto-draft')})
+        if self.export(new)[0] != raw:
+            raise Unsupported('Normal editor source differs; no repair attempted')
+        return new
+
     def export(self, doc_id):
         markup = self.request('/wp-admin/post.php?post='+str(doc_id)+'&action=edit')[0].decode()
         links = [html.unescape(u) for u in re.findall(r'href="([^"]+)"', markup) if 'action=ozmd_export_document' in u]

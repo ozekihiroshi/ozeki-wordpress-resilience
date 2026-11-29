@@ -26,7 +26,9 @@ final class ConstructionBundle {
         }
         foreach($f as $path=>$bytes)if(str_starts_with($path,'uploads/')||str_starts_with($path,'markdown/'))$out['files'][$path]=base64_encode($bytes);
         $out['media_access']=$d['media_access']??[];
-        $out['initial_references']=ConstructionInitialReferences::read($f);
+        $out['initial_references']=$kit['effective_initial_references']??ConstructionInitialReferences::read($f);
+        $out['tail']=$kit['effective_tail']??$kit['tail'];
+        if(isset($kit['reference_review'])&&$kit['reference_review']['state']!=='complete')$out['held']['reference-review']=$kit['reference_review']['after'];
         foreach($out['posts'] as $p)if(in_array($p['post_type'],['post','page','ozmd_document'],true)){
             $material=$out['initial_references']['contents'][(string)$p['ID']]??null;
             if(!$material||($material['contract']['coverage']??'')!=='complete')$out['held']['content-reference:'.$p['ID']]=['reason'=>'Initial content contract missing/incomplete','details'=>$material['contract']['reasons']??[]];
@@ -36,12 +38,12 @@ final class ConstructionBundle {
         $out['forms']=ContactFormReconstruction::plan($m,$f);
         $out['members']=isset($d['membership'])?MemberReconstruction::plan($m,$f):null;
         $out['acf']=isset($d['acf'])?AcfReconstruction::plan($m,$f):null;
-        // Captured normal receipt inputs can accompany a baseline that predates
-        // ReceiptInputs preservation. Never recreate input from stored output.
+        // The baseline supplies stored receipt values, not past operation inputs.
+        // Later confirmed operations remain in the ordered tail.
         $out['receipts']=[];
-        foreach($kit['journal']['entries'] as $e)if($e['state']==='registered'&&$e['operation']==='flamingo-add'&&$e['sequence']<=$kit['anchor']['through'])$out['receipts'][]=$e;
-        foreach($d['tables']['posts'] as $p)if($p['post_type']==='flamingo_inbound'&&!array_filter($out['receipts'],fn($e)=>(int)$e['result']['id']===(int)$p['ID']))$out['held']['receipt:'.$p['ID']]='No captured normal registration input';
-        foreach($kit['tail'] as $e)if($e['state']==='registered'){
+        $out['initial_receipts']=FlamingoReconstruction::initialPlan($m,$f);
+        foreach($out['initial_receipts']['held'] as $id=>$why)$out['held']['receipt:'.$id]=$why;
+        foreach($out['tail'] as $e)if($e['state']==='registered'){
             foreach(['title','content','excerpt'] as $field)if(isset($e['input']['body'][$field])){
                 $text=$e['input']['body'][$field];
                 $norm=static fn($s)=>preg_replace('~\s*/>~',' />',serialize_blocks(parse_blocks($s)));

@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if(!defined('ABSPATH'))exit;
 
 /** Local persistence only. The existing exported experiment schema is unchanged. */
 final class ConstructionJournal {
     public const KEY='ozeki_resilience_construction_local_v1';
-    public static function enabled(): bool {return defined('OWR_CONSTRUCTION_PERSISTENT')&&OWR_CONSTRUCTION_PERSISTENT===true;}
+    public static function enabled(): bool {return ConstructionMode::selected()||(defined('OWR_CONSTRUCTION_PERSISTENT')&&OWR_CONSTRUCTION_PERSISTENT===true);}
     private static function immutable(string $key,array $value): void {
         $raw=wp_json_encode($value);
         if($raw===false||strlen($raw)>8*1024*1024)throw new \RuntimeException('Construction record exceeds current local limit');

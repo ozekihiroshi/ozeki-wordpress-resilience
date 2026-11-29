@@ -8,6 +8,19 @@ KEYS=['title','form','mail','mail_2','messages','additional_settings','locale']
 EMBED=re.compile(r'\[contact-form-7\s+id=(?:"([A-Za-z0-9_-]+)"|\'([A-Za-z0-9_-]+)\'|([A-Za-z0-9_-]+))(?:\s+title="[^"\[\]]*")?\s*/?\]')
 TAGS={'text','email','url','tel','number','date','textarea','select','checkbox','radio','acceptance','quiz','submit','hidden'}
 def ref(m):return next(x for x in m.groups() if x is not None)
+
+def additional_settings_issues(settings,form):
+    if not isinstance(settings,str):return ['form_settings_type']
+    policy=json.loads((Path(__file__).parents[1]/'src/cf7-additional-settings.json').read_text())
+    if policy['schema']!='owr-cf7-additional-settings-1':raise Unsupported('Unknown CF7 settings contract')
+    fields=re.findall(policy['form_field'],form) if isinstance(form,str) else []
+    issues=[]
+    for line in re.split(r'\r\n|\r|\n',settings):
+        if not line.strip(' \t') or re.fullmatch(policy['boolean_line'],line) or re.fullmatch(policy['literal_line'],line):continue
+        match=re.fullmatch(policy['field_line'],line)
+        issue=('flamingo_field_missing' if match[1] not in fields else None) if match else 'form_setting_requires_review'
+        if issue and issue not in issues:issues.append(issue)
+    return issues
 def validate(p):
     if set(p)!=set(KEYS):raise Unsupported('Incomplete form material')
     for k in ['title','form','additional_settings','locale']:
@@ -17,9 +30,8 @@ def validate(p):
     if re.search(r'<\s*(?:script|iframe|object|embed|form|input|button|img)\b|\son\w+\s*=|javascript:|https?://',decoded,re.I):raise Unsupported('Executable markup or external/reference-bearing form markup requires review')
     for tag in re.findall(r'\[(/?[A-Za-z][\w-]*\*?)[^\]]*\]',decoded):
         if tag.lstrip('/').rstrip('*') not in TAGS:raise Unsupported('Unknown or reference-bearing form tag: '+tag)
-    for line in p['additional_settings'].splitlines():
-        if not line.strip():continue
-        if not re.fullmatch(r'\s*(?:subscribers_only|demo_mode|skip_mail|do_not_store)\s*:\s*(?:on|off|true|false)\s*',line):raise Unsupported('Additional setting requires explicit review: '+line.split(':')[0])
+    issues=additional_settings_issues(p['additional_settings'],p['form'])
+    if issues:raise Unsupported('CF7 additional settings: '+', '.join(issues))
     for k in ['mail','mail_2']:
         mail=p[k]
         if not isinstance(mail,dict):raise Unsupported('Missing mail structure')

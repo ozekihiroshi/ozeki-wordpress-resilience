@@ -10,14 +10,14 @@ final class NativeReconstruction {
     private string $origin='';
     private const JOURNAL='ozeki_resilience_native_reconstruction';
     private static function checked(mixed $value): mixed {
-        if(is_wp_error($value))throw new \RuntimeException($value->get_error_message());
+        if(is_wp_error($value))throw new \RuntimeException(esc_html($value->get_error_message()));
         return $value;
     }
     private function hold(int $id,string $reason): void {$this->report[$id]=$reason;}
     private function reference(int $id,int $owner): int {
         if(!$id)return 0;
         $this->dependencies[$owner][$id]=true;
-        if(!isset($this->map[$id])||isset($this->report[$id]))throw new \RuntimeException('Required reference unavailable: '.$id);
+        if(!isset($this->map[$id])||isset($this->report[$id]))throw new \RuntimeException(esc_html('Required reference unavailable: '.$id));
         return $this->map[$id];
     }
     private function url(string $url,int $owner): string {
@@ -28,7 +28,7 @@ final class NativeReconstruction {
         }
         $source=wp_parse_url($this->origin);$parsed=wp_parse_url($parts[0]);
         if($parts[0]!==''&&$parts[0][0]==='/'&&!str_starts_with($parts[0],'//'))return $this->url(rtrim($this->origin,'/').$url,$owner);
-        if(($parsed['host']??null)===($source['host']??null)&&($parsed['port']??null)===($source['port']??null))throw new \RuntimeException('Unresolved source URL: '.$parts[0]);
+        if(($parsed['host']??null)===($source['host']??null)&&($parsed['port']??null)===($source['port']??null))throw new \RuntimeException(esc_html('Unresolved source URL: '.$parts[0]));
         if($url!==''&&esc_url_raw($url)!==$url)throw new \RuntimeException('Unsupported URL');
         return $url;
     }
@@ -49,7 +49,7 @@ final class NativeReconstruction {
     private function blocks(array $blocks,int $owner): array {
         $allowed=['core/paragraph','core/heading','core/list','core/list-item','core/quote','core/image','core/table','core/code','core/preformatted','core/separator','core/navigation','core/navigation-link','core/navigation-submenu'];
         foreach($blocks as &$block){
-            if($block['blockName']!==null&&!in_array($block['blockName'],$allowed,true))throw new \RuntimeException('Block outside native first-stage scope: '.$block['blockName']);
+            if($block['blockName']!==null&&!in_array($block['blockName'],$allowed,true))throw new \RuntimeException(esc_html('Block outside native first-stage scope: '.$block['blockName']));
             foreach($block['attrs'] as $key=>$value){
                 $valid=match($key){
                     'id'=>in_array($block['blockName'],['core/image','core/navigation-link','core/navigation-submenu'],true)&&is_int($value)&&$value>0,
@@ -68,7 +68,7 @@ final class NativeReconstruction {
                     'className'=>is_string($value)&&(bool)preg_match('/^[A-Za-z0-9_ -]*$/D',$value),
                     default=>false,
                 };
-                if(!$valid)throw new \RuntimeException('Block attribute needs review: '.$key);
+                if(!$valid)throw new \RuntimeException(esc_html('Block attribute needs review: '.$key));
                 if(in_array($key,['id','ref'],true))$block['attrs'][$key]=$this->reference((int)$value,$owner);
                 if($key==='url')$block['attrs'][$key]=$this->url($value,$owner);
             }
@@ -168,7 +168,7 @@ final class NativeReconstruction {
                 $relative=$this->meta[$id]['_wp_attached_file'];$tmp=wp_tempnam(basename($relative));
                 if(!$tmp||file_put_contents($tmp,$files['uploads/'.$relative])!==strlen($files['uploads/'.$relative]))throw new \RuntimeException('Cannot stage image');
                 try{$new=self::checked(media_handle_sideload(['name'=>basename($relative),'tmp_name'=>$tmp],0,null,wp_slash(['post_title'=>$p['post_title'],'post_content'=>$p['post_content'],'post_excerpt'=>$p['post_excerpt'],'post_author'=>(int)$authors[(int)$p['post_author']]])));}
-                finally{if(is_file($tmp))unlink($tmp);}
+                finally{if(is_file($tmp))wp_delete_file($tmp);}
                 $this->created($id,(int)$new);
                 update_post_meta($new,'_wp_attachment_image_alt',wp_slash($this->meta[$id]['_wp_attachment_image_alt']??''));
             }$timing['images']=microtime(true)-$imageStart;
@@ -226,7 +226,7 @@ final class NativeReconstruction {
                 $kind=$m['_menu_item_type']??'';$object=$m['_menu_item_object']??'';$objectId=(int)($m['_menu_item_object_id']??0);
                 if($kind==='post_type'&&isset($this->map[$objectId]))$objectId=$this->map[$objectId];
                 elseif($kind==='taxonomy'&&isset($this->terms[$object.':'.$objectId]))$objectId=$this->terms[$object.':'.$objectId];
-                elseif($kind!=='custom')throw new \RuntimeException('Menu reference unavailable: '.$id);
+                elseif($kind!=='custom')throw new \RuntimeException(esc_html('Menu reference unavailable: '.$id));
                 $classes=$m['_menu_item_classes']??[];if(is_string($classes)&&is_serialized($classes))$classes=unserialize($classes,['allowed_classes'=>false]);if(!is_array($classes))throw new \RuntimeException('Invalid menu classes');
                 $items[$id]=(int)self::checked(wp_update_nav_menu_item($new,0,['menu-item-title'=>$p['post_title'],'menu-item-description'=>$p['post_content'],'menu-item-attr-title'=>$p['post_excerpt'],'menu-item-target'=>$m['_menu_item_target']??'','menu-item-classes'=>implode(' ',array_map('sanitize_html_class',$classes)),'menu-item-xfn'=>$m['_menu_item_xfn']??'','menu-item-type'=>$kind,'menu-item-object'=>$object,'menu-item-object-id'=>$objectId,'menu-item-parent-id'=>$parent?$items[$parent]:0,'menu-item-position'=>(int)$p['menu_order'],'menu-item-url'=>$kind==='custom'?$this->url((string)($m['_menu_item_url']??''),$id):'','menu-item-status'=>'publish']));unset($pending[$id]);$progress=true;
             }if(!$progress)throw new \RuntimeException('Menu parent cycle or missing parent');}

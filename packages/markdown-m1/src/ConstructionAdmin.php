@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
+require_once __DIR__.'/ConstructionMode.php';
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPreservation.php';
 require_once __DIR__.'/ConstructionCapture.php';
@@ -12,7 +13,7 @@ require_once __DIR__.'/FlamingoReconstruction.php';
 /** Explicitly isolated management entry. Never enables itself on existing sites. */
 final class ConstructionAdmin {
     private static ?Store $isolatedStore=null;
-    public static function enabled(): bool {return defined('OWR_CONSTRUCTION_ISOLATED')&&OWR_CONSTRUCTION_ISOLATED===true&&ConstructionJournal::enabled();}
+    public static function enabled(): bool {return ConstructionMode::enabled()&&ConstructionJournal::enabled();}
     public static function boot(?Store $isolatedStore=null): void {
         if(!self::enabled())return;
         self::$isolatedStore=$isolatedStore;
@@ -101,10 +102,24 @@ final class ConstructionAdmin {
     }
     public static function page(): void {
         self::authorize();$t=static fn($en,$ja)=>SetupReadiness::text($en,$ja);
-        echo '<div class="wrap"><h1>'.esc_html($t('Construction preservation (isolated)','構築記録の保全（隔離環境）')).'</h1>';
+        echo '<div class="wrap"><h1>'.esc_html($t('Construction preservation','構築記録の保全')).'</h1>';
         echo '<p>'.esc_html($t('Local registration is not a confirmed preservation point. Unknown or unrecorded changes remain on hold.','通常登録の成功は保全の確定ではありません。結果不明・記録のない変更は保留します。')).'</p>';
         try{$status=self::service()->status();}catch(\Throwable $e){$status=ConstructionJournal::status()+['transfer'=>'storage_not_ready'];}
         echo '<p>'.esc_html(self::stateText($status['state'])).'</p><p>'.esc_html(self::stateText($status['transfer'])).'</p>';
+        echo '<p>'.esc_html($t('Storage confirmation is not proof of reconstructability. Check material scope and missing references below.','保存先での確定は再構築可能性の証明ではありません。素材の対象区分と参照不足を確認してください。')).'</p>';
+        $assessment=$status['material_assessment']??['state'=>'unassessed','items'=>[]];
+        $review=$status['reference_review']??['state'=>'unassessed'];
+        echo '<p>'.esc_html($t('Save-time reference check / additions / recheck: ','保存時の参照チェック・追加・再チェック： ').$review['state']).'</p>';
+        foreach($review['after']??[] as $target=>$reasons)if($reasons)echo '<p>'.esc_html($target.' — '.implode('; ',$reasons)).'</p>';
+        if(!empty($review['additions'])){
+            echo '<details><summary>'.esc_html($t('References acquired during preservation','保存時に追加取得した参照')).'</summary>';
+            foreach($review['additions'] as $addition)echo '<p>'.esc_html($addition['target'].' — '.$addition['method']).'</p>';
+            echo '</details>';
+        }
+        $labels=['supported'=>['Material present; normal registration still needs verification','素材あり・通常登録の確認は別途必要'],'missing'=>['Required material or reference missing','必要素材・参照が不足'],'excluded'=>['Outside automatic application scope','自動適用の対象外'],'legacy_unavailable'=>['Legacy receipt: original registration input unavailable','旧受信記録：通常登録の入力原本なし'],'safety_review'=>['Application requires safety review','適用前の安全確認が必要']];
+        echo '<p>'.esc_html($assessment['state']==='complete'&&!empty($status['operation_contracts_complete'])?$t('Checks complete for the listed material types only; other adapters and successful reconstruction still require verification.','記載した対象種類の素材確認が完了しました。他のアダプターと再構築の成功は別途確認が必要です。'):$t('Material checks incomplete or not performed. Do not treat this as complete preservation for reconstruction.','素材確認が未完了または未実施です。再構築に必要な完全保存として扱わないでください。')).'</p>';
+        echo '<p>'.esc_html($t('Assessment scope: posts, pages, Markdown, attachments, Flamingo input availability, and CF7 settings.','今回の素材判定範囲：投稿・固定ページ・Markdown・添付・Flamingo入力の有無・CF7設定。')).'</p>';
+        foreach($assessment['items'] as $target=>$item)if($item['state']!=='supported')echo '<p>'.esc_html($target.' — '.$t(...($labels[$item['state']]??['Unknown','不明']))).' <code>'.esc_html(wp_json_encode($item['reasons']??[$item['reason']??''])).'</code></p>';
         echo '<p>'.esc_html($t('Recorded operations / confirmed through: ','記録した操作数／確定済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??0)).'</p>';
         $job=ConstructionJob::summary();
         echo '<p>'.esc_html(self::stateText($job['state'])).'</p>';

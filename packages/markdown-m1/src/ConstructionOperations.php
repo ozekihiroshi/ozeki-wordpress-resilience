@@ -4,6 +4,7 @@ namespace OzekiResilience\M1;
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/ConstructionContract.php';
 require_once __DIR__.'/ConstructionJournal.php';
+require_once __DIR__.'/ConstructionSourceAssessment.php';
 
 /** Development-only local journal. Not enabled by Plugin::boot or an S3 format. */
 final class ConstructionOperations {
@@ -28,7 +29,7 @@ final class ConstructionOperations {
             $s=self::read();
             foreach($s['entries'] as $e)if($e['state']==='attempting')throw new \RuntimeException('An earlier construction outcome is unconfirmed');
             $n=count($s['entries'])+1;
-            $contract=ConstructionContract::describe($operation,$input);
+            $contract=ConstructionSourceAssessment::operation(ConstructionContract::describe($operation,$input));
             $s['entries'][]=['sequence'=>$n,'previous'=>$n-1,'operation'=>$operation,'input'=>$input,'input_sha256'=>hash('sha256',wp_json_encode($input)),'contract'=>$contract,'contract_sha256'=>ConstructionContract::hash($contract),'state'=>'attempting'];
             self::write($s);return $n;
         });
@@ -49,7 +50,8 @@ final class ConstructionOperations {
     public static function initialSaveWithAuthors(callable $capture): array {
         return self::initialSave(function()use($capture){
             [$manifest,$files]=$capture();
-            return [$manifest,ConstructionInitialReferences::capture(ConstructionAuthors::capture($files))];
+            $files=ConstructionInitialReferences::capture(ConstructionAuthors::capture($files));
+            return [$manifest,ConstructionSourceAssessment::capture($files,self::stable(),$manifest)];
         });
     }
     public static function initialSave(callable $capture): array {

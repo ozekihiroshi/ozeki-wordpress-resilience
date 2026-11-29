@@ -39,6 +39,7 @@ class Reconstruction:
     def content(self,p,old):
         identities={'post:'+str(k):v for kind in ['posts','documents','forms'] for k,v in self.s[kind].items()}
         identities.update({'table:'+str(k):v for k,v in self.s['tables'].items()});identities.update(self.s['result_references'])
+        identities.update({k.replace('post_tag:', 'tag:', 1):v for k,v in self.s['terms'].items()})
         material=p['initial_references']['contents'].get(str(old))
         if not material:raise ValueError('Missing source-time initial content contract')
         return self.api({'operation':'prepare-initial-content','material':material,'identities':identities})['arguments']
@@ -73,6 +74,7 @@ class Reconstruction:
                 endpoint='pages' if x['post_type']=='page' else 'posts'
                 r=self.call('shell:'+old,lambda:core.rest(endpoint,{'title':x['post_title'],'slug':x['post_name'],'status':'draft','author':self.mapped('authors',x['post_author'])}))
                 self.s['posts'][old]=r['id'];self.s['urls'][p['source'].rstrip('/')+'/?'+('page_id=' if endpoint=='pages' else 'p=')+old]=r['link'];self.record()
+                self.s['result_references']['post-url:'+old]=r['link']
                 self.verify('shell:'+old,lambda:self.api({'operation':'verify-post','id':r['id'],'expected':{'post_title':x['post_title'],'post_name':x['post_name'],'post_status':'draft','post_author':self.mapped('authors',x['post_author'])}}))
             for old,x in posts.items():
                 if x['post_type']!='attachment':continue
@@ -111,11 +113,18 @@ class Reconstruction:
                 if x['post_type']!='ozmd_document':continue
                 m=meta[old];raw=base64.b64decode(p['files']['markdown/'+old+'.md'])
                 raw=self.content(p,old)['source_text'].encode('utf-8')
-                if not m.get('_ozmd_original_filename'):raise ValueError('Missing original Markdown filename')
-                new=self.call('document:'+old,lambda:core.import_document(raw,m['_ozmd_original_filename']));self.s['documents'][old]=new;self.record()
+                route=p['initial_references']['contents'][old]['contract'].get('registration',{})
+                if route.get('method')=='markdown.editor':
+                    new=self.call('document:'+old,lambda:core.create_editor_document(raw,x['post_title']))
+                else:
+                    if route.get('method') not in (None,'markdown.import'):raise ValueError('Unknown Markdown registration route')
+                    if not m.get('_ozmd_original_filename'):raise ValueError('Missing original Markdown filename; no source-recorded editor route')
+                    new=self.call('document:'+old,lambda:core.import_document(raw,m['_ozmd_original_filename']))
+                self.s['documents'][old]=new;self.record()
                 self.verify('document:'+old,lambda:self.results.verify({'endpoint':'markdown.import','arguments':{'files':{'ozmd_file':{'base64':base64.b64encode(raw).decode()}}}},new,self.c))
                 item={'title':x['post_title'],'slug':x['post_name'],'status':x['post_status'],'password':x['post_password'],'date':x['post_date'],'author_destination':self.mapped('authors',x['post_author'])}
                 self.call('document-save:'+old,lambda:core.save(new,raw,item))
+                self.s['result_references']['post-url:'+old]=self.api({'operation':'post-url','id':new})
                 self.verify('document-save:'+old,lambda:self.readback.editor(self.c,new,{'ozmd_source':raw.decode(),'post_title':item['title'],'post_name':item['slug'],'post_status':item['status'],'post_password':item['password'],'post_author_override':item['author_destination']},{},self.api))
             # ACF's ordinary editor requires unpublished owners during this stage.
             if p['acf'] is not None:
@@ -150,7 +159,7 @@ class Reconstruction:
                     assigned=[tax[str(r['term_taxonomy_id'])] for r in p['relationships'] if str(r['object_id'])==old and tax[str(r['term_taxonomy_id'])]['taxonomy']==taxonomy]
                     if assigned:data[field]=[self.s['terms'][taxonomy+':'+str(t['term_id'])] for t in assigned]
                 if meta.get(old,{}).get('_thumbnail_id'):data['featured_media']=self.mapped('posts',meta[old]['_thumbnail_id'])
-                self.call('publish:'+old,lambda:core.rest(endpoint+'/'+str(self.mapped('posts',old)),data))
+                self.call('publish:'+old,lambda:self.api({'operation':'register-initial-post','id':self.mapped('posts',old),'type':x['post_type'],'arguments':data}))
                 self.verify('publish:'+old,lambda:self.results.verify({'endpoint':'/wp/v2/'+endpoint,'arguments':data},self.mapped('posts',old),self.c,api=self.api))
             for old,x in posts.items():
                 if x['post_type']!='nav_menu_item':continue
@@ -161,6 +170,16 @@ class Reconstruction:
                 item={'menu-item-object-id':self.mapped('posts',m['_menu_item_object_id']),'menu-item-object':m['_menu_item_object'],'menu-item-type':'post_type','menu-item-status':'publish','menu-item-title':x['post_title'],'menu-item-position':int(x['menu_order'])}
                 self.s['posts'][old]=self.call('menu-item:'+old,lambda:self.api({'operation':'menu-item','menu':self.mapped('menus',assigned[0]['term_id']),'item':item}))['id'];self.record()
                 self.verify('menu-item:'+old,lambda:self.api({'operation':'verify-menu-item','id':self.s['posts'][old],'menu':self.mapped('menus',assigned[0]['term_id']),'expected':item}))
+            for item in p.get('initial_receipts',{}).get('receipts',[]):
+                old=str(item['origin_id']);fid=self.mapped('forms',item['form_origin_id'])
+                r=self.call('receipt:'+old,lambda:self.api({'operation':'initial-receipt','item':item,'source':p['source'],'form':fid,'journal':'/tmp/initial-receipt-'+old+'.json'}))
+                if r['state']!='completed' or r['failed'] or r['held']:raise ValueError('Initial receipt registration incomplete: '+str(r))
+                self.s['receipts'].update(r['receipts']);self.record()
+                def verify_initial():
+                    if old not in r['verified'] or str(r['channels'].get(str(item['form_origin_id']),{}).get('form_id'))!=str(fid):
+                        raise ValueError('Initial receipt readback incomplete')
+                    return True
+                self.verify('receipt:'+old,verify_initial)
             for e in p['receipts']:
                 fid=self.mapped('forms',e['input']['form_id']);old=str(e['result']['id'])
                 r=self.call('receipt:'+old,lambda:self.api({'operation':'receipt','entry':e,'source':p['source'],'form':fid,'journal':'/tmp/construction-receipt-'+old+'.json'}))
@@ -171,7 +190,7 @@ class Reconstruction:
             # No route/content parsing or type-based reordering at reconstruction.
             identities={'post:'+str(old):new for old,new in self.s['posts'].items()}
             identities.update({'user:'+str(old):new for old,new in self.s['authors'].items()})
-            identities.update(self.s['terms'])
+            identities.update({k.replace('post_tag:', 'tag:', 1):v for k,v in self.s['terms'].items()})
             identities.update({'post:'+str(old):new for kind in ['documents','forms','receipts'] for old,new in self.s[kind].items()})
             identities.update({'table:'+str(old):new for old,new in self.s['tables'].items()})
             identities.update(self.s['result_references'])
@@ -188,7 +207,7 @@ class Reconstruction:
             for e in p['tail']:
                 q=self.api({'operation':'prepare-operation','entry':e,'through':through,'identities':identities})
                 if not q.get('skip'):
-                    returned=self.call('recorded:'+str(e['sequence']),lambda:dispatcher.dispatch(q,e,self.c,modules,receipt))
+                    returned=self.call('recorded:'+str(e['sequence']),lambda:dispatcher.dispatch(q,e,self.c,modules,receipt,self.api))
                     self.verify('recorded:'+str(e['sequence']),lambda:self.results.verify(q,returned,self.c,e,self.api))
                     identities=self.api({'operation':'accept-operation','entry':e,'returned':returned,'identities':identities})
                 through=e['sequence'];completed.append(through)

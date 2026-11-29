@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionOperations.php';
+require_once __DIR__.'/ConstructionReferenceReview.php';
 
 /** Separate experimental stream: old originals/history are never changed or reinterpreted. */
 final class ConstructionTransfer {
@@ -27,14 +28,18 @@ final class ConstructionTransfer {
             $refs[]=$this->store->put($base.sprintf('history/%020d.json',$e['sequence']),Store::json($row),'application/json');
             $this->store->get(end($refs));
         }
-        // Only a final, versioned commit makes the exact selected range readable.
-        $commit=['schema'=>'owr-construction-commit-experiment-1','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source']];
+        // Preserve first, then check/enrich/recheck, then bind the separate report.
+        // Failure here leaves originals intact but does not acknowledge a commit.
+        $review=ConstructionReferenceReview::run($packet,$journal);
+        $reviewRef=$this->store->put($base.'reference-reviews/'.hash('sha256',Store::json($review)).'.json',Store::json($review),'application/json');
+        if($this->store->get($reviewRef)!==Store::json($review))throw new \RuntimeException('Reference review read-back differs');
+        $commit=['schema'=>'owr-construction-commit-experiment-2','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source'],'reference_review'=>$reviewRef];
         $ref=$this->store->put($base.'commits/'.hash('sha256',Store::json($commit)).'.json',Store::json($commit),'application/json');
         $this->load($ref);return $ref;
     }
     public function load(array $ref): array {
         $c=json_decode($this->store->get($ref),true,512,JSON_THROW_ON_ERROR);
-        if(($c['schema']??'')!=='owr-construction-commit-experiment-1')throw new \RuntimeException('Unknown construction commit');
+        if(!in_array($c['schema']??'',['owr-construction-commit-experiment-1','owr-construction-commit-experiment-2'],true))throw new \RuntimeException('Unknown construction commit');
         $i=json_decode($this->store->get($c['initial']),true,512,JSON_THROW_ON_ERROR);
         if(($i['schema']??'')!=='owr-construction-initial-experiment-1')throw new \RuntimeException('Unknown initial material');
         $files=[];foreach($i['files'] as $name=>$file){SiteSnapshot::safePath($name);$files[$name]=$this->store->get($file);}
@@ -46,6 +51,13 @@ final class ConstructionTransfer {
             if($e['sequence']!==$row['sequence'])throw new \RuntimeException('Operation identity mismatch');$j['entries'][]=$e;
         }
         $tail=ConstructionOperations::afterInitialSave($i['anchor'],$i['manifest'],$files,$j);
-        return ['manifest'=>$i['manifest'],'files'=>$files,'anchor'=>$i['anchor'],'journal'=>$j,'tail'=>$tail];
+        $kit=['manifest'=>$i['manifest'],'files'=>$files,'anchor'=>$i['anchor'],'journal'=>$j,'tail'=>$tail];
+        if($c['schema']==='owr-construction-commit-experiment-2'){
+            if(!is_array($c['reference_review']??null))throw new \RuntimeException('Required reference review absent');
+            $review=json_decode($this->store->get($c['reference_review']),true,512,JSON_THROW_ON_ERROR);
+            $effective=ConstructionReferenceReview::effective($kit,$review);
+            $kit['reference_review']=$review;$kit['effective_initial_references']=$effective['initial'];$kit['effective_tail']=$effective['tail'];
+        }
+        return $kit;
     }
 }

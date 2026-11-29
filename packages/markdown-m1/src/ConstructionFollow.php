@@ -31,10 +31,16 @@ final class ConstructionFollow {
     private static function arguments(array $c,array $map,int $actor): array {
         $args=$c['arguments'];
         $resolve=static function($r)use($map){
-            $key=$r['type'].':'.$r['id'];if(!isset($map[$key]))throw new \RuntimeException('Missing prior registration result: '.$key);
+            // Follow an explicit source-recorded navigation kind, never inspect
+            // or infer the source URL at the destination. Only a link is built.
+            if($r['type']==='wordpress-url'){
+                if(($r['id']??'')!=='admin')throw new \RuntimeException('Unknown recorded WordPress navigation');
+                $url=admin_url();ConstructionPolicy::referenceValue($r['type'],$url);return $url;
+            }
+            $key=$r['type'].':'.$r['id'];if(!isset($map[$key]))throw new \RuntimeException(esc_html('Missing prior registration result: '.$key));
             if($r['type']==='post'||str_starts_with($r['type'],'image-url:')){
                 $deleted=!empty($map['deleted:'.$r['id']]);$sourceDeleted=($r['source_state']??'live')==='deleted';
-                if($deleted!==$sourceDeleted)throw new \RuntimeException('Recorded reference lifecycle differs: '.$key);
+                if($deleted!==$sourceDeleted)throw new \RuntimeException(esc_html('Recorded reference lifecycle differs: '.$key));
             }
             ConstructionPolicy::referenceValue($r['type'],$map[$key]);
             return $map[$key];
@@ -71,7 +77,7 @@ final class ConstructionFollow {
             $key=$out['type'].':'.$out['id'];if(isset($map[$key])&&$map[$key]!==$id)throw new \RuntimeException('Normal update changed identity');$map[$key]=$id;
             foreach($entry['result']['reference_values']??[] as $type=>$sourceValue){
                 $value=is_array($returned)?($returned['reference_values'][$type]??null):null;
-                if(!is_string($value)||$value==='')throw new \RuntimeException('Normal result lacks recorded reference kind: '.$type);
+                if(!is_string($value)||$value==='')throw new \RuntimeException(esc_html('Normal result lacks recorded reference kind: '.$type));
                 ConstructionPolicy::referenceValue($type,$value);
                 $map[$type.':'.$out['id']]=$value;
             }
