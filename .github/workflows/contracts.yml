@@ -1,6 +1,12 @@
 name: Offline recovery contracts
 
 on:
+  workflow_dispatch:
+    inputs:
+      build_distributions:
+        description: 'Explicitly build development ZIPs after contract checks'
+        type: boolean
+        default: false
   push:
     branches: [main, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness, codex/community-standard-upgrade-20261129]
   pull_request:
@@ -129,7 +135,7 @@ jobs:
           for test in tests/*.php; do php "$test"; done
           node tests/native-upload-async.js
       - name: Build development distributions
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.build_distributions == true
         run: |
           /tmp/owr-ci-venv/bin/python tools/build-release.py --output dist/candidate
           test -f dist/candidate/manifest.json
