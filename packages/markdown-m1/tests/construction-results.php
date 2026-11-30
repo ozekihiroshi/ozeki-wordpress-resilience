@@ -1,5 +1,6 @@
 <?php
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
+function wp_strip_all_tags($s){return strip_tags($s);}
 define('ABSPATH',__DIR__.'/');
 require __DIR__.'/../src/ConstructionResults.php';
 use OzekiResilience\M1\ConstructionResults as R;
