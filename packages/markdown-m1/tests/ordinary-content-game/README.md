@@ -31,3 +31,13 @@ python3 cleanup-round.py 1
 Repeat with 3 and 4, leaving the final case available for manual inspection if desired. `run-round.py` saves separate author/reconstruct/verify logs, and will not replay already-completed authoring silently. A queued reconstruction must finish or be inspected before another run. Use `summarize.py` to produce the selected cases' JSON summary.
 
 Trial-input mistakes are retained separately and excluded from the score. Product failures stay in the results; do not weaken the assertions or change the content to obtain a pass. Save a candidate file-hash manifest alongside the results because the lab may run a development source revision without rebuilding an existing ZIP.
+
+## Availability-focused cases 6–10
+
+`availability-game.py` adds five different patterns. Each begins with an independent published page and a confirmed preservation point, then adds the special content and another independent page. Case 6 returns a previously published linked page to draft; it does not ask Resilience to preserve never-published draft notes. Case 7 registers both pages normally before adding their mutual links. Cases 8–10 use ordinary gallery markup, Markdown reference images and decorated TablePress links.
+
+With a fresh `OWR_ATTACK_ROOT` and `OWR_ATTACK_RUN`, run `python3 availability-run.py 6`, inspect the result, then `python3 availability-cleanup.py 6` before preparing case 7. Continue through 10. `availability-summary.py` collects the evidence. The runner preserves failures and inspects the source and destination after them; this does **not** turn a failed stage into a passing result. No product repair is performed. Reconstructed independent pages, usable content, and administrator guidance matter as well as process exit codes.
+
+These cases share the original authentication, preparation, destination reset and ordinary registration clients. They do not provide a hidden reference map to reconstruction. Keep the previous five cases and their results; the new set does not replace them.
+
+If a latest-point case is blocked, `python3 availability-fallback.py 8` can separately try the **already confirmed pre-attack point** retained in `healthy-source-status.json`. This resets only the disposable destination and submits that earlier commit through the same queue form; it never edits the saved journal, removes a failing entry, or treats missing later content as recovered. Evidence is separate under `fallback/8`. This is an operator-assisted test of an earlier recovery point, not proof that the product automatically offers an understandable fallback to end users. Use `OWR_ATTACK_COMMIT_FILE` only for an explicitly selected recorded checkpoint.

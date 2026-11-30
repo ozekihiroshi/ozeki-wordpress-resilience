@@ -64,7 +64,8 @@ try:
   (out/'reset-result.json').write_text(run(cli+['eval-file','/tmp/game-reset.php']))
   dest=type(core)('https://backup-web.community-energy.jp','ozeki_recovery',secret['wp_admin'],True);dest.op.addheaders=[('Authorization',auth)]
   submit(dest,'prepare',**{k:'1' for k in ['private_gate','anonymous_checks','outbound_blocked','reader_only','worker_ready']})
-  commit=s['preservation']['commit'];write('selected-commit.json',commit)
+  selection=os.environ.get('OWR_ATTACK_COMMIT_FILE')
+  commit=(json.loads(pathlib.Path(selection).read_text()) if selection else s)['preservation']['commit'];write('selected-commit.json',commit)
   (out/'queue.html').write_bytes(submit(dest,'queue',commit=json.dumps(commit)))
   job=json.loads(run(D+['exec','-u','33','dm-community-recovery-php','php','/usr/local/bin/wp','--path=/app','eval','echo wp_json_encode(["job"=>get_option("ozeki_resilience_construction_job_v1",null),"reason"=>get_option("ozeki_resilience_construction_preservation_v1_reason",null)]);']))
   write('queue-state.json',job)

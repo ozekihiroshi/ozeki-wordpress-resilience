@@ -5,6 +5,11 @@
     {"id": 2, "name": "Image sizes, original link and caption", "first_result": "passed", "checks": ["image references", "image bytes served", "display", "edit and resave"]},
     {"id": 3, "name": "Markdown reference definitions and literal code", "first_result": "held", "checks": ["original bytes", "definition URL", "literal code", "embedding", "edit and resave"]},
     {"id": 4, "name": "TablePress empty and zero cells, hidden row and bold markup", "first_result": "held", "checks": ["cell values", "visibility", "markup", "embedding", "edit and resave"]},
-    {"id": 5, "name": "CF7 choices, defaults, date and custom names", "first_result": "passed", "checks": ["form definition", "hash embedding", "display", "form and page edit and resave"]}
+    {"id": 5, "name": "CF7 choices, defaults, date and custom names", "first_result": "passed", "checks": ["form definition", "hash embedding", "display", "form and page edit and resave"]},
+    {"id": 6, "name": "Linked published page subsequently returned to draft", "checks": ["publication status", "link relationship", "independent pages", "display and edit"]},
+    {"id": 7, "name": "Mutual links added after separate ordinary registrations", "checks": ["both link directions", "independent pages", "display and edit"]},
+    {"id": 8, "name": "Rounded-corner image reused in nested gallery and separate page", "checks": ["multiple occurrences", "image served", "border radius", "independent pages", "display and edit"]},
+    {"id": 9, "name": "Markdown reference-style image and image link", "checks": ["rendered image", "material syntax", "independent pages", "display and edit"]},
+    {"id": 10, "name": "Decorated table cells with local and external links", "checks": ["typed cell references", "query and fragment", "decoration", "independent pages", "display and edit"]}
   ]
 }
