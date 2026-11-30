@@ -1,0 +1,412 @@
+[
+  {
+    "file": "packages/markdown-m1/ozeki-wordpress-resilience.php",
+    "sha256": "34072a1c051ad6391770480a9e1faed977791e72d9b213cab5fc75df9efb7d19",
+    "lines": 51
+  },
+  {
+    "file": "packages/markdown-m1/src/AcfHistory.php",
+    "sha256": "6f48b0d2728f9999e3cf2c7a239a0201e98348ce2e165ecf4c82ab03c2cb2315",
+    "lines": 181
+  },
+  {
+    "file": "packages/markdown-m1/src/AcfReconstruction.php",
+    "sha256": "3c42e6c596b004b0e5a2333e8fc617a5bd12620c1498ca2fb22912c832972ab7",
+    "lines": 54
+  },
+  {
+    "file": "packages/markdown-m1/src/AdminText.php",
+    "sha256": "bb05b9ac59f3717f230fc9d3c19cf620d0bd1206f869496102cf85dd12a43cc7",
+    "lines": 256
+  },
+  {
+    "file": "packages/markdown-m1/src/AssetFormat.php",
+    "sha256": "9359286f580c4e43401a2db9662c45ddad91f2a801f04dfcee8bf284bb922a70",
+    "lines": 81
+  },
+  {
+    "file": "packages/markdown-m1/src/AttachmentHistory.php",
+    "sha256": "acd4105eabab47a4d666794114e30cc4125427927e90aacde127e3b70db5b0c6",
+    "lines": 190
+  },
+  {
+    "file": "packages/markdown-m1/src/CheckpointSchedule.php",
+    "sha256": "20ab3e37a017deda61aa28ff3c48a2be4a0e642b7325846941caf1d29e938a64",
+    "lines": 16
+  },
+  {
+    "file": "packages/markdown-m1/src/CommentHistory.php",
+    "sha256": "da35c26963bc5038a0e03e6d9d62a028a367b590d9f119198b61238724790383",
+    "lines": 154
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionAdmin.php",
+    "sha256": "fd91b9951ecd67f9d987f9a3d2d1dfc6be31622e02bb68667aef075d414b39f6",
+    "lines": 202
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionAuthors.php",
+    "sha256": "18deb4744302f736e16b8cecd7aa96996e03e654739e21662e6e7e46ef03bfb4",
+    "lines": 66
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionBlocks.php",
+    "sha256": "57548dc1e67c72c4570e13ad4f5847cf101a34e5bc5865c496f37f7f8a453eb3",
+    "lines": 87
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionBundle.php",
+    "sha256": "045ba64da805ea04e1a45f8bfd6537f086dcf31bf6cf4611816cf65d7bc6f03e",
+    "lines": 59
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionCapture.php",
+    "sha256": "5b39c07574197b0c83e3b2b7ccbb75b91d1db48bc116ace6be1b82f9eabae7b0",
+    "lines": 212
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionCf7Settings.php",
+    "sha256": "0a5f6c2f00e67d6ece964225922699bbf80367a8471bf772c61a3d54a5ae7798",
+    "lines": 22
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionContract.php",
+    "sha256": "625a3053e5cee4c062c823b05651da4eea90caf58de2d7b0820bc6043376f875",
+    "lines": 78
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionCorePost.php",
+    "sha256": "81e194c4bb3c0294fbd91ea16954e60c9f90a06ce307db366feca3fe2bb7f03c",
+    "lines": 27
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionEmbeds.php",
+    "sha256": "d7d212bc66a2af6e6438c5e9ff17d3f48e4b5aa967b7f7b493e2f77c449e89aa",
+    "lines": 222
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionFollow.php",
+    "sha256": "171c01cd1b832df95fa09715d336841c0d760d33c32048b3fd604c10245c3b09",
+    "lines": 117
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionInitialReferences.php",
+    "sha256": "b72941d5ac3df86b195f02e5f7c2285d026966d8a761c59f781fa0e64cd73f38",
+    "lines": 60
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionJob.php",
+    "sha256": "3f786d0a5f7299a4ee4d86b2cf2c6befc62acd640b7b1d65f8770f4371669038",
+    "lines": 119
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionJournal.php",
+    "sha256": "3dff60f476b076509e4f8445bc7c8bedebdf5d9f63f833b4860f5ab84bd5911e",
+    "lines": 72
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionMode.php",
+    "sha256": "d96bfe1c792d4495fd000a63b127dd06192539da1956afc1b022d438639169e1",
+    "lines": 38
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionOperations.php",
+    "sha256": "b2c99c888725926ba78b0f4913cc52f70a80c742da49b191217b2499807e5784",
+    "lines": 80
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPartial.php",
+    "sha256": "aa3307bffab0e6a215aad0388e289677118d6d7bddaba1f4be058408bb8ab059",
+    "lines": 43
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPluginContract.php",
+    "sha256": "b2c24fa5cc46f4b546a98192f54a39ff6d9902e26b5a6d242899921f9c359469",
+    "lines": 171
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPolicy.php",
+    "sha256": "923f3e3226916149bd239e1740510278ce9528a9948c65be8183d7c27a359586",
+    "lines": 45
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPreflight.php",
+    "sha256": "65fea254e2579b3c3a45fee496e009da73e3b39b353ea13d5e50403b42ba0d0b",
+    "lines": 56
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPreparation.php",
+    "sha256": "bb08665def093fb3dc0d53c47da416ac60a9e16a40efccdf1f2446acf54d35a0",
+    "lines": 25
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionPreservation.php",
+    "sha256": "260a7233e1a832397ec6367eb22a534081f6d52ddbe6adaf970d5987016ef5ff",
+    "lines": 101
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionReadiness.php",
+    "sha256": "2e3f7a1f7bb804c06b239b0250f6cbaf62bdcd4a981781317b41328f2fbeca5a",
+    "lines": 53
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionReferenceReview.php",
+    "sha256": "316dd29278d588385f72aaa264c59e26340cd95c9f8e78ec930e0b80a082d64f",
+    "lines": 269
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionResultReferences.php",
+    "sha256": "2794270331634059d887d4c155cdcfe3640da56b7c85a9cb281ff887cc6d1df9",
+    "lines": 25
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionResults.php",
+    "sha256": "30b223342d0f909a83175a29db5086902f79f40888c3396250d0fb1b54e1e07a",
+    "lines": 60
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionSafety.php",
+    "sha256": "9af7d7c85bc287429e492f202bffc9b1c57b24a1d28c59e238c52db76587a71c",
+    "lines": 52
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionSourceAssessment.php",
+    "sha256": "afbad1efe4fd0b92d69fb18366f43f941fbe6351c66d5b5352435d19d8f1f196",
+    "lines": 103
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionTransfer.php",
+    "sha256": "b494ef90e1d23c4971a8a83f7602184b5d8af32b53194493ba660df8d0876ccf",
+    "lines": 82
+  },
+  {
+    "file": "packages/markdown-m1/src/ConstructionTransferAttempts.php",
+    "sha256": "7b13b786bf0add9889544b4f8f75498634e58c353eb3c6d5592075cf475846b5",
+    "lines": 86
+  },
+  {
+    "file": "packages/markdown-m1/src/ContactFormReconstruction.php",
+    "sha256": "1d0d680c03152afc71773c638c7745ccc810327cb0ad748d0b333db210cf1713",
+    "lines": 36
+  },
+  {
+    "file": "packages/markdown-m1/src/CoreStateHistory.php",
+    "sha256": "0e472d967e41510dadc2e483316c60834c5a8d3aca8ae36d69523f9237a156c8",
+    "lines": 193
+  },
+  {
+    "file": "packages/markdown-m1/src/FileScope.php",
+    "sha256": "6271b06084356719c74ea53afaba5f66abc4998f42165d695d4d76c006f337a0",
+    "lines": 48
+  },
+  {
+    "file": "packages/markdown-m1/src/FlamingoReconstruction.php",
+    "sha256": "49f64c3694256b6110c6f0c90870f55747b2c61105bec87024ce4b1ceca6d4a3",
+    "lines": 152
+  },
+  {
+    "file": "packages/markdown-m1/src/FormHistory.php",
+    "sha256": "4f3821f4e118988b3fe0aaf97c2d253975503ecbc1dd0d1cda652c9de942bfba",
+    "lines": 143
+  },
+  {
+    "file": "packages/markdown-m1/src/GfsPolicy.php",
+    "sha256": "ea646e7d584956a92351dd6e5ec816e7576592f237a0bae5f95ba2a78bd05c7e",
+    "lines": 71
+  },
+  {
+    "file": "packages/markdown-m1/src/Identifiers.php",
+    "sha256": "6a4bc14d4fcc4729bec5a6f237744a93aaac02aeb6fd424b5eb4ed0cc93f4706",
+    "lines": 86
+  },
+  {
+    "file": "packages/markdown-m1/src/MarkdownReconstruction.php",
+    "sha256": "c16d5140899f14fd2b0a83cc39b5686c87b90a98255745a7b1541534184403f6",
+    "lines": 49
+  },
+  {
+    "file": "packages/markdown-m1/src/MediaAccess.php",
+    "sha256": "c8efedc7423eab4c8215ffe0d3d04b8f0316334781b1e7e926d935ac1ae9b96a",
+    "lines": 129
+  },
+  {
+    "file": "packages/markdown-m1/src/MemberHistory.php",
+    "sha256": "2b233262267dd15209cd517d5955e8f2e52c6f53bdf02e7ded07688cb1d13f60",
+    "lines": 155
+  },
+  {
+    "file": "packages/markdown-m1/src/MemberReconstruction.php",
+    "sha256": "5263d4a6a0b33a263b4073b9be5919743f587cdadf9f2c81a677297ce2aea665",
+    "lines": 30
+  },
+  {
+    "file": "packages/markdown-m1/src/NativeHistory.php",
+    "sha256": "86af3ecd7d38517e516a6d34c6bee1752dc21de540642da17482981c14c484d4",
+    "lines": 87
+  },
+  {
+    "file": "packages/markdown-m1/src/NativeReconstruction.php",
+    "sha256": "b18341aa40ef55a466fb44454a0b879600e372c217a4394871cf6540b7bdeb80",
+    "lines": 238
+  },
+  {
+    "file": "packages/markdown-m1/src/Plugin.php",
+    "sha256": "c1c481b60d5502c23adb7be86620d9cb728d0c0c74f60336b11c169b69258a57",
+    "lines": 989
+  },
+  {
+    "file": "packages/markdown-m1/src/ReceiptInputs.php",
+    "sha256": "c9294e6cd21844034e56fa47888c32f56ebc6bf46a5f8a8f0e748fdb2e3a9119",
+    "lines": 101
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoveryContent.php",
+    "sha256": "75d31af3351aaf930f85310585f5b5ec443d9afc22bdba824cfb61edd6136b70",
+    "lines": 211
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoveryPreparation.php",
+    "sha256": "10e7c36360202651e52cf9784b7c3bb4f9e1c676374adf66d4816ba81b30a743",
+    "lines": 83
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoveryRules.php",
+    "sha256": "61b89f2ac74a81ff1417a2b28204168016c71cecdfbaa54c00024b500809452b",
+    "lines": 191
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoverySettings.php",
+    "sha256": "87a14381b86fc56283582005714c006630a60f785b5bd0bedb6a2496f80a98e5",
+    "lines": 115
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoveryTemplates.php",
+    "sha256": "a24a624db78f0c0098697b62cbc7ea151c09f784d3366666f839123ea157418d",
+    "lines": 90
+  },
+  {
+    "file": "packages/markdown-m1/src/RecoveryWorkspace.php",
+    "sha256": "31f00a975a634e3b215a8ad6d6dfadd2c582dc37df1d535563184c5a471dedc7",
+    "lines": 89
+  },
+  {
+    "file": "packages/markdown-m1/src/ReferenceContext.php",
+    "sha256": "8936aa3b2cdd305118cb7ab1b2cb7dd7b6ae546a7a9abe1a7526e0ed98bda3ab",
+    "lines": 59
+  },
+  {
+    "file": "packages/markdown-m1/src/SaveFailure.php",
+    "sha256": "0187fbb6d69ff0b5a6691aa2a19c5d973c0130934fa2c729e9f8042a3b2897e4",
+    "lines": 23
+  },
+  {
+    "file": "packages/markdown-m1/src/SetupReadiness.php",
+    "sha256": "947dd04ffad27467312af8f491ea293836b5885098862364ac56d01437594952",
+    "lines": 126
+  },
+  {
+    "file": "packages/markdown-m1/src/SiteSnapshot.php",
+    "sha256": "4531dc4f101c7389b93637ab8d2dcd19c320da947fcc8df521dc58c23b8a7272",
+    "lines": 537
+  },
+  {
+    "file": "packages/markdown-m1/src/Startup.php",
+    "sha256": "dd1a688153f9fec6303f1463588ade36f0af4d36b6bce71b536bb57e4b7df893",
+    "lines": 72
+  },
+  {
+    "file": "packages/markdown-m1/src/Store.php",
+    "sha256": "8a770b4e8e4a9bbec206fdcb8c5db64850bf4c756e590ee3fbb56455ce52d346",
+    "lines": 634
+  },
+  {
+    "file": "packages/markdown-m1/src/TableHistory.php",
+    "sha256": "8a2ff476ea5ea87e9c3983cad83149d7580a2cb6f27c65715da2993200ed6912",
+    "lines": 103
+  },
+  {
+    "file": "packages/markdown-m1/src/TableReconstruction.php",
+    "sha256": "17d3c4b4ef23d95954da11e5f62f26623de2494464cea5234d754b4a18cb1356",
+    "lines": 40
+  },
+  {
+    "file": "packages/markdown-m1/src/UpdateContract.php",
+    "sha256": "fa3dc72b389fb1caacfcb00664e476cad59df802d007afaffd7a931b98014627",
+    "lines": 92
+  },
+  {
+    "file": "packages/markdown-m1/tools/build.py",
+    "sha256": "2eea73d0172ae5eaf6ae8a7f28e09699b3982c77c3c4308d133262461b42b4f3",
+    "lines": 33
+  },
+  {
+    "file": "packages/markdown-m1/tools/construction-api.php",
+    "sha256": "ec879a5b0b947e7de4c26f9efbf9d629374dd59969995fde6308efaec8cea073",
+    "lines": 67
+  },
+  {
+    "file": "packages/markdown-m1/tools/construction-job.php",
+    "sha256": "d83db732684362c929e15bc4763ca259f8cb21f769b3f0ae25e6bad52e0c8b6a",
+    "lines": 20
+  },
+  {
+    "file": "packages/markdown-m1/tools/construction-record.py",
+    "sha256": "4db009b875837b0e8ce5a1bc33e45c5ac0ea2ab2efe1a3525633037bbf31fa34",
+    "lines": 82
+  },
+  {
+    "file": "packages/markdown-m1/tools/construction-worker.py",
+    "sha256": "b21fc5f328d7aaf681bb1c737e1bb7bd599f18e212f3bba4628c6fe627e8bc38",
+    "lines": 110
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-acf.py",
+    "sha256": "752a9c6126c800e8acfddfd1cb719e794f728390bd41cdd4d58fcc03862b740e",
+    "lines": 142
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-contact-form.py",
+    "sha256": "7be4ca9d41531d23e19812d19bbef38f6366bde161da6fbe934fc2e5fa0639d8",
+    "lines": 129
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-flamingo.php",
+    "sha256": "99c975c75aae1a5c2db24bce341bb556acd91bb5ca9c0619cac14d769de6d74a",
+    "lines": 8
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-kit.py",
+    "sha256": "1a0ee017b1f874759eead7e82c77f7590f1c16d386b0f9bea4f583313e90dcdc",
+    "lines": 334
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-markdown.py",
+    "sha256": "32140e37e3a886ca1567cb8d8edb8a8f5e4d445780b3ba46b0afd43e932492b9",
+    "lines": 259
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-members.py",
+    "sha256": "55c17ae7bdb0ad032dc75376afc2f62e71333539caf4c5cf8268eb4a0e4ca96e",
+    "lines": 217
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-operations.py",
+    "sha256": "ded8786606c1b89a05bc4dec14668f6b8a0336311202c9bb194eb00bc456e9ed",
+    "lines": 93
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-readback.py",
+    "sha256": "601566a6f0b6defd0238994474c7ff1a0870fe0f420a6625dd57bc1c6b016f03",
+    "lines": 172
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-results.py",
+    "sha256": "43985d43d488826c0cc0614bb238e27db163d6e96e4411d1a45e2f2783f52e38",
+    "lines": 95
+  },
+  {
+    "file": "packages/markdown-m1/tools/reconstruct-tablepress.py",
+    "sha256": "159ef60f714c8087a9de193bb9509fbd7117cd3b3733540ebdd1cf4f9922f9f7",
+    "lines": 135
+  }
+]

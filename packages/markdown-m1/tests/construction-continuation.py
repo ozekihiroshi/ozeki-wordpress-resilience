@@ -53,6 +53,33 @@ class Continuation(unittest.TestCase):
    r.api=combined;out=r.run(p,lambda:{})
    self.assertTrue(out['execution_completed']);self.assertEqual(out['follow']['inspected_through'],2)
    self.assertIn(2,out['follow']['completed']);self.assertIn('recorded:1',out['held'])
+ def test_readback_difference_keeps_registered_identity_for_following_work(self):
+  with tempfile.TemporaryDirectory() as d:
+   r,p,calls,stored,api=self.scenario(d,None)
+   def mismatch(q):
+    if q['operation']=='verify-post' and q['id']==102:raise r.readback.Difference('title differs')
+    return api(q)
+   r.api=mismatch;out=r.run(p,lambda:{})
+   self.assertTrue(out['execution_completed']);self.assertEqual(out['result_ledger']['items']['shell:2']['verification'],'mismatch')
+   self.assertEqual(out['result_ledger']['items']['publish:2']['verification'],'matched')
+   self.assertEqual(out['result_ledger']['items']['publish:3']['verification'],'matched')
+   self.assertNotIn('post:2',out['blocked']);self.assertEqual(out['held']['shell:2']['next_action'],'review_registered_content')
+ def test_readback_difference_does_not_skip_remaining_work_inside_same_unit(self):
+  with tempfile.TemporaryDirectory() as d:
+   r,p,calls,stored,api=self.scenario(d,None)
+   r.s['result_ledger']=r.results.inventory(p)
+   reached=[]
+   def difference():raise r.readback.Difference('stored text differs')
+   with r.unit(['shell:1','publish:1'],['post:1']):
+    r.call('shell:1',lambda:101)
+    r.verify('shell:1',difference)
+    reached.append('save')
+    r.call('publish:1',lambda:101)
+    r.verify('publish:1',lambda:True)
+   self.assertEqual(reached,['save'])
+   self.assertEqual(r.s['result_ledger']['items']['shell:1']['verification'],'mismatch')
+   self.assertEqual(r.s['result_ledger']['items']['publish:1']['verification'],'matched')
+   self.assertNotIn('post:1',r.blocked)
  def test_process_interruption_resumes_unattempted_page_without_repeating_unknown(self):
   with tempfile.TemporaryDirectory() as d:
    r,p,calls,stored,api=self.scenario(d,None);normal=r.c['markdown'].rest

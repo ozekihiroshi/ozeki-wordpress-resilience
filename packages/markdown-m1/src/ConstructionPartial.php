@@ -27,12 +27,15 @@ final class ConstructionPartial {
         foreach(ConstructionReadiness::inspect($kit)['blocking'] as $key=>$why)$add((string)$key,$why);
         foreach($plan['tail'] as $e)if($e['state']==='attempting')$add('operation:'.$e['sequence'],'Source operation outcome unknown; original retained, no registration inferred');
         if(!empty($kit['interruptions']))$add('preservation-interruption',$kit['interruptions']);
+        foreach($kit['unavailable_assets']??[] as $finding)$add('unavailable-asset:'.$finding['target'],$finding);
         foreach(ConstructionSafety::inspect($plan) as $key=>$why)$add((string)$key,$why);
         // Adapter-local page projections are not executed by this coordinator.
         // Combined content registration owns their membership/parent references.
         foreach(['tables'=>'table:','forms'=>'form:'] as $kind=>$prefix)foreach($plan[$kind]['held']??[] as $key=>$why)if(str_starts_with((string)$key,$prefix))$add((string)$key,$why);
-        if($plan['acf']['held']??[])$add('acf',$plan['acf']['held']);
-        if($plan['members']['held']??[])$add('member-settings',$plan['members']['held']);
+        // Adapter plans already separate applicable records from held material.
+        // Keep the findings, without vetoing every other group/member.
+        if($plan['acf']['held']??[])$add('acf-material',$plan['acf']['held']);
+        if($plan['members']['held']??[])$add('member-material',$plan['members']['held']);
         foreach($pending as $label=>$why)if(!isset($plan['result_targets'][$label]))$plan['result_targets'][$label]=['comparison'=>'not-yet-connected','skip'=>false];
         $plan['deferred']=$pending;
         return $plan;

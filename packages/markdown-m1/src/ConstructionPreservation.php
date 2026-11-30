@@ -6,6 +6,7 @@ require_once __DIR__.'/ConstructionOperations.php';
 require_once __DIR__.'/ConstructionTransfer.php';
 require_once __DIR__.'/ConstructionAuthors.php';
 require_once __DIR__.'/ConstructionInitialReferences.php';
+require_once __DIR__.'/ConstructionTransferAttempts.php';
 
 /** Confirmed construction stream. Original snapshots and old history stay untouched. */
 final class ConstructionPreservation {
@@ -48,10 +49,17 @@ final class ConstructionPreservation {
             }finally{if(get_option($key)===$owner)delete_option($key);}
         });
     }
-    public function flush(): array {
-        return $this->locked(function(){
+    public function flush(string $trigger='service'): array {
+        $saved=get_option(self::KEY,[]);$head=get_option(ConstructionJournal::KEY,[]);
+        $attempt=ConstructionTransferAttempts::begin($trigger,(int)($saved['through']??0),(int)($head['count']??0));
+        $key=self::KEY.'_lock';$acquired=false;$stage='lock';
+        try {
+            if(!add_option($key,$attempt,'',false))throw new \RuntimeException('Construction transfer already running; inspect unresolved work');
+            $acquired=true;$stage='preparation';
             $s=$this->state();if($s===null)throw new \RuntimeException('Create the construction initial save first');
+            $stage='read_source';
             $t=new ConstructionTransfer($this->store);$kit=$t->load($s['commit']);$j=ConstructionOperations::read();
+            $stage='validate';
             // A server-side acknowledgment is meaningful only for its exact prefix.
             $prefix=$j;$prefix['entries']=array_slice($j['entries'],0,$s['through']);
             foreach($kit['journal']['entries'] as $i=>$old){
@@ -64,8 +72,14 @@ final class ConstructionPreservation {
                 if($base!==$old)throw new \RuntimeException('Preserved construction input changed');
             }
             $packet=['manifest'=>$kit['manifest'],'files'=>$kit['files'],'construction_anchor'=>$kit['anchor']];
-            $ref=$t->flush($packet,$j);$confirmed=$t->load($ref);return $this->acknowledge($ref,$j,$this->assessment($confirmed),$confirmed['reference_review']??null);
-        });
+            $stage='transfer';$ref=$t->flush($packet,$j);
+            $stage='readback';$confirmed=$t->load($ref);
+            $stage='acknowledgment';$result=$this->acknowledge($ref,$j,$this->assessment($confirmed),$confirmed['reference_review']??null);
+            ConstructionTransferAttempts::finish($attempt,'succeeded',$stage,'confirmed');return $result;
+        }catch(\Throwable $e){
+            $reason=ConstructionTransferAttempts::failureReason($e,$stage);
+            ConstructionTransferAttempts::finish($attempt,$acquired?'failed':'busy',$stage,$reason);throw $e;
+        }finally{if($acquired&&get_option($key)===$attempt)delete_option($key);}
     }
     private function assessment(array $kit): array {
         $files=$kit['files'];

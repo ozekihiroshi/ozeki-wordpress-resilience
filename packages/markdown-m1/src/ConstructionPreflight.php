@@ -30,13 +30,17 @@ final class ConstructionPreflight {
         return isset($labels[$key])?SetupReadiness::text(...$labels[$key]):$key;
     }
     public static function inspect(array $kit,array $plan): array {
-        $issues=[];
-        $add=static function($target,$reason,$next)use(&$issues){$issues[]=['target'=>$target,'reason'=>$reason,'next_action'=>$next];};
+        $issues=[];$notices=[];
+        $add=static function($target,$reason,$next)use(&$issues,&$notices){
+            $row=['target'=>$target,'reason'=>$reason,'next_action'=>$next];
+            if($reason==='preparation_incomplete')$issues[]=$row;
+            else $notices[]=$row;
+        };
         if(!ConstructionPreparation::ready())$add('destination','preparation_incomplete','confirm_private_destination');
         foreach(['edit_posts','edit_pages','upload_files','create_users'] as $cap)if(!current_user_can($cap))$add('permission:'.$cap,'permission_missing','prepare_administrator');
         if(function_exists('wp_upload_dir')){
             $uploads=wp_upload_dir(null,false);
-            if(!empty($uploads['error'])||!is_dir($uploads['basedir'])||!is_writable($uploads['basedir']))$add('uploads','uploads_not_writable','prepare_upload_directory');
+            if(!empty($uploads['error'])||!is_dir($uploads['basedir'])||!wp_is_writable($uploads['basedir']))$add('uploads','uploads_not_writable','prepare_upload_directory');
         }
         foreach($kit['manifest']['software_inventory']['plugins']??[] as $file=>$header){
             if(!is_string($file)||!preg_match('~^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.php$~D',$file)){$add('software','invalid_plugin_requirement','review_saved_inventory');continue;}
@@ -47,6 +51,6 @@ final class ConstructionPreflight {
         foreach($plan['posts'] as $p)if(in_array($p['post_type'],['post','page'],true)&&$p['post_name']!==''){
             if(get_posts(['post_type'=>$p['post_type'],'post_status'=>'any','name'=>$p['post_name'],'numberposts'=>1,'fields'=>'ids']))$add('post:'.$p['ID'],'slug_conflict','prepare_clean_destination');
         }
-        return ['state'=>$issues?'not_started':'ready','issues'=>$issues,'checked_at'=>gmdate('c'),'material_findings'=>$plan['deferred']??[]];
+        return ['state'=>$issues?'not_started':'ready','issues'=>$issues,'notices'=>$notices,'checked_at'=>gmdate('c'),'material_findings'=>$plan['deferred']??[]];
     }
 }

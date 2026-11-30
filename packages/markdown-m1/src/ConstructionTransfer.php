@@ -40,15 +40,19 @@ final class ConstructionTransfer {
         $ref=$this->store->put($base.'commits/'.hash('sha256',Store::json($commit)).'.json',Store::json($commit),'application/json');
         $this->load($ref);return $ref;
     }
-    public function load(array $ref): array {
+    public function load(array $ref,bool $allowUnavailableAssets=false): array {
         $c=json_decode($this->store->get($ref),true,512,JSON_THROW_ON_ERROR);
         if(!in_array($c['schema']??'',['owr-construction-commit-experiment-1','owr-construction-commit-experiment-2','owr-construction-commit-experiment-3'],true))throw new \RuntimeException('Unknown construction commit');
         $i=json_decode($this->store->get($c['initial']),true,512,JSON_THROW_ON_ERROR);
         if(($i['schema']??'')!=='owr-construction-initial-experiment-1')throw new \RuntimeException('Unknown initial material');
-        $files=[];$unavailable=[];
+        $files=[];$unavailable=[];$assetHashes=[];$assetFindings=[];
         foreach($i['files'] as $name=>$file){
             try{SiteSnapshot::safePath($name);$files[$name]=$this->store->get($file);}
-            catch(\Throwable $e){$unavailable[]=['target'=>$name,'reason'=>'saved_material_unavailable','next_action'=>'check_reader_access_and_saved_object'];}
+            catch(\Throwable $e){
+                $finding=['target'=>$name,'reason'=>'saved_material_unavailable','next_action'=>'check_reader_access_and_saved_object'];
+                if($allowUnavailableAssets&&preg_match('~^(uploads/|markdown/)~',$name)&&isset($file['sha256'])){$assetHashes[$name]=$file['sha256'];$assetFindings[]=$finding;}
+                else $unavailable[]=$finding;
+            }
         }
         $j=['schema'=>ConstructionOperations::SCHEMA,'source'=>$c['source'],'entries'=>[]];
         foreach($c['operations'] as $index=>$op){
@@ -63,9 +67,10 @@ final class ConstructionTransfer {
             update_option('ozeki_resilience_construction_preflight_v1',['state'=>'not_started','issues'=>$unavailable,'checked_at'=>gmdate('c')],false);
             throw new \RuntimeException('Saved material preparation incomplete; inspect all preflight findings');
         }
-        $tail=ConstructionOperations::afterInitialSave($i['anchor'],$i['manifest'],$files,$j,$c['schema']==='owr-construction-commit-experiment-3');
+        $tail=ConstructionOperations::afterInitialSave($i['anchor'],$i['manifest'],$files,$j,$c['schema']==='owr-construction-commit-experiment-3',$assetHashes);
         $kit=['manifest'=>$i['manifest'],'files'=>$files,'anchor'=>$i['anchor'],'journal'=>$j,'tail'=>$tail];
         $kit['interruptions']=$c['interruptions']??null;
+        $kit['unavailable_assets']=$assetFindings;
         if(in_array($c['schema'],['owr-construction-commit-experiment-2','owr-construction-commit-experiment-3'],true)){
             if(!is_array($c['reference_review']??null))throw new \RuntimeException('Required reference review absent');
             $review=json_decode($this->store->get($c['reference_review']),true,512,JSON_THROW_ON_ERROR);

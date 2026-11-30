@@ -1,0 +1,25 @@
+{
+    "baseline_hash": "b3a5a0759e0c65754ff2c648b159a4e467468b40dfd2551f12013bff952771f3",
+    "current_hash": "cb7cc891c9e1b991019d22527e99399b9df90660da509c38af20ce3a00733f75",
+    "before": [
+        "tablepress\/tablepress.php",
+        "advanced-custom-fields\/acf.php",
+        "contact-form-7\/wp-contact-form-7.php",
+        "flamingo\/flamingo.php",
+        "ozeki-markdown-documents\/ozeki-markdown-documents.php",
+        "ozeki-resilience\/ozeki-wordpress-resilience.php",
+        "wp-members\/wp-members.php"
+    ],
+    "after": [
+        "advanced-custom-fields\/acf.php",
+        "contact-form-7\/wp-contact-form-7.php",
+        "flamingo\/flamingo.php",
+        "ozeki-markdown-documents\/ozeki-markdown-documents.php",
+        "ozeki-resilience\/ozeki-wordpress-resilience.php",
+        "tablepress\/tablepress.php",
+        "wp-members\/wp-members.php"
+    ],
+    "same_plugins": true,
+    "standard_activation_sort_present": true,
+    "no_plugin_added_or_removed": true
+}

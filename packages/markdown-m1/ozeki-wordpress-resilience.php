@@ -7,7 +7,7 @@
  * Author URI: https://github.com/ozekihiroshi
  * Text Domain: ozeki-resilience
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Version: 0.3.4-rc.3
+ * Version: 0.3.5
  * Requires PHP: 8.1
  * Requires at least: 6.4
  * License: GPL-2.0-or-later

@@ -8,6 +8,8 @@ function current_user_can($cap){global $allowed;return $allowed;}
 function check_admin_referer($action){global $nonce;if(!$nonce)throw new RuntimeException('nonce');}
 function wp_die($message,...$unused){throw new RuntimeException($message);}
 function admin_url($p){return $p;}
+function sanitize_key($value){return $value;}
+function wp_unslash($value){return $value;}
 function wp_safe_redirect($url){throw new LogicException('redirect');}
 function add_action($hook,$callback){global $hooks;$hooks[$hook]=$callback;}
 require __DIR__.'/../src/ConstructionMode.php';
@@ -34,3 +36,14 @@ foreach(['CommentHistory','FormHistory','MemberHistory','TableHistory','NativeHi
 }
 check($hooks===$beforeHooks);check(get_option('ozeki_resilience_m1_pending')===['old'=>'retained']);
 echo "PASS selected recording mode isolates legacy save interceptors and retains old pending data\n";
+
+// Exercise the actual POST dispatcher and cron callbacks, with old pending
+// records present. No legacy worker/storage function is available to fall into.
+$optionsBefore=$options;
+foreach(['media_recheck','resume','restore','checkpoint','whole_checkpoint','initial_snapshot','whole_initial','recovery_check','whole_restore','restore_site','site_cleanup_preview','site_cleanup_execute','site_retention_renew','cleanup_preview','cleanup_execute'] as $operation){
+    $_POST=['operation'=>$operation];
+    try{$plugin->action();throw new RuntimeException('Legacy action was not redirected: '.$operation);}catch(LogicException $e){check($e->getMessage()==='redirect');}
+}
+$plugin->scheduleCheckpoints();$plugin->checkpointTick();
+check($options===$optionsBefore);
+echo "PASS new mode POST and cron cannot enter legacy reconstruction or mutate retained records\n";

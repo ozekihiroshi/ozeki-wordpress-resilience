@@ -33,12 +33,21 @@ final class ConstructionAdmin {
         if(!self::enabled())return;
         $p=new Plugin();$c=$p->config();
         if(empty($c['protect'])||($c['setup_role']??'source')!=='source'||!SetupReadiness::accepted($c))return;
-        try{
-            (new ConstructionPreservation(self::$isolatedStore??$p->store(),SetupReadiness::identity($c)))->flush();
-            delete_option(ConstructionPreservation::KEY.'_reason');
-            update_option(ConstructionPreservation::KEY.'_notice','confirmed',false);
-        }catch(\Throwable $e){update_option(ConstructionPreservation::KEY.'_notice','incomplete',false);}
+        self::transfer('scheduled');
         // No retry loop, periodic backup, or deletion scheduling is added.
+    }
+    private static function transfer(string $trigger): void {
+        $service=null;
+        try{
+            $p=new Plugin();$c=$p->config();
+            if(($c['setup_role']??'source')!=='source'||!SetupReadiness::accepted($c))throw new \RuntimeException('Prepared source storage and consent required');
+            $service=new ConstructionPreservation(self::$isolatedStore??$p->store(),SetupReadiness::identity($c));$service->flush($trigger);
+        }
+        catch(\Throwable $e){
+            // The service retains its own attempt. Only pre-service failures
+            // need a separate event. Never overwrite a shared latest notice.
+            if($service===null){$id=ConstructionTransferAttempts::begin($trigger,0,0);ConstructionTransferAttempts::finish($id,'failed','preparation','preparation_error');}
+        }
     }
     private static function service(): ConstructionPreservation {
         $p=new Plugin();$c=$p->config();
@@ -71,6 +80,9 @@ final class ConstructionAdmin {
         if(!self::enabled()||!current_user_can('manage_options'))wp_die(esc_html(SetupReadiness::text('Not authorized.','権限がありません。')),'',['response'=>403]);
         self::authorize();check_admin_referer('ozeki_construction');
         $op=isset($_POST['operation'])&&is_string($_POST['operation'])?wp_unslash($_POST['operation']):'';
+        if($op==='flush'){
+            self::transfer('manual');wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));return;
+        }
         try {
             if($op==='prepare'){
                 ConstructionPreparation::confirm(array_intersect_key($_POST,array_flip(['private_gate','anonymous_checks','outbound_blocked','reader_only','worker_ready'])));
@@ -88,7 +100,7 @@ final class ConstructionAdmin {
                 $s=self::service();
                 if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
                 $s->initial(static function(){ $snapshot=new SiteSnapshot(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
-            }elseif($op==='flush')self::service()->flush();
+            }
             else throw new \RuntimeException('Unknown construction action');
             delete_option(ConstructionPreservation::KEY.'_reason');
             update_option(ConstructionPreservation::KEY.'_notice','confirmed',false);
@@ -110,6 +122,10 @@ final class ConstructionAdmin {
         self::authorize();$t=static fn($en,$ja)=>SetupReadiness::text($en,$ja);
         echo '<div class="wrap"><h1>'.esc_html($t('Construction preservation','構築記録の保全')).'</h1>';
         $preflight=get_option(ConstructionPreflight::KEY,[]);
+        if(!empty($preflight['notices'])){
+            echo '<h3>'.esc_html(SetupReadiness::text('Preparation notices — independent resources can continue','準備に関する通知 — 独立した対象は続行できます')).'</h3>';
+            foreach($preflight['notices'] as $issue)echo '<p>'.esc_html($issue['target'].' — '.ConstructionPreflight::message($issue['reason']).' / '.ConstructionPreflight::message($issue['next_action'])).'</p>';
+        }
         if(($preflight['state']??'')==='not_started'){
             echo '<h2>'.esc_html($t('Not started — prepare these conditions and check again','未開始 — 以下を準備して再確認してください')).'</h2>';
             foreach($preflight['issues'] as $issue)echo '<p>'.esc_html($issue['target'].' — '.ConstructionPreflight::message($issue['reason']).' / '.ConstructionPreflight::message($issue['next_action'])).'</p>';
@@ -144,8 +160,10 @@ final class ConstructionAdmin {
             $labels=['pending'=>['Not completed','未完了'],'not_reported'=>['No result received; inspect private worker evidence','結果未受信・非公開の実行証跡を確認'],'attempting'=>['Outcome unknown','結果不明'],'outcome_unknown'=>['Outcome unknown','結果不明'],'registered'=>['Registered','登録済み'],'matched'=>['Matched','一致'],'mismatch'=>['Mismatch; inspect the target in private evidence','不一致・非公開の証跡で対象を確認'],'error'=>['Verification failed','照合失敗'],'skipped'=>['Source operation rejected','保存元で拒否'],'not-applicable'=>['Not applicable','適用対象外']];
             foreach($job['items'] as $item){echo '<tr><td>'.esc_html($item['target'].(!empty($item['title'])?' — '.$item['title']:'')).'</td>';foreach(['registration','verification'] as $k)echo '<td>'.esc_html($t(...($labels[$item[$k]]??['Unknown','不明']))).'</td>';echo '</tr>';
                 if(!empty($item['next_action'])){
+                    $reviewRegistered=['Registration returned an identity. Review the content difference before publication; subsequent independent work has continued.','登録先のIDは取得できています。公開前に内容の差異を確認してください。続行可能な後続処理は継続しています。'];
                     $actions=['review_material'=>['Original retained. Review this item’s saved input and normal registration requirements; repair it manually or prepare the private destination again after resolving the cause.','原本は保持されています。この対象の保存入力・通常登録の条件を確認し、手動で修復するか、原因を解消して非公開の復旧先を準備し直してください。'],'resolve_dependency'=>['A required earlier item is incomplete. Resolve that item first; unrelated recovered content remains available.','参照する先行対象が未完了です。その対象を先に解決してください。関係のない復旧済み資料は利用できます。'],'inspect_unknown'=>['The registration outcome is unknown. Check the actual result and confirm the worker has stopped before retrying; do not duplicate the operation.','登録結果が不明です。実際の登録結果と実行器の停止を確認してからやり直してください。操作を重複実行しないでください。']];
                     $why=match($item['next_action']){'resolve_dependency'=>$t('A referenced item is incomplete.','参照先の対象が未完了です。'),'inspect_unknown'=>$t('The registration request did not return a confirmed result.','登録要求の結果を確認できていません。'),default=>$t('This item needs review of its saved registration procedure, inputs or read-back result.','この対象の保存された登録手順・入力、または登録後の照合結果を確認する必要があります。')};
+                    $actions['review_registered_content']=$reviewRegistered;
                     echo '<tr><td colspan="3">'.esc_html($t('Reason: ','理由：').$why).'<br>'.esc_html($t('Next action: ','次の操作：').$t(...($actions[$item['next_action']]??$actions['review_material']))).'<details><summary>'.esc_html($t('Technical details','詳細情報')).'</summary>'.esc_html($item['reason']??'').'</details></td></tr>';
                 }
             }
@@ -155,7 +173,10 @@ final class ConstructionAdmin {
         $saved=get_option(ConstructionPreservation::KEY,null);
         if(isset($saved['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($saved['commit'])).'</pre>';
         $notice=get_option(ConstructionPreservation::KEY.'_notice');
-        if($notice==='incomplete')echo '<p>'.esc_html($t('The request did not complete. Inspect local records, storage preparation and pending outcomes before retrying. No successful preservation is claimed.','処理は完了していません。記録・保存先の準備・結果不明の操作を確認してください。保全成功として扱いません。')).'</p>';
+        $attempts=ConstructionTransferAttempts::recent();
+        ConstructionTransferAttempts::render($attempts);
+        if($notice==='incomplete'&&$attempts)echo '<p>'.esc_html($t('An earlier request has an incomplete notice. It is retained separately from the current transfer status above.','以前の要求に未完了通知があります。上の現在の転送状態とは別に保持しています。')).'</p>';
+        if($notice==='incomplete'&&!$attempts)echo '<p>'.esc_html($t('The request did not complete. Inspect local records, storage preparation and pending outcomes before retrying. No successful preservation is claimed.','処理は完了していません。記録・保存先の準備・結果不明の操作を確認してください。保全成功として扱いません。')).'</p>';
         foreach(['initial'=>$t('Create initial preservation point','初回保存を作成'),'flush'=>$t('Confirm pending records in storage','未転送の記録を保存先で確定')] as $op=>$label){
             echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('ozeki_construction');
             echo '<input type="hidden" name="action" value="ozeki_construction"><input type="hidden" name="operation" value="'.esc_attr($op).'">';

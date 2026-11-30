@@ -8,7 +8,7 @@ function get_current_user_id(){return 7;}
 function current_user_can($cap){return true;}
 function wp_doing_ajax(){return false;}
 function wp_json_encode($v,$flags=0){return json_encode($v,$flags);}
-function wp_generate_uuid4(){return 'synthetic-operation-lock';}
+function wp_generate_uuid4(){static $n=0;return 'synthetic-operation-lock-'.++$n;}
 function get_option($k,$default=false){global $options;return $options[$k]??$default;}
 function add_option($k,$v,$unused='',$autoload=false){global $options;if(array_key_exists($k,$options))return false;$options[$k]=$v;return true;}
 function update_option($k,$v,$autoload=false){global $options;$options[$k]=$v;return true;}

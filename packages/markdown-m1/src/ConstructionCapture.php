@@ -102,7 +102,10 @@ final class ConstructionCapture {
         // normal preparation is covered by a NEW baseline before source use.
         $config=(array)get_option('ozeki_resilience_m1_config',[]);
         $protected=get_option('ozeki_resilience_construction_preservation_v1',null)!==null||get_option('ozeki_resilience_construction_preservation_v1_capture',null)!==null;
-        if(ConstructionJournal::enabled()&&$protected&&($config['setup_role']??'source')==='source')ConstructionJournal::gap('unrecorded_change',['type'=>$type]+$data);
+        if(ConstructionJournal::enabled()&&$protected&&($config['setup_role']??'source')==='source'){
+            try{ConstructionJournal::gap('unrecorded_change',['type'=>$type]+$data);}
+            catch(\Throwable $e){error_log('Ozeki Resilience: unrecorded-change notice could not be persisted');}
+        }
     }
     public function acfImported(array $group): void {
         if($this->active===null||$this->kind!=='admin'||empty($group['ID'])||empty($group['key']))return;

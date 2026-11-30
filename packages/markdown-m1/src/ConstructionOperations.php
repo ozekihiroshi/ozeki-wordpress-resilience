@@ -63,9 +63,14 @@ final class ConstructionOperations {
             'schema'=>'owr-construction-anchor-experiment-5','manifest_sha256'=>hash('sha256',wp_json_encode($manifest)),
             'files_sha256'=>$hashes,'through'=>count($after['entries']),'prefix_sha256'=>hash('sha256',wp_json_encode($after)),'source'=>$after['source']]];
     }
-    public static function afterInitialSave(array $anchor,array $manifest,array $files,array $journal,bool $allowUnknown=false): array {
+    public static function afterInitialSave(array $anchor,array $manifest,array $files,array $journal,bool $allowUnknown=false,array $unavailableAssetHashes=[]): array {
         if(($anchor['schema']??'')!=='owr-construction-anchor-experiment-5'||($journal['schema']??'')!==self::SCHEMA)throw new \RuntimeException('Old initial save has no current operation contract; do not infer one');
-        $hashes=[];foreach($files as $name=>$bytes)$hashes[$name]=hash('sha256',$bytes);ksort($hashes);
+        $hashes=[];foreach($files as $name=>$bytes)$hashes[$name]=hash('sha256',$bytes);
+        foreach($unavailableAssetHashes as $name=>$hash){
+            if(isset($files[$name])||!preg_match('~^(uploads/|markdown/)~',$name)||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash))throw new \RuntimeException('Invalid unavailable asset reference');
+            $hashes[$name]=$hash;
+        }
+        ksort($hashes);
         if(hash('sha256',wp_json_encode($manifest))!==$anchor['manifest_sha256'] || $hashes!==$anchor['files_sha256'] || $journal['source']!==$anchor['source'])throw new \RuntimeException('Initial save identity changed');
         $prefix=$journal;$prefix['entries']=array_slice($journal['entries'],0,$anchor['through']);
         if(hash('sha256',wp_json_encode($prefix))!==$anchor['prefix_sha256'])throw new \RuntimeException('Initial save operation prefix changed');

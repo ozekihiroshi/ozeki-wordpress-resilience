@@ -183,25 +183,28 @@ class NormalMemberClient(http.NormalMarkdownClient):
         with path.open('x',encoding='utf-8') as f:json.dump(state,f)
         def record():path.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8')
         try:
-            state['settings']=self.save_settings(plan['settings'],page_map);record()
+            try:state['settings']=self.save_settings(plan['settings'],page_map)
+            except Exception as e:state['held']['settings']=str(e)
+            record()
             for f in plan['settings']['wpmembers_fields']:
                 try:state['fields'].append(self.save_field(f))
-                except Unsupported as e:state['held']['field:'+fdict(f)['2']]=str(e)
+                except Exception as e:state['held']['field:'+fdict(f)['2']]=str(e)
                 record()
             for item in plan['restrictions']:
                 old=str(item['origin_id'])
                 if old not in page_map:state['held']['restriction:'+old]='Missing prepared page';continue
                 try:self.restriction(page_map[old],item['type'],item['value']);state['restrictions'][old]=page_map[old]
-                except Unsupported as e:state['held']['restriction:'+old]=str(e)
+                except Exception as e:state['held']['restriction:'+old]=str(e)
                 record()
             for item in plan['users']:
                 old=item['origin_id']
                 if not password_reset and (not new_passwords or old not in new_passwords):state['held']['user:'+old]=item['credential'];record();continue
-                if any(k.startswith('field:') for k in state['held']):state['held']['user:'+old]='Unresolved field definitions';record();continue
+                missing={k[6:] for k in state['held'] if k.startswith('field:')}.intersection(item.get('meta',{}))
+                if missing:state['held']['user:'+old]='Unresolved required field definitions: '+', '.join(sorted(missing));record();continue
                 try:
                     state['users'][old]=self.create_member(item,(new_passwords or {}).get(old))
                     if password_reset:state['password_reset_required'].append(old)
-                except Unsupported as e:state['held']['user:'+old]=str(e)
+                except Exception as e:state['held']['user:'+old]=str(e)
                 record()
             state['state']='completed_with_holds' if state['held'] else 'completed';record();return state
         except Exception as e:state['state']='failed';state['error']=str(e);record();raise

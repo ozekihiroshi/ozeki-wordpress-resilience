@@ -7,6 +7,10 @@ import base64, importlib.util, json, re, urllib.parse
 from contextlib import contextmanager
 from pathlib import Path
 
+class VerificationFinding(Exception):
+    """Registration returned an identity; a readback finding is not its erasure."""
+    pass
+
 def module(name):
     spec=importlib.util.spec_from_file_location('kit_'+name,Path(__file__).with_name('reconstruct-'+name+'.py'))
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
@@ -41,10 +45,12 @@ class Reconstruction:
     def unit(self,labels,keys=()):
         try:yield
         except Exception as error:
-            self.blocked.update(keys)
+            verification_only=isinstance(error,VerificationFinding)
+            if not verification_only:self.blocked.update(keys)
             for label in labels:
                 kind,_,old=label.partition(':')
-                if kind in ('shell','publish','entry-page','image','image-fields','document','document-save','form','receipt','menu-item'):self.blocked.add('post:'+old)
+                if verification_only:pass
+                elif kind in ('shell','publish','entry-page','image','image-fields','document','document-save','form','receipt','menu-item'):self.blocked.add('post:'+old)
                 elif kind=='table':self.blocked.add('table:'+old)
                 elif kind=='authors':self.blocked.update('user:'+str(k) for k in self.s['authors'])
                 elif kind=='author':self.blocked.add('user:'+old)
@@ -54,6 +60,7 @@ class Reconstruction:
                 row=self.s['result_ledger']['items'][label]
                 row['reason']=str(error)[:1200]
                 row['next_action']='inspect_unknown' if row['registration'] in ('attempting','outcome_unknown') else 'review_material'
+                if verification_only:row['next_action']='review_registered_content'
                 if any(text in str(error) for text in ('Dependency incomplete:','Missing prior registration result:','reference_material_not_recorded:')):row['next_action']='resolve_dependency'
                 self.s['held'][label]={'reason':row['reason'],'next_action':row['next_action']}
             self.s.pop('attempting',None);self.record()
@@ -78,7 +85,11 @@ class Reconstruction:
         if self.s['result_ledger']['items'][label]['verification']!='pending':return
         try:matched=fn()
         except Exception as error:
-            self.results.transition(self.s['result_ledger'],label,'mismatch' if isinstance(error,(self.results.Mismatch,self.readback.Difference)) else 'error');self.record();raise
+            self.results.transition(self.s['result_ledger'],label,'mismatch' if isinstance(error,(self.results.Mismatch,self.readback.Difference)) else 'error')
+            row=self.s['result_ledger']['items'][label]
+            row['reason']=str(error)[:1200];row['next_action']='review_registered_content'
+            self.s['held'][label]={'reason':row['reason'],'next_action':row['next_action']}
+            self.record();return
         if matched is not False:self.results.transition(self.s['result_ledger'],label,'matched')
         self.record()
     def mapped(self,kind,old):
@@ -158,7 +169,6 @@ class Reconstruction:
                     if p['media_access'].get(path,{}).get('state')!='public':raise ValueError('File needs a supported private delivery path: '+old)
                     raw=base64.b64decode(p['files'][path]);filename=Path(relative).name
                     r=self.call('image:'+old,lambda:json.loads(core.request('/?rest_route=/wp/v2/media',raw,{'X-WP-Nonce':core.nonce,'Content-Type':x['post_mime_type'],'Content-Disposition':'attachment; filename="'+filename+'"'})[0]))
-                    self.verify('image:'+old,lambda:self.readback.media(core,r['id'],raw))
                     self.s['posts'][old]=r['id'];self.s['urls'][p['uploads'].rstrip('/')+'/'+relative]=r['source_url']
                     self.s['result_references']['image-url:full:'+old]=r['source_url']
                     for kind,details in r.get('media_details',{}).get('sizes',{}).items():
@@ -172,6 +182,7 @@ class Reconstruction:
                     self.record()
                     image_fields={'title':x['post_title'],'alt_text':meta[old].get('_wp_attachment_image_alt',''),'author':self.mapped('authors',x['post_author'])}
                     self.call('image-fields:'+old,lambda:core.rest('media/'+str(r['id']),image_fields))
+                    self.verify('image:'+old,lambda:self.readback.media(core,r['id'],raw))
                     self.verify('image-fields:'+old,lambda:self.results.verify({'endpoint':'/wp/v2/media','arguments':image_fields},r['id'],self.c))
             for x in p['tables']['tables']:
                 with self.unit(['table:'+str(x['origin_id'])]):
@@ -232,11 +243,12 @@ class Reconstruction:
                 with self.unit(['member-settings']):
                     self.ready(['member-settings'])
                     mr=self.call('member-settings',lambda:self.c['members'].rebuild(member,self.s['posts'],str(self.path)+'.members',password_reset=True))
-                    if mr['held']:raise ValueError('Normal member registration holds: '+str(mr['held']))
-                    self.verify('member-settings',lambda:self.readback.member_plan(self.c['members'],member,self.s['posts'],mr,self.api))
                     for old,new in mr['users'].items():
                         if old in self.s['authors'] and self.s['authors'][old]!=new:raise ValueError('Member/author identity already allocated')
                         self.s['authors'][old]=new
+                    self.record()
+                    if mr['held']:raise ValueError('Normal member registration holds: '+str(mr['held']))
+                    self.verify('member-settings',lambda:self.readback.member_plan(self.c['members'],member,self.s['posts'],mr,self.api))
             self.record()
             for old,x in posts.items():
                 if x['post_type'] not in ('post','page') or old in early:continue
@@ -310,8 +322,8 @@ class Reconstruction:
                     q=self.api({'operation':'prepare-operation','entry':e,'through':through,'identities':self.usable(identities)})
                     if not q.get('skip'):
                         returned=self.call(label,lambda:dispatcher.dispatch(q,e,self.c,modules,receipt,self.api))
-                        self.verify(label,lambda:self.results.verify(q,returned,self.c,e,self.api))
                         identities=self.api({'operation':'accept-operation','entry':e,'returned':returned,'identities':identities})
+                        self.verify(label,lambda:self.results.verify(q,returned,self.c,e,self.api))
                     completed.append(e['sequence'])
                 through=e['sequence']
                 self.s['follow']={'identities':self.usable(identities),'completed':completed,'inspected_through':through};self.record()

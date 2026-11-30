@@ -106,25 +106,32 @@ class NormalAcfClient(http.NormalMarkdownClient):
         with path.open('x',encoding='utf-8') as f:json.dump(state,f)
         def record():path.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8')
         try:
-            if state['held']:state['state']='held';record();return state
             plugin=self.rest('plugins/advanced-custom-fields/acf')
             if plugin['status']!='active' or plugin['version']!=plan['version']:raise Unsupported('Prepare the recorded ACF free version')
             existing=self.export();keys={g['key'] for g in existing};fieldkeys={f['key'] for g in existing for f in g['fields']};names={f['name'] for g in existing for f in g['fields']}
-            for g in plan['groups']:
-                if g['key'] in keys or any(f['key'] in fieldkeys or f['name'] in names for f in g['fields']):raise Unsupported('Existing definition/key/name collision; no overwrite')
-            for item in plan['posts']:
-                dest=post_map.get(item['origin_id'])
-                if not isinstance(dest,int) or dest<=0:raise Unsupported('Explicit new owner ID mapping required')
-                p=self.rest(('pages' if item['type']=='page' else 'posts')+'/'+str(dest)+'?context=edit')
-                if p['status'] not in ('draft','private'):raise Unsupported('Prepare an unpublished owner before registration; publication is separate')
             if len(set(post_map.values()))!=len(post_map):raise Unsupported('Owner mappings must be distinct')
             state['state']='importing';record()
-            if plan['groups']:self.import_groups(plan['groups'])
-            state['groups']=[g['key'] for g in plan['groups']];record()
+            unavailable=set()
+            for g in plan['groups']:
+                try:
+                    if g['key'] in keys or any(f['key'] in fieldkeys or f['name'] in names for f in g['fields']):raise Unsupported('Existing definition/key/name collision; no overwrite')
+                    self.import_groups([g]);state['groups'].append(g['key'])
+                    keys.add(g['key']);fieldkeys.update(f['key'] for f in g['fields']);names.update(f['name'] for f in g['fields'])
+                except Exception as e:
+                    state['held']['group:'+g['key']]=str(e);unavailable.update(f['key'] for f in g['fields'])
+                record()
             for item in plan['posts']:
-                self.save_values(post_map[item['origin_id']],item['type'],item['values']);state['posts'][item['origin_id']]=post_map[item['origin_id']];record()
+                try:
+                    dest=post_map.get(item['origin_id'])
+                    if not isinstance(dest,int) or dest<=0:raise Unsupported('Explicit new owner ID mapping required')
+                    if unavailable.intersection(item['values']):raise Unsupported('Required field definition was not registered')
+                    p=self.rest(('pages' if item['type']=='page' else 'posts')+'/'+str(dest)+'?context=edit')
+                    if p['status'] not in ('draft','private'):raise Unsupported('Prepare an unpublished owner before registration; publication is separate')
+                    self.save_values(dest,item['type'],item['values']);state['posts'][item['origin_id']]=dest
+                except Exception as e:state['held']['post:'+str(item['origin_id'])]=str(e)
+                record()
             if existing and existing!=self.export([g['key'] for g in existing]):raise Unsupported('Prepared definitions changed')
-            state['state']='completed';record();return state
+            state['state']='completed_with_holds' if state['held'] else 'completed';record();return state
         except Exception as e:state['state']='stopped';state['error']=str(e);record();raise
 
 if __name__=='__main__':

@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.4-rc.3
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Preserve supported site content and confirmed history in Amazon S3, then reconst
 
 == Description ==
 
-This is a release candidate, not an approved directory release. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. Existing preservation remains active alongside the new recording; new confirmed references are evaluated separately. Normal-registration reconstruction requires the matching external Python/WP-CLI worker on the prepared destination; the WordPress ZIP alone does not provide that worker.
+This is a review candidate, not an approved directory release. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. When enabled, the new path replaces legacy save interception and reconstruction entry points; existing originals and history are retained. Normal-registration reconstruction requires the matching external Python/WP-CLI worker on the prepared destination; the WordPress ZIP alone does not provide that worker.
 
 Recover only in a private environment, including direct attachment access. Prepare a dedicated non-web working directory; see docs/user-guide.md. Reconstruction does not authorize publication. An administrator reviews the result and remaining work before publishing.
 

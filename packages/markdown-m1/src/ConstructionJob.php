@@ -36,7 +36,7 @@ final class ConstructionJob {
     public function queue(array $ref): array {
         ConstructionPreparation::requireReady();
         if(get_option(self::KEY,null)!==null)throw new \RuntimeException('Existing reconstruction job must not be replaced');
-        $kit=(new ConstructionTransfer($this->store))->load($ref);
+        $kit=(new ConstructionTransfer($this->store))->load($ref,true);
         if(rtrim($kit['manifest']['source_url'],'/')===rtrim(home_url(),'/'))throw new \RuntimeException('Cannot reconstruct over the source site');
         $ready=ConstructionReadiness::inspect($kit);$plan=ConstructionBundle::plan($kit);
         $assetHolds=array_filter(array_keys($plan['tables']['held']??[]),fn($key)=>str_starts_with((string)$key,'table:'));
@@ -53,7 +53,7 @@ final class ConstructionJob {
         ConstructionPreparation::requireReady();
         $s=$this->read();
         if($s['state']!=='queued'||$s['actor']!==get_current_user_id())throw new \RuntimeException('Reconstruction outcome unresolved or operator differs');
-        $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
+        $kit=(new ConstructionTransfer($this->store))->load($s['commit'],true);$plan=ConstructionBundle::plan($kit);
         $preflight=ConstructionPreflight::inspect($kit,$plan);update_option(ConstructionPreflight::KEY,$preflight,false);
         if($preflight['issues'])return $preflight;
         if(ConstructionContract::hash($plan)!==$s['plan_sha256'])throw new \RuntimeException('Reconstruction plan changed');
@@ -66,7 +66,7 @@ final class ConstructionJob {
     public function preview(): array {
         ConstructionPreparation::requireReady();$s=$this->read();
         if($s['state']!=='queued'||$s['actor']!==get_current_user_id())throw new \RuntimeException('No owned queued job');
-        $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
+        $kit=(new ConstructionTransfer($this->store))->load($s['commit'],true);$plan=ConstructionBundle::plan($kit);
         $r=ConstructionPreflight::inspect($kit,$plan);update_option(ConstructionPreflight::KEY,$r,false);
         return $r+['url'=>home_url(),'actor'=>$s['actor'],'plan'=>$plan];
     }

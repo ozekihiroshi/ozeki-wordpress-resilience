@@ -1,0 +1,19 @@
+{
+  "files": 82,
+  "entries": 2210,
+  "hard_candidates": 1052,
+  "kinds": {
+    "exit": 68,
+    "return": 774,
+    "throw": 740,
+    "continue": 207,
+    "break": 34,
+    "catch": 102,
+    "wp_die": 10,
+    "state": 41,
+    "assert": 3,
+    "raise": 231
+  },
+  "call_sites": 9039,
+  "classification": "conservative superset, not a proven complete dynamic call graph"
+}

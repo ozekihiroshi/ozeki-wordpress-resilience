@@ -166,6 +166,7 @@ final class Plugin
         return $out;
     }
     public function scheduleCheckpoints(): void {
+        if(ConstructionMode::enabled())return;
         wp_clear_scheduled_hook('ozeki_resilience_m1_checkpoint_daily');
         $c=$this->config();$days=(int)($c['checkpoint_interval_days']??0);
         $event=wp_get_scheduled_event('ozeki_resilience_m1_checkpoint');
@@ -189,6 +190,7 @@ final class Plugin
         }
     }
     public function checkpointTick(): void {
+        if(ConstructionMode::enabled())return;
         $c=$this->config();$slot=null;
         if(array_key_exists('gfs',$c)){
             if(!$c['gfs'])return;
@@ -611,6 +613,12 @@ final class Plugin
     public function action(): void {
         if (!current_user_can('manage_options')) wp_die('Forbidden',403);
         check_admin_referer('ozeki_resilience_m1');
+        // Old bookmarked forms must not enter the replacement-based runner
+        // while normal-registration reconstruction is selected.
+        $requested=sanitize_key(wp_unslash($_POST['operation']??''));
+        if(ConstructionMode::enabled()&&!in_array($requested,['configure','setup_check'],true)){
+            wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));return;
+        }
         try {
             $action=sanitize_key(wp_unslash($_POST['operation']??''));
             if (($this->config()['setup_role']??'source')==='recovery' && in_array($action,['media_recheck','resume','checkpoint','whole_checkpoint','initial_snapshot','whole_initial','site_cleanup_preview','site_cleanup_execute','site_retention_renew','cleanup_preview','cleanup_execute'],true)) {
@@ -618,7 +626,7 @@ final class Plugin
                 throw new \RuntimeException(SetupReadiness::text('This recovery destination only reads S3. Create or manage recovery points on the source site.','復旧先ではS3を読み取るだけです。復旧ポイントの作成・管理は保存元で行ってください。'));
             }
             if ($action==='configure') {
-                if (get_option(self::PENDING) || get_option('ozeki_resilience_m1_comment_pending')) throw new \RuntimeException('Resume pending history before changing storage.');
+                if (!ConstructionMode::enabled() && (get_option(self::PENDING) || get_option('ozeki_resilience_m1_comment_pending'))) throw new \RuntimeException('Resume pending history before changing storage.');
                 $old=$this->config();
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal diagnostic data; the admin output escapes the message at its HTML sink.
                 if(!isset($_POST['confirm_terms']))throw new \RuntimeException(SetupReadiness::text('Review the terms and select the confirmation checkbox before saving settings.','利用条件を読み、確認欄にチェックしてから設定を保存してください。'));
@@ -629,6 +637,7 @@ final class Plugin
                     'prefix'=>['~^[a-zA-Z0-9/_-]+/$~D',SetupReadiness::text('Enter a dedicated prefix ending in /, for example sites/my-site/.','prefixにサイト専用の保存先を入力してください（例：sites/my-site/）。末尾の/も必要です。')],
                     'owner'=>['/^(|[0-9]{12})$/D',SetupReadiness::text('Enter the owner account ID as 12 digits, or leave it blank.','ownerには所有者の12桁のアカウントIDを入力するか、空欄にしてください。')],
                 ] as $key=>[$pattern,$message])if(!preg_match($pattern,$c[$key]))throw new \RuntimeException($message);
+                if (SetupReadiness::identity($c)!==SetupReadiness::identity($old) && (get_option(self::PENDING) || get_option('ozeki_resilience_m1_comment_pending'))) throw new \RuntimeException('Pending history belongs to the current storage. Keep that storage identity until its records have been reviewed.');
                 $c['setup_version']=1;
                 $c['setup_role']=sanitize_key(wp_unslash($_POST['setup_role']??'source'))==='recovery'?'recovery':'source';
                 $c['terms_version']=SetupReadiness::TERMS;
@@ -878,6 +887,13 @@ final class Plugin
         SetupReadiness::render($this->config());
         $this->setupSettings();
         if ($error=get_option('ozeki_resilience_m1_error')) echo '<p role="alert">'.esc_html(AdminText::message($error)).'</p>';
+        if(ConstructionMode::enabled()){
+            if(get_option(self::PENDING)||get_option('ozeki_resilience_m1_comment_pending')||get_option(AttachmentHistory::PENDING)||get_option(CoreStateHistory::PENDING)){
+                echo '<p role="alert">'.esc_html(SetupReadiness::text('Earlier recording has unresolved items. Those records are retained, not confirmed or discarded. Inspect them separately; they do not block new-mode recording.','以前の記録に未完了の対象があります。記録は保持し、確定扱いや破棄はしていません。別途確認してください。新方式の記録は妨げません。')).'</p>';
+            }
+            echo '<p>'.esc_html(SetupReadiness::text('Use Construction preservation for initial preservation, recorded operations, reconstruction and results. Existing originals and history are retained.','初回保存・操作記録・再構築・結果の確認は「構築記録の保全」で行ってください。既存の原本と履歴は保持されています。')).'</p><p><a href="'.esc_url(admin_url('tools.php?page=ozeki-construction')).'">'.esc_html(SetupReadiness::text('Open Construction preservation','構築記録の保全を開く')).'</a></p></div>';
+            return;
+        }
         if(!SetupReadiness::accepted($this->config())){echo '</div>';return;}
         echo '<h2>'.esc_html(AdminText::text('Recovery boundary')).'</h2><p>'.esc_html(AdminText::text('Recovery uses a trusted snapshot / Checkpoint and only operations confirmed in S3 formal history. An original saved to S3 or a successful WordPress write alone does not confirm an operation. If history remains pending when the source is lost, omit that operation: an unconfirmed new article is absent; an unconfirmed update leaves the previous confirmed version. Do not infer success from prepared originals.')).'</p><p>'.esc_html(AdminText::text('Prepare the destination WordPress, required plugins and S3 access as administrator tasks. Recovery runs when requested; continuous replication is not required. Recorded publication status is preserved. Network exposure and DNS remain the administrator’s responsibility.')).'</p>';
         $history=null;$historyReadError='';

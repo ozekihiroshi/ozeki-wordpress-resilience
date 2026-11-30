@@ -48,6 +48,7 @@ jobs:
           php packages/markdown-m1/tests/article-media-identity.php
           php packages/markdown-m1/tests/flamingo-initial-contract.php
           php packages/markdown-m1/tests/construction-mode.php
+          php packages/markdown-m1/tests/construction-transfer-attempts.php
           php packages/markdown-m1/tests/construction-receipt-boundary.php
           php packages/markdown-m1/tests/construction-core-post.php
           python3 packages/markdown-m1/tests/construction-api-mode.py
@@ -57,6 +58,7 @@ jobs:
           php packages/markdown-m1/tests/construction-preflight.php
           php packages/markdown-m1/tests/construction-continuation.php
           python3 -B packages/markdown-m1/tests/construction-continuation.py
+          python3 -B packages/markdown-m1/tests/construction-stop-boundaries.py
           php packages/markdown-m1/tests/construction-bootstrap.php
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php
