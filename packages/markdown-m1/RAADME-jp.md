@@ -1,6 +1,6 @@
 # Ozeki Resilience
 
-**0.3.5は審査向けの候補で、未提出・未承認です。転送成功後も以前の判定を保持し、個別の失敗後も独立した対象の再構築を続行します。専用の非公開作業領域と対応する外部実行器を準備してください。[準備・復旧手順](docs/user-guide-ja.md)を確認してください。提出済みZIPとタグは変更せず、本番へ自動適用もしません。**
+**現在の申請状況（2026年11月30日）：0.3.5の更新受付と、元の審査メールへの返信送信を確認しました。審査担当者の回答待ちで、公開承認済みではありません。** [提出ZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5)・[受付・確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md)。今回、本番・既存の原本と履歴・ZIP・タグは変更していません。以下の旧版の記述は過去の記録です。
 
 サイバー攻撃でサイトが使えなくなっても、積み重ねた記事や画像、問い合わせなどを失わず、情報発信や業務を再開するために。Ozeki Resilienceは、対応するコンテンツを保存し、別のWordPressへ復旧する道を用意します。
 

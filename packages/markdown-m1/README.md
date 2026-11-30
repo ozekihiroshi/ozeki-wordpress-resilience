@@ -1,6 +1,6 @@
 # Ozeki Resilience
 
-**0.3.5 is a candidate for review, not submitted or approved. It retains transfer findings after success and continues independent reconstruction items after individual failures. Dedicated non-web workspace preparation and a matching external worker remain required. See [preparation and recovery](docs/user-guide.md). Existing submitted ZIPs and tags are unchanged; this candidate does not update production automatically.**
+**Current submission (November 30, 2026): WordPress.org accepted 0.3.5 and the reply to the original review email was sent. Awaiting the review team response; publication has NOT been approved.** [Submitted ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5) · [Receipt and verification scope](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md). Production, existing originals/history, ZIPs and tags were not changed in this submission. Older version statements below are historical.
 
 Preserve the articles, images and inquiries your site has accumulated, so you can resume publishing and serving users after a cyberattack. Ozeki Resilience saves supported content and provides a path to recovering it on a separate WordPress.
 

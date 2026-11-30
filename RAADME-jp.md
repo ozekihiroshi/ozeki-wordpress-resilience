@@ -1,6 +1,6 @@
 # Ozeki Resilience
 
-**現在の申請状況（2026年11月30日）：0.3.4（rc.5提出用）の更新受付と、元の審査メールへの返信送信を確認しました。審査担当者の回答待ちで、公開承認済みではありません。** [提出ZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.4-rc.5)・[差分・確認範囲・受付記録](docs/releases/wordpress-org-034-rc5.md)。既存rc.5との違いは数値形式のVersion／Stable tagの2行だけです。通常登録による再構築には、別途準備する対応実行器と非公開の復旧先が必要です。本番は更新していません。以下の旧版・本番の記述は過去の記録であり、今回の候補にはリンク先の最新記録と同梱ガイドを参照してください。
+**現在の申請状況（2026年11月30日）：0.3.5の更新受付と、元の審査メールへの返信送信を確認しました。審査担当者の回答待ちで、公開承認済みではありません。** [提出ZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5)・[受付・確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md)。今回、本番・既存の原本と履歴・ZIP・タグは変更していません。以下の旧版の記述は過去の記録です。
 
 [rc.24候補](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.3-rc.24)・[ZIP確認結果と範囲](docs/releases/wordpress-org-033-rc24.md)。**rc.24は未提出・本番未導入です。提出済み・本番稼働中はrc.23で、審査担当者の回答待ち・公開未承認です。**
 

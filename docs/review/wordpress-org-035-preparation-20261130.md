@@ -1,6 +1,6 @@
 # WordPress.org 0.3.5 submission preparation — 2026-11-30
 
-Status: candidate prepared, not submitted, not emailed, not approved. Production was not updated. Existing ZIPs, tags, originals and committed histories were not changed.
+Current status: 0.3.5 accepted by WordPress.org on November 30, 2026; reply to the original review email sent and verified. Awaiting reviewer response; NOT approved for publication. See [submission record](../releases/wordpress-org-035.md). The preparation results below are retained as historical evidence. Production, existing ZIPs, tags, originals and histories were not changed.
 
 ## Candidate identity
 
