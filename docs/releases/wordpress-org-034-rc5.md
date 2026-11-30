@@ -1,7 +1,9 @@
 # 0.3.4 rc.5 — ZIP installation/update verification
 
-Date: 2026-11-30 (JST). Not deployed to production, submitted to WordPress.org,
-or sent by review email. No existing ZIP or tag was replaced.
+Date: 2026-11-30 (JST). The numeric-version submission package was accepted by
+WordPress.org and the reply to the original review email was sent. Awaiting the
+review team’s response; publication has NOT been approved. Production was not
+updated. No existing ZIP or tag was replaced.
 
 ## Source and deliverables
 
@@ -95,6 +97,42 @@ ZIP's installation/update and read-only use; it does not claim a new full S3
 save/reconstruction cycle, JavaScript editor interaction or member login.
 
 Before production, review the above scope and select the exact final ZIP/worker
-pair. No automatic deployment, GitHub release, tag, WordPress.org submission or
-review-email reply was performed. Private operational evidence is retained under
+pair. At the packaging-verification stage, no deployment, release, tag, submission or
+review-email reply had been performed. The subsequent submission is recorded below. Private operational evidence is retained under
 `/srv/dm-test-web/admin/update-rc5-20261130/` and the local rc.5 readiness directory.
+
+## Submission receipt — November 30, 2026
+
+The original rc.5 archive was rejected at upload validation because its header
+used `Version: 0.3.4-rc.5`. This was a version-format rejection, not a new manual
+review finding. That archive and worker remain unchanged.
+
+A separate `ozeki-resilience-0.3.4.zip` was created directly from the verified
+rc.5 archive. Only `Version: 0.3.4` in the plugin header and `Stable tag: 0.3.4`
+in readme.txt differ. Every other ZIP entry is byte-identical. Candidate labels
+remain rc.5; the matching worker is unchanged.
+
+Submission SHA-256:
+`2e17eee7b2b01f8b10d849fd43b5b9fcfe7127c56eababf6039a936261a20d92`.
+
+The exact separate ZIP passed Plugin Check on the existing isolated backup-web
+container: exit 0, empty stderr, **0 errors / 150 warnings**. No installed plugin
+was replaced for this check. The warning findings match rc.5. No new S3 round
+trip was run. The rc.5 installation/update evidence above remains separately
+identified; numeric-version packaging is not a new installation test.
+
+The existing application displayed **“New version of Ozeki Resilience uploaded
+for review.”**, with November 30, 2026, file `ozeki-resilience-0.3.4.zip`,
+version `0.3.4`, and the matching hash in Additional Information. The reply was
+sent to `plugins@wordpress.org` in the original “Re: [WordPress Plugin Directory]
+Review in Progress: Ozeki Resilience” thread; Gmail displayed its sent-message
+confirmation. Awaiting reviewer response; not approved for publication.
+
+The reply explains the non-web workspace, unchanged Markdown source versus
+escaped/filtered presentation, ordinary registration through prepared software,
+the separate worker, partial completion and the exact verification limits.
+It asks for a concrete output path if the Markdown concern remains.
+
+[Submission ZIP and unchanged worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.4-rc.5).
+The release is a prerelease, not WordPress.org approval. Earlier ZIPs, releases
+and tags are retained. Only this new release identifier is added.
