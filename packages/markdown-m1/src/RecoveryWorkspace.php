@@ -20,7 +20,12 @@ final class RecoveryWorkspace {
         if($parent===''||$root===false||!is_dir($root)||!is_writable($root)||is_link($parent))throw new \RuntimeException('Prepare the dedicated non-web workspace; no temporary-directory fallback is used.');
         if(!str_starts_with($parent,DIRECTORY_SEPARATOR)&&!preg_match('~^[A-Za-z]:[\\\\/]~',$parent))throw new \RuntimeException('Dedicated workspace must use an absolute path.');
         for($part=rtrim($parent,'/\\');$part!==dirname($part);$part=dirname($part))if(is_link($part))throw new \RuntimeException('Dedicated workspace path must not contain symbolic links.');
-        foreach([ABSPATH,$_SERVER['DOCUMENT_ROOT']??''] as $web){
+        // Server filesystem metadata, not displayed or executed. realpath below
+        // validates it; text sanitization/unslashing could change a real path.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+        $documentRoot=$_SERVER['DOCUMENT_ROOT']??'';
+        if(!is_string($documentRoot))throw new \RuntimeException('Invalid server document root.');
+        foreach([ABSPATH,$documentRoot] as $web){
             if($web==='')continue;$web=realpath($web);
             if($web!==false&&($root===$web||str_starts_with($root,$web.DIRECTORY_SEPARATOR)))throw new \RuntimeException('Workspace is inside a known web directory. Prepare a non-web workspace.');
         }
