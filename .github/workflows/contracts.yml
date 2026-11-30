@@ -57,6 +57,7 @@ jobs:
           php packages/markdown-m1/tests/construction-bootstrap.php
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php
+          php packages/markdown-m1/tests/construction-ordinary-content.php
           php packages/markdown-m1/tests/construction-dependencies.php
           python3 -B packages/markdown-m1/tests/construction-shipping.py
           python3 packages/markdown-m1/tests/construction-normal-dispatch.py

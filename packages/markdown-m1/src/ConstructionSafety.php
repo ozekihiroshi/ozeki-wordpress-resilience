@@ -10,7 +10,10 @@ final class ConstructionSafety {
     public static function html(string $text): bool {
         // Compare, never rewrite: core may normalize the space before an XHTML
         // closing slash or serialize block comments without changing their data.
-        $normalize=static fn($s)=>preg_replace('~\s*/>~',' />',function_exists('parse_blocks')?serialize_blocks(parse_blocks($s)):$s);
+        $normalize=static function($s){
+            if(function_exists('wp_kses_normalize_entities'))$s=wp_kses_normalize_entities($s);
+            return preg_replace('~\s*/>~',' />',function_exists('parse_blocks')?serialize_blocks(parse_blocks($s)):$s);
+        };
         return $normalize(wp_kses_post($text))===$normalize($text);
     }
     public static function form(array $input): array {

@@ -11,7 +11,7 @@ final class ConstructionFollow {
         if(($e['sequence']??null)!==$through+1||($e['previous']??null)!==$through)throw new \RuntimeException('Operation sequence gap; do not reorder');
         if(!in_array($e['state']??'', ['registered','rejected'],true))throw new \RuntimeException('Unconfirmed ordinary operation');
         if(ConstructionContract::hash([$e['state'],$e['result'],$e['outputs']])!==($e['completion_sha256']??''))throw new \RuntimeException('Changed operation completion');
-        if(($c['schema']??'')!==ConstructionContract::SCHEMA||ConstructionContract::hash($c)!==($e['contract_sha256']??'')||ConstructionContract::hash($e['input'])!==$e['input_sha256'])throw new \RuntimeException('Missing or changed operation contract');
+        if(!ConstructionContract::supportedSchema($c['schema']??null)||ConstructionContract::hash($c)!==($e['contract_sha256']??'')||ConstructionContract::hash($e['input'])!==$e['input_sha256'])throw new \RuntimeException('Missing or changed operation contract');
         if($e['state']==='rejected')return ['skip'=>true];
         ConstructionPolicy::check($c);
         if($c['coverage']!=='complete'||count($e['outputs'])!==($c['output_type']===null?0:1))throw new \RuntimeException('Capture incomplete; do not compensate at reconstruction');
@@ -25,7 +25,7 @@ final class ConstructionFollow {
     }
     public static function initial(array $material,array $map): array {
         $c=$material['contract']??[];
-        if(($c['schema']??'')!==ConstructionContract::SCHEMA||($c['coverage']??'')!=='complete'||ConstructionContract::hash($c)!==($material['contract_sha256']??'')||ConstructionContract::hash($material['input'])!==($material['input_sha256']??''))throw new \RuntimeException('Missing or changed initial content contract');
+        if(!ConstructionContract::supportedSchema($c['schema']??null)||($c['coverage']??'')!=='complete'||ConstructionContract::hash($c)!==($material['contract_sha256']??'')||ConstructionContract::hash($material['input'])!==($material['input_sha256']??''))throw new \RuntimeException('Missing or changed initial content contract');
         return self::arguments($c,$map,0);
     }
     private static function arguments(array $c,array $map,int $actor): array {
@@ -53,13 +53,22 @@ final class ConstructionFollow {
             if(!empty($r['json'])){
                 $attrs=$r['value'];foreach($r['references'] as $ref){$a=&$attrs;foreach($ref['path'] as $k)$a=&$a[$k];$a=$resolve($ref);unset($a);}
                 $replacement=serialize_block_attributes($attrs);
-            }else $replacement=(string)$resolve($r);
+            }else {
+                $replacement=(string)$resolve($r);
+                if(isset($r['url_query']))$replacement.=(str_contains($replacement,'?')?'&':'?').$r['url_query'];
+                if(($r['url_encoding']??'')==='html')$replacement=htmlspecialchars($replacement,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+            }
             $v=substr_replace($v,$replacement,$r['offset'],$r['length']);unset($v);
         }
         if(isset($c['text_upload'])){
             $text=$args;foreach($c['text_upload']['text_path'] as $key)$text=$text[$key];
             $v=&$args;foreach($c['text_upload']['path'] as $key)$v=&$v[$key];$v=base64_encode($text);unset($v);
         }
+        foreach($c['json_uploads']??[] as $binding){
+            $value=$args;foreach($binding['value_path'] as $key)$value=$value[$key];
+            $v=&$args;foreach($binding['path'] as $key)$v=&$v[$key];$v=wp_json_encode($value);unset($v);
+        }
+        unset($args['table_material']);
         foreach($c['destination_actor_paths']??[] as $path){if(!$actor)throw new \RuntimeException('Prepared destination actor required');$v=&$args;foreach($path as $key)$v=&$v[$key];$v=$actor;unset($v);}
         return ['endpoint'=>$c['endpoint'],'target'=>$target,'arguments'=>$args];
     }
@@ -92,7 +101,7 @@ final class ConstructionFollow {
             if(($e['sequence']??null)!==$through+$i+1||($e['previous']??null)!==$through+$i)throw new \RuntimeException('Operation sequence gap; do not reorder');
             if(!in_array($e['state']??'', ['registered','rejected'],true))throw new \RuntimeException('Unconfirmed ordinary operation');
             if(ConstructionContract::hash([$e['state'],$e['result'],$e['outputs']])!==($e['completion_sha256']??''))throw new \RuntimeException('Changed operation completion');
-            if(($c['schema']??'')!==ConstructionContract::SCHEMA||ConstructionContract::hash($c)!==($e['contract_sha256']??'')||ConstructionContract::hash($e['input'])!==$e['input_sha256'])throw new \RuntimeException('Missing or changed operation contract');
+            if(!ConstructionContract::supportedSchema($c['schema']??null)||ConstructionContract::hash($c)!==($e['contract_sha256']??'')||ConstructionContract::hash($e['input'])!==$e['input_sha256'])throw new \RuntimeException('Missing or changed operation contract');
             if($e['state']==='registered'&&($c['coverage']!=='complete'||count($e['outputs']??[])!==($c['output_type']===null?0:1)))throw new \RuntimeException('Capture incomplete; do not compensate at reconstruction');
         }
         foreach($entries as $e){

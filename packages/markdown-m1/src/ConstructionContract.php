@@ -8,7 +8,8 @@ require_once __DIR__.'/ConstructionPluginContract.php';
 
 /** Recorded BEFORE the ordinary handler. Replay never infers the meaning of numbers. */
 final class ConstructionContract {
-    public const SCHEMA='owr-construction-contract-5';
+    public const SCHEMA='owr-construction-contract-6';
+    public static function supportedSchema(mixed $schema): bool {return in_array($schema,[self::SCHEMA,'owr-construction-contract-5'],true);}
     public static function describe(string $operation,array $input): array {
         $c=['schema'=>self::SCHEMA,'coverage'=>'incomplete','reasons'=>[],'endpoint'=>null,'target'=>null,'arguments'=>$input['body']??[],'references'=>[],'spans'=>[],'output_type'=>null];
         if($operation==='rest'&&($input['method']??'POST')==='DELETE'&&!preg_match('~^/wp/v2/media/[1-9][0-9]*$~D',$input['route']??'')){$c['reasons'][]='No source deletion contract for this route';return $c;}

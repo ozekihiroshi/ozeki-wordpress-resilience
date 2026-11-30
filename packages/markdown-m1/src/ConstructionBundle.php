@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionResults.php';
+require_once __DIR__.'/ConstructionSafety.php';
 
 /** Material projection only. No fixture recipe, source lookups or destination IDs. */
 final class ConstructionBundle {
@@ -19,8 +20,7 @@ final class ConstructionBundle {
         $out=['source'=>$m['source_url'],'uploads'=>$m['source_upload_url'],'anchor'=>$kit['anchor'],'posts'=>[],'meta'=>$meta,'options'=>$d['options'],'terms'=>$d['tables']['terms'],'taxonomies'=>$d['tables']['term_taxonomy'],'relationships'=>$d['tables']['term_relationships'],'files'=>[],'tail'=>$kit['tail'],'held'=>[]];
         foreach($d['tables']['posts'] as $p)if(in_array($p['post_status'],['publish','private','inherit'],true)&&in_array($p['post_type'],['post','page','attachment','nav_menu_item','ozmd_document'],true)){
             if(in_array($p['post_type'],['post','page'],true)){
-                $norm=static fn($s)=>preg_replace('~\s*/>~',' />',serialize_blocks(parse_blocks($s)));
-                if($norm(wp_kses_post($p['post_content']))!==$norm($p['post_content']))$out['held']['post:'.$p['ID']]='HTML needs a safe application decision';
+                if(!ConstructionSafety::html($p['post_content']))$out['held']['post:'.$p['ID']]='HTML needs a safe application decision';
             }
             $out['posts'][]=$p;
         }
@@ -46,8 +46,7 @@ final class ConstructionBundle {
         foreach($out['tail'] as $e)if($e['state']==='registered'){
             foreach(['title','content','excerpt'] as $field)if(isset($e['input']['body'][$field])){
                 $text=$e['input']['body'][$field];
-                $norm=static fn($s)=>preg_replace('~\s*/>~',' />',serialize_blocks(parse_blocks($s)));
-                if(!is_string($text)||$norm(wp_kses_post($text))!==$norm($text)||($e['contract']['coverage']??'')!=='complete')$out['held']['operation:'.$e['sequence']]='Recorded content needs a safe application decision';
+                if(!is_string($text)||!ConstructionSafety::html($text)||($e['contract']['coverage']??'')!=='complete')$out['held']['operation:'.$e['sequence']]='Recorded content needs a safe application decision';
             }
         }
         $out['authors']=ConstructionAuthors::read($f);
