@@ -40,7 +40,9 @@ New preservation format 3 represents unknown earlier results and later observati
 ## Remaining before submission
 
 1. Active-plugin-setting difference resolved by exact baseline-hash matching; no product correction or setting rewrite is needed.
-2. Final source review and commit/main/Actions verification, with an exact candidate-to-source correspondence check. If packaged code changes, create a different candidate without overwriting these artifacts.
+2. Completed: source review, main integration at `b618b49731b9b8f189230b1045adf29ee3c31073`, and [Actions run 46416258264](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/actions/runs/46416258264) succeeded on PHP 8.1 and 8.3. All 88 checked non-vendor package files and all 83 worker files match the existing candidate manifests. No candidate was rebuilt. If packaged code changes later, create a different candidate without overwriting these artifacts.
 3. Finalize the prepared `additional-information.txt` and `review-reply-draft.txt` with the completed checks. Do not claim an upload or sent reply before it occurs.
 
 Actual WordPress.org upload, review-email reply, GitHub release publication and production installation remain pending.
+
+The GitHub connector could not create a PR (integration permission denied). The reviewed development branch was therefore integrated through a normal fast-forward merge and Git push, as authorized, without changing the research worktree. The original preparation status above describes the point at which the ZIP was built; the main/Actions follow-up is recorded here.
