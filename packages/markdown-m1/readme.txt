@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.4-dev2
+Stable tag: 0.3.4-rc.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,9 @@ Preserve supported site content and confirmed history in Amazon S3, then reconst
 
 == Description ==
 
-This is a private deployment candidate. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. Existing legacy preservation remains active alongside the new recording; new confirmed references are evaluated separately. Reconstruction requires the matching private Python/WP-CLI worker on the prepared destination.
+This is a release candidate, not an approved directory release. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. Existing preservation remains active alongside the new recording; new confirmed references are evaluated separately. Normal-registration reconstruction requires the matching external Python/WP-CLI worker on the prepared destination; the WordPress ZIP alone does not provide that worker.
+
+Recover only in a private environment, including direct attachment access. Prepare a dedicated non-web working directory; see docs/user-guide.md. Reconstruction does not authorize publication. An administrator reviews the result and remaining work before publishing.
 
 = Keep information usable after an attack =
 
@@ -26,7 +28,7 @@ Recovery does not install or initialize plugins. Complete their normal setup bef
 
 TablePress table content and supported table options are restored while its prepared global settings remain unchanged. Recovery retains the selected theme, its prepared Additional CSS and other non-restored settings. Prepared widget configurations remain available; unverifiable placements are held for administrator review. See the recovery guide for supported references.
 
-Preserved originals and safe presentation are separate. Markdown source remains unchanged; recovery filters executable HTML and keeps unrecognized shortcodes and dynamic blocks as text. Supported form definitions, table cells, member fields and ACF values retain their data meaning. Normal editing of recovered content keeps this boundary; prepare any additional executable behaviour separately on the trusted destination.
+Preserved originals and presentation are separate. Markdown source remains unchanged. Normal-registration reconstruction passes working data to the prepared plugin's normal import/save functions; Markdown Documents escapes editor text and renders page content through its Markdown renderer. Recorded references may be rebound to new IDs or URLs in working copies without overwriting originals. The earlier individual/site recovery paths retain their own presentation filtering; they are not the normal-registration worker. Unsupported integrations are not reconstructed by this plugin.
 
 Templates and block navigation use the configuration prepared on the destination, not archived custom layouts. Prepare a template that displays page content and check menu destinations after recovery. Embedded Markdown follows the referenced document's own viewing conditions.
 

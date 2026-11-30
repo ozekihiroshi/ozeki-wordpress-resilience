@@ -30,7 +30,10 @@ final class SetupReadiness
             self::text('Server administrator: update to WordPress 6.4+ and PHP 8.1+.','サーバー管理者：WordPress 6.4以上・PHP 8.1以上へ更新してください。'));
         $add('zip',class_exists('ZipArchive'),self::text('ZIP support','ZIPを扱う機能'),self::text('Server administrator: enable the PHP zip extension.','サーバー管理者：PHPのzip拡張を有効にしてください。'));
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- Check the local PHP process access used by capture; a remote WP_Filesystem transport cannot establish this prerequisite.
-        $add('temporary',is_dir(sys_get_temp_dir())&&is_writable(sys_get_temp_dir()),self::text('Temporary save directory','保存用の一時作業場所'),self::text('Server administrator: allow web PHP to write to its temporary directory.','サーバー管理者：PHPの一時フォルダーへの書き込みを許可してください。'));
+        require_once __DIR__.'/RecoveryWorkspace.php';
+        $private=true;try{RecoveryWorkspace::parent();}catch(\RuntimeException $e){$private=false;}
+        $add('temporary',$private,self::text('Dedicated workspace: filesystem checks only','専用作業領域：ファイルシステム条件の確認'),self::text('Prepare /var/lib/ozeki-resilience/work (0700, owned by the process user), or set OWR_PRIVATE_WORK_ROOT in the deployment environment. Never expose it through the web server. No temporary-directory fallback is used.','処理ユーザー所有・0700の /var/lib/ozeki-resilience/work を用意するか、配備環境の OWR_PRIVATE_WORK_ROOT で指定してください。Web配信しないでください。他の一時領域へ自動変更しません。'));
+        $rows['temporary']['next']=$private?self::text('Filesystem checks passed; this does not verify web-server aliases. Keep the workspace outside web serving and the recovery site private. Reconstruction does not authorize publication.','ファイルシステム条件を確認しました。Webサーバーのalias等の非公開確認ではありません。作業領域をWeb配信せず、復旧先は非公開に維持してください。再構築完了は公開許可を意味しません。'):$rows['temporary']['next'];
         $bad=[];
         foreach([$wpdb->posts,$wpdb->postmeta,$wpdb->options] as $table){
             $engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
@@ -94,6 +97,7 @@ final class SetupReadiness
         return !empty($c['protect'])?self::text('No action needed.','対応は不要です。'):self::text('Enable Protect supported operations in storage settings.','保存先設定の「保護を開始する」を有効にしてください。');
     }
     public static function render(array $c): void {
+        echo '<p class="notice notice-warning"><strong>'.esc_html(self::text('Recover only in a private environment. Never put originals or working files in web-served directories. Review the rebuilt site before publishing.','復旧は非公開環境で実施してください。原文・作業ファイルをWeb公開領域に置かないでください。再構築後は確認してから公開してください。')).'</strong></p>';
         $t=[self::class,'text'];
         $recovery=($c['setup_role']??'source')==='recovery';
         echo '<section id="owr-setup"><h2>'.esc_html($recovery?$t('Preparation for recovery','復旧までの準備'):$t('Preparation for protection','保護開始までの準備状況')).'</h2>';

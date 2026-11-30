@@ -7,18 +7,40 @@ The web process never launches a shell. Credentials are prompted, not archived.
 import argparse, getpass, importlib.util, json, os, subprocess, tempfile
 from pathlib import Path
 
+def create_workspace(parent, wordpress, web_roots=()):
+    """Deployment guarantees no web serving; path checks cannot discover aliases."""
+    candidate=Path(parent)
+    if not candidate.is_absolute() or any(p.is_symlink() for p in (candidate,*candidate.parents)):
+        raise RuntimeError('Dedicated workspace must be an absolute non-symlink directory')
+    root=candidate.resolve(strict=True)
+    if not root.is_dir() or not os.access(root,os.W_OK):
+        raise RuntimeError('Prepare the dedicated non-web workspace; no temporary fallback')
+    for public in (wordpress,*web_roots):
+        if root.is_relative_to(Path(public).resolve()):
+            raise RuntimeError('Workspace is inside a known web directory')
+    if os.name=='posix' and (root.stat().st_uid!=os.geteuid() or root.stat().st_mode & 0o077):
+        raise RuntimeError('Dedicated workspace must belong to the process user with mode 0700')
+    work=Path(tempfile.mkdtemp(prefix='owr-construction-worker-',dir=root))
+    try:
+        os.chmod(work,0o700)
+        with (work/'.htaccess').open('x') as f:
+            f.write('Require all denied\n')
+        os.chmod(work/'.htaccess',0o600)
+    except BaseException:
+        (work/'.htaccess').unlink(missing_ok=True)
+        work.rmdir()
+        raise
+    return work
+
 def load(name):
     p=Path(__file__).with_name('reconstruct-'+name+'.py')
     s=importlib.util.spec_from_file_location('worker_'+name,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--wordpress',required=True);a.add_argument('--wp-cli',required=True);a.add_argument('--user',required=True);a.add_argument('--allow-root',action='store_true');a.add_argument('--local-runner',help='Administrator-owned JSON argv prefix for a prepared isolated container; never read from a kit');a.add_argument('--private-work-parent');a=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('--wordpress',required=True);a.add_argument('--wp-cli',required=True);a.add_argument('--user',required=True);a.add_argument('--allow-root',action='store_true');a.add_argument('--local-runner',help='Administrator-owned JSON argv prefix for a prepared isolated container; never read from a kit');a.add_argument('--private-work-parent',default=os.environ.get('OWR_PRIVATE_WORK_ROOT','/var/lib/ozeki-resilience/work'),help='Prepared non-web directory, mode 0700; never defaults to system temp');a.add_argument('--web-root',action='append',default=[],help='Additional known public root (negative check, not proof of privacy)');a=a.parse_args()
     base=Path(__file__).resolve().parent
     os.umask(0o077)
-    work=Path(tempfile.mkdtemp(prefix='owr-construction-worker-',dir=a.private_work_parent));os.chmod(work,0o700)
-    if work.resolve().is_relative_to(Path(a.wordpress).resolve()):
-        work.rmdir()
-        raise RuntimeError('Worker evidence must be outside the WordPress document root')
+    work=create_workspace(a.private_work_parent,a.wordpress,a.web_root)
     prefix=json.loads(Path(a.local_runner).read_text()) if a.local_runner else []
     if not isinstance(prefix,list) or any(not isinstance(x,str) for x in prefix):raise ValueError('Invalid local runner')
     command=prefix+['php',str(Path(a.wp_cli).resolve()),'--path='+str(Path(a.wordpress).resolve()),'--user='+a.user]
