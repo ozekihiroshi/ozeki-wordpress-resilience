@@ -48,7 +48,7 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 = Current availability and compatibility =
 
-0.3.5 is submitted to WordPress.org and awaiting the review team's response; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. This source documentation has been corrected after submission; the already submitted ZIP and its bundled documents have not been replaced.
+0.3.5 is submitted to WordPress.org and awaiting the review team's response; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. This documentation-corrected package retains the same 0.3.5 executable files. Earlier submission artifacts remain preserved separately.
 
 Enable the recording mode explicitly through Tools > Resilience recording mode. Existing source settings and earlier originals/history are retained. The selected mode does not run the earlier save interception and replacement recovery entry points alongside it. It also bypasses the earlier scheduled Checkpoint/cleanup path: keep GFS and automatic deletion off.
 
@@ -110,6 +110,6 @@ Yes, but their own data and behaviour are not automatically covered. Their prese
 * Retain unresolved operation records without preventing later independent saves from being confirmed.
 * Continue independent reconstruction targets after individual failures; retain item results and required preparation checks.
 * Retain transfer attempt reasons after success and prevent late notices from downgrading confirmed status.
-* Align source documentation with the normal-registration workflow. This documentation update does not replace the submitted 0.3.5 ZIP.
+* Align bundled documentation with the normal-registration workflow; no executable files changed in the documentation-corrected package.
 
 Earlier version-specific verification and release records remain in the repository's docs/releases directory. They are not additional installation steps.

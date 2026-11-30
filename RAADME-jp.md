@@ -56,6 +56,8 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 **0.3.5はWordPress.orgへ提出済みで、審査担当者の回答待ちです。公開承認済みではありません。**
 
+文書のみを訂正した `ozeki-resilience-0.3.5-docs.1.zip` の更新受付と元の審査メールへの返信送信を確認しました。実行コードと対応実行器は変更していません。[差分と提出記録](docs/releases/wordpress-org-035-docs1.md)。
+
 1. [提出したプラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5)を取得します。GitHubのソースアーカイブは使用しません。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
 3. 保存設定、初回保存、保護状態の確認を行います。有効化だけでは保護は始まりません。

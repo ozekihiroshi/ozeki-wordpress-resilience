@@ -2,6 +2,8 @@
 
 Date: 2026-11-30 (JST). **Awaiting the review team's response; publication has NOT been approved.**
 
+Later the same day, a separate [documentation-only corrected ZIP](wordpress-org-035-docs1.md) was accepted and the original review thread was replied to. The artifacts and runtime results below remain preserved; executable files and the worker did not change.
+
 The existing WordPress.org application accepted `ozeki-resilience-0.3.5.zip` and displayed “New version of Ozeki Resilience uploaded for review.” The submitted-file list showed version 0.3.5 and retained the earlier 0.3.4 submission. The original review email was replied to at `plugins@wordpress.org`; Gmail displayed “メッセージを送信しました”. This confirms upload acceptance and sending, not approval or a reviewer response.
 
 ## Immutable artifacts
