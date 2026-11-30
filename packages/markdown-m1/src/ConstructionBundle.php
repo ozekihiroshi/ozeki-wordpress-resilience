@@ -4,6 +4,8 @@ namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionResults.php';
 require_once __DIR__.'/ConstructionSafety.php';
+require_once __DIR__.'/ConstructionReadiness.php';
+require_once __DIR__.'/ConstructionPartial.php';
 
 /** Material projection only. No fixture recipe, source lookups or destination IDs. */
 final class ConstructionBundle {
@@ -52,6 +54,6 @@ final class ConstructionBundle {
         $out['authors']=ConstructionAuthors::read($f);
         $out['result_targets']=ConstructionResults::targets($out);
         $out['policy_sha256']=ConstructionPolicy::fingerprint();
-        return $out;
+        return ConstructionPartial::annotate($out,$kit);
     }
 }

@@ -16,6 +16,24 @@ Successful PHP recovery removes only its own temporary files. Interrupted/incomp
 
 Preserved original bytes remain unchanged. Presentation conversion and new ID/URL bindings based on recorded references operate on separate working data. Reconstruction uses Markdown Documents' normal import/save functions. Editor text is escaped; page presentation goes through its renderer. Do not overwrite originals with HTML-sanitized versions.
 
+### When only part of reconstruction completes
+
+An unsupported material or failed normal registration does not cancel independent
+registrations. The result lists registered and verified operations, unfinished
+targets, their reasons and next actions. Counts are operations, not documents.
+An unfinished referenced item also leaves dependent operations unfinished; missing
+IDs are not guessed. Review and use the available documents inside the private
+destination, then repair unfinished items or prepare the destination again after
+resolving the cause and select the same confirmed source point. This does not
+change the preserved originals or claim that every item was recovered.
+
+If a request's outcome is unknown, inspect the actual destination result and
+confirm the worker has stopped before deciding what to do next. Do not clear the
+job claim or automatically repeat the registration. Destination preparation,
+original integrity and job ownership are still required; material-level
+continuation does not bypass these conditions. Keep server access controls until
+your review is complete.
+
 Prepare to recover the information needed to resume work even when the original site can no longer be trusted. Continue your backup arrangements while maintaining independent originals and recovery points. This reserve prioritizes preparedness over storage savings.
 
 Recovery does not install or initialize plugins. Complete their normal setup beforehand. For WP-Members, recovery keeps prepared runtime settings and schema versions, then applies supported member information, field definitions and access conditions. Missing preparation is shown before replacement; complete it and recheck.

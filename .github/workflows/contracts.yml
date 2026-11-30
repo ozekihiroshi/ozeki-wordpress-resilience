@@ -58,6 +58,9 @@ jobs:
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php
           php packages/markdown-m1/tests/construction-ordinary-content.php
+          php packages/markdown-m1/tests/construction-rounded-style.php
+          python3 -B packages/markdown-m1/tests/construction-partial.py
+          php packages/markdown-m1/tests/construction-partial-targets.php
           php packages/markdown-m1/tests/construction-dependencies.php
           python3 -B packages/markdown-m1/tests/construction-shipping.py
           python3 packages/markdown-m1/tests/construction-normal-dispatch.py

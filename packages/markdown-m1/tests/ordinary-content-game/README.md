@@ -11,6 +11,7 @@ The lightweight `../construction-ordinary-content.php` is included in the existi
 - The source has the original technical-site fixture, including the public-introduction identity recorded in `/srv/dm-test-web/admin/cycle-rc2-20261130/source-actions.json`. Case 3 uses that existing page as its link target. This suite is a repeatable fixed-lab harness, not a universal clean-install provisioner.
 - `setup.py` archives the source's old runtime options, resets recording runtime for a new trial series, and creates an initial save without deleting source content. Each trial has a separate new S3 prefix. This is fixture preparation, not a tested user-facing series-reset feature.
 - `game.py ... reconstruct` clears disposable **backup-web** content/accounts except its prepared administrator, retaining software. Existing S3 originals and histories are never deleted. `cleanup-round.py` removes only the current case's synthetic source objects, after checking their identity/title.
+- The guarded reset also clears idempotency records belonging to the removed trial users after including them in reset evidence. Otherwise, retrying the same confirmed point would retain mappings to deleted users. This is lab initialization, never a product retry or a way to bypass an unresolved production operation.
 - HTTP forms/REST and returned HTML are verified. No visual JavaScript browser interaction, outgoing mail, or second-generation S3 reconstruction is claimed.
 
 ## Repeat selected cases
@@ -41,3 +42,27 @@ With a fresh `OWR_ATTACK_ROOT` and `OWR_ATTACK_RUN`, run `python3 availability-r
 These cases share the original authentication, preparation, destination reset and ordinary registration clients. They do not provide a hidden reference map to reconstruction. Keep the previous five cases and their results; the new set does not replace them.
 
 If a latest-point case is blocked, `python3 availability-fallback.py 8` can separately try the **already confirmed pre-attack point** retained in `healthy-source-status.json`. This resets only the disposable destination and submits that earlier commit through the same queue form; it never edits the saved journal, removes a failing entry, or treats missing later content as recovered. Evidence is separate under `fallback/8`. This is an operator-assisted test of an earlier recovery point, not proof that the product automatically offers an understandable fallback to end users. Use `OWR_ATTACK_COMMIT_FILE` only for an explicitly selected recorded checkpoint.
+
+## Partial reconstruction regression (case 11)
+
+After checking and cleaning case 8 with `availability-cleanup.py 8`, run
+`python3 partial-run.py` under the same fresh result root/run slug. It uses the
+latest confirmed point, including a deliberately unsupported ordinary `details`
+block, a page linking to it, and independent pages before and after it. It expects
+the independent pages to be registered, displayed, edited and saved. The two
+unfinished targets must retain reasons and next actions; a complete result is
+not accepted. It never removes the unsupported content or substitutes an earlier
+checkpoint. The destination administrator's locale is temporarily changed to
+check the actual Japanese and English HTTP result screens and restored in a
+`finally` block. These are HTTP/read-back checks, not a JavaScript editor test.
+After reviewing case 11, use `availability-cleanup.py 11` with its result root
+before starting another series. It removes only that case's recorded synthetic
+source pages; confirmed S3 materials and histories remain unchanged. Leave it
+uncleaned while manual inspection is still needed.
+
+The lightweight `construction-partial.py` verifies local failure isolation,
+unknown-outcome handling and an empty deferred map across the PHP/Python boundary;
+`construction-rounded-style.php` verifies the unchanged rounded-image input
+contract. `construction-partial-targets.php` distinguishes actual asset holds
+from standalone adapters' combined-registration advisories. All run in the
+contract Actions workflow.

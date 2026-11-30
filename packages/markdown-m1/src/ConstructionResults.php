@@ -34,7 +34,10 @@ final class ConstructionResults {
             $skip=$e['state']==='rejected';
             $comparison=$skip?'source-rejected':(ConstructionPolicy::all()['endpoints'][$e['contract']['endpoint']??'']['comparison']??'not-yet-connected');
             $add('recorded:'.$e['sequence'],$comparison,$skip);
+            $body=$e['input']['body']??[];$title=$body['title']??$body['post_title']??$body['tablepress']['name']??'';
+            if(is_string($title))$items['recorded:'.$e['sequence']]['title']=strip_tags($title);
         }
+        foreach($p['posts'] as $post)foreach($items as $label=>&$item)if(preg_match('/^(?:shell|publish|entry-page|image|image-fields|document|document-save|menu-item):'.preg_quote((string)$post['ID'],'/').'$/D',$label))$item['title']=strip_tags((string)($post['post_title']??''));unset($item);
         return $items;
     }
     public static function summarize(array $ledger,array $expected): array {

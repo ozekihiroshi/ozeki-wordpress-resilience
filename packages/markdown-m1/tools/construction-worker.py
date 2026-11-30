@@ -73,7 +73,7 @@ def main():
         result=coordinator.run(job['plan'],lambda:wp('construction-job.php','authors',kit))
         output=work/'result.json';output.write_text(json.dumps(result,ensure_ascii=False));os.chmod(output,0o600)
         print(json.dumps(wp('construction-job.php','finish',output)))
-        if result['state']!='registered_pending_remaining_scope_review':raise RuntimeError('Registration held; do not retry the job automatically')
+        if result['state'] not in ('registered_pending_remaining_scope_review','partial'):raise RuntimeError('Registration held; do not retry the job automatically')
     except BaseException:
         try:wp('construction-job.php','uncertain')
         except Exception:pass  # Last heartbeat still exposes lost contact; never release claim.

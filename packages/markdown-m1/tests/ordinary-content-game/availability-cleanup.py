@@ -1,6 +1,6 @@
 """Remove only recorded synthetic source objects after preserving evidence."""
 import os,pathlib,json,subprocess,sys
-n=int(sys.argv[1]);assert 6<=n<=10
+n=int(sys.argv[1]);assert 6<=n<=11
 p=pathlib.Path(os.environ['OWR_ATTACK_ROOT'])/str(n);x=json.loads((p/'source.json').read_text())
 D=['/srv/dm-laravel-clone-20261116/docker/docker','-H','unix:///srv/dm-laravel-clone-20261116/docker.sock'];cli=D+['exec','-u','33','dm-test-web','php','/usr/local/bin/wp','--path=/var/www/html','--skip-plugins=ozeki-resilience']
 def run(a):return subprocess.run(a,check=True,capture_output=True,text=True,timeout=120).stdout

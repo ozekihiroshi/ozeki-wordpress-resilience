@@ -10,6 +10,7 @@
     {"id": 7, "name": "Mutual links added after separate ordinary registrations", "checks": ["both link directions", "independent pages", "display and edit"]},
     {"id": 8, "name": "Rounded-corner image reused in nested gallery and separate page", "checks": ["multiple occurrences", "image served", "border radius", "independent pages", "display and edit"]},
     {"id": 9, "name": "Markdown reference-style image and image link", "checks": ["rendered image", "material syntax", "independent pages", "display and edit"]},
-    {"id": 10, "name": "Decorated table cells with local and external links", "checks": ["typed cell references", "query and fragment", "decoration", "independent pages", "display and edit"]}
+    {"id": 10, "name": "Decorated table cells with local and external links", "checks": ["typed cell references", "query and fragment", "decoration", "independent pages", "display and edit"]},
+    {"id": 11, "name": "Unsupported details block and its dependent link alongside independent pages", "checks": ["latest confirmed point", "independent pages before and after", "display edit and resave", "unfinished targets and next actions", "Japanese and English result screen", "original input unchanged"]}
   ]
 }

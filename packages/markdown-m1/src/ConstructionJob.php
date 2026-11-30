@@ -40,7 +40,8 @@ final class ConstructionJob {
         $ready=ConstructionReadiness::inspect($kit);$plan=ConstructionBundle::plan($kit);
         $assetHolds=array_filter(array_keys($plan['tables']['held']??[]),fn($key)=>str_starts_with((string)$key,'table:'));
         $assetHolds=array_merge($assetHolds,array_filter(array_keys($plan['forms']['held']??[]),fn($key)=>str_starts_with((string)$key,'form:')));
-        if($ready['blocking']||$plan['held']||$assetHolds||($plan['acf']['held']??[])||($plan['members']['held']??[])||ConstructionSafety::inspect($plan))throw new \RuntimeException('Reconstruction material requires resolution before registration');
+        // Material holds are carried to their fixed result targets. They do not
+        // prevent independent normal registrations on the private destination.
         self::requirePreparedSoftware($kit);
         $s=['state'=>'queued','binding'=>$this->binding,'destination'=>$this->destination(),'commit'=>$ref,'plan_sha256'=>ConstructionContract::hash($plan),'result_targets'=>$plan['result_targets'],'policy_sha256'=>$plan['policy_sha256'],'actor'=>get_current_user_id(),'created_at'=>gmdate('c')];
         if(!add_option(self::KEY,$s,'',false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction request');
@@ -55,7 +56,6 @@ final class ConstructionJob {
         $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
         self::requirePreparedSoftware($kit);
         if(ConstructionContract::hash($plan)!==$s['plan_sha256'])throw new \RuntimeException('Reconstruction plan changed');
-        if(ConstructionSafety::inspect($plan))throw new \RuntimeException('Reconstruction application requires review');
         $s['state']='running';$s['heartbeat_at']=time();
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction start');
         return ['plan'=>$plan,'kit'=>$kit,'url'=>home_url(),'actor'=>$s['actor']];
@@ -68,7 +68,7 @@ final class ConstructionJob {
         // Count from fixed inventory, never trust worker-supplied success totals.
         $result['result_summary']=$counts;
         $registered=($result['state']??'')==='registered_pending_remaining_scope_review'&&$counts['registered']+$counts['skipped']===$counts['total']&&!$counts['outcome_unknown']&&!$counts['mismatch']&&!$counts['verification_error'];
-        $s['state']=$registered?($counts['verification_pending']?'registered_pending_verification':'registered_pending_use_check'):'held';
+        $s['state']=$registered?($counts['verification_pending']?'registered_pending_verification':'registered_pending_use_check'):($counts['registered']?'partial':'held');
         $s['result']=$result;$s['finished_at']=gmdate('c');
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction outcome');
     }
@@ -94,7 +94,7 @@ final class ConstructionJob {
         $out['items']=[];
         foreach($s['result_targets']??[] as $label=>$target){
             $row=$s['result']['result_ledger']['items'][$label]??[];
-            $out['items'][]=['target'=>$label,'registration'=>$row['registration']??'not_reported','verification'=>$row['verification']??'pending'];
+            $out['items'][]=['target'=>$label,'title'=>$target['title']??'','registration'=>$row['registration']??'not_reported','verification'=>$row['verification']??'pending','reason'=>$row['reason']??'','next_action'=>$row['next_action']??''];
         }
         return $out;
     }
