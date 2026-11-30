@@ -27,6 +27,8 @@ final class ConstructionPreservation {
         $s['operation_contracts_complete']=!array_filter($journal['entries'],static fn($e)=>$e['state']==='registered'&&($e['contract']['coverage']??'')!=='complete');
         $s['reference_review']=$review??['state'=>'unassessed'];
         if($review!==null)$s['operation_contracts_complete']=$review['state']==='complete';
+        $s['unknown_operations']=array_values(array_map(static fn($e)=>$e['sequence'],array_filter($journal['entries'],static fn($e)=>$e['state']==='attempting')));
+        if($s['unknown_operations']||get_option(ConstructionJournal::KEY.'_gap',null)!==null)$s['operation_contracts_complete']=false;
         if(get_option(self::KEY)!==$s&&!update_option(self::KEY,$s,false))throw new \RuntimeException('Cannot persist transfer acknowledgment');
         if(get_option(self::KEY)!==$s)throw new \RuntimeException('Transfer acknowledgment read-back differs');
         return $s;
@@ -49,10 +51,18 @@ final class ConstructionPreservation {
     public function flush(): array {
         return $this->locked(function(){
             $s=$this->state();if($s===null)throw new \RuntimeException('Create the construction initial save first');
-            $t=new ConstructionTransfer($this->store);$kit=$t->load($s['commit']);$j=ConstructionOperations::stable();
+            $t=new ConstructionTransfer($this->store);$kit=$t->load($s['commit']);$j=ConstructionOperations::read();
             // A server-side acknowledgment is meaningful only for its exact prefix.
             $prefix=$j;$prefix['entries']=array_slice($j['entries'],0,$s['through']);
-            if(ConstructionContract::hash($prefix)!==$s['journal_sha256'])throw new \RuntimeException('Confirmed local construction prefix changed');
+            foreach($kit['journal']['entries'] as $i=>$old){
+                $now=$prefix['entries'][$i]??null;
+                if($old===$now)continue;
+                // Only an actual completion of the same retained input can
+                // extend an unknown observation. Completed records stay fixed.
+                if(!$now||$old['state']!=='attempting'||!in_array($now['state'],['registered','rejected'],true))throw new \RuntimeException('Confirmed local construction prefix changed');
+                $base=$now;foreach(['result','outputs','completion_sha256'] as $k)unset($base[$k]);$base['state']='attempting';
+                if($base!==$old)throw new \RuntimeException('Preserved construction input changed');
+            }
             $packet=['manifest'=>$kit['manifest'],'files'=>$kit['files'],'construction_anchor'=>$kit['anchor']];
             $ref=$t->flush($packet,$j);$confirmed=$t->load($ref);return $this->acknowledge($ref,$j,$this->assessment($confirmed),$confirmed['reference_review']??null);
         });

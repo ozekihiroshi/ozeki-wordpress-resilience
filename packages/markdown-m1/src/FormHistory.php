@@ -33,6 +33,8 @@ final class FormHistory
     private array $dirty=[];
     private ReceiptInputs $inputs;
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         $this->inputs=new ReceiptInputs();$this->inputs->boot();
         // Flamingo writes metadata after wp_insert_post; freeze only the completed
         // request state, not the intermediate core save. One final state per ID.

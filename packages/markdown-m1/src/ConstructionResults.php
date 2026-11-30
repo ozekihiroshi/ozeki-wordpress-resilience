@@ -12,7 +12,8 @@ final class ConstructionResults {
             if(isset($items[$label]))throw new \RuntimeException('Duplicate result target');
             $items[$label]=['comparison'=>$comparison,'skip'=>$skip];
         };
-        $add('authors','author-identity-fields');
+        if(!array_key_exists('authors',$p))$add('authors','author-identity-fields'); // previously prepared plans
+        else foreach($p['authors'] as $id=>$author)$add('author:'.$id,'author-identity-fields');
         foreach($p['taxonomies'] as $t)if(in_array($t['taxonomy'],['category','post_tag','nav_menu'],true))$add(($t['taxonomy']==='nav_menu'?'menu:':'term:').$t['taxonomy'].':'.$t['term_id'],$t['taxonomy']==='nav_menu'?'menu-name':'term-fields');
         $early=array_filter($p['members']['settings']['wpmembers_settings']['user_pages']??[]);
         foreach($p['posts'] as $x){

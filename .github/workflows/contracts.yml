@@ -54,6 +54,9 @@ jobs:
           python3 packages/markdown-m1/tests/construction-acf-notices.py
           php packages/markdown-m1/tests/construction-management.php
           php packages/markdown-m1/tests/construction-preparation.php
+          php packages/markdown-m1/tests/construction-preflight.php
+          php packages/markdown-m1/tests/construction-continuation.php
+          python3 -B packages/markdown-m1/tests/construction-continuation.py
           php packages/markdown-m1/tests/construction-bootstrap.php
           php packages/markdown-m1/tests/construction-recording-boundary.php
           php packages/markdown-m1/tests/construction-safety.php

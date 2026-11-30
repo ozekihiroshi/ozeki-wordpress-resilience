@@ -11,6 +11,8 @@ final class CommentHistory
     private array $statusOperations=[];
     private array $completedElsewhere=[];
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         // These core operations write transition metadata after changing status.
         // CoreStateHistory freezes the completed operation, not this intermediate row.
         foreach(['trash_comment','untrash_comment','spam_comment','unspam_comment'] as $hook)add_action($hook,function($id){$this->completedElsewhere[(int)$id]=true;},PHP_INT_MIN,1);

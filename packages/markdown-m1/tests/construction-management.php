@@ -28,7 +28,9 @@ check($again['commit']===$second['commit']&&$memory->objects===$after,'Retry dup
 foreach($originals as $key=>$body)check($memory->objects[$key]===$body,'Original overwritten');
 check((new P($store,'storage-B'))->status()['transfer']==='destination_changed','Storage change hidden');
 $observer=new ConstructionCapture();(new ReflectionMethod($observer,'effect'))->invoke($observer,'post',['id'=>19]);
-check($s->status()['state']==='gap'&&rejects(fn()=>$s->flush()),'Unrecorded change committed');
+check($s->status()['state']==='gap','Unrecorded change hidden');
+$gapCommit=$s->flush();
+check((new OzekiResilience\M1\ConstructionTransfer($store))->load($gapCommit['commit'])['interruptions']!==null,'Transfer hid preservation interruption');
 $before=$options;ConstructionAdmin::authorize();check($before===$options,'Authorization changed state');
 echo "PASS initial and daily confirmation through real Store with memory transport, outage/no acknowledgment, idempotent retry, original preservation, destination binding, unrecorded-change hold\n";
 $scheduled=[];

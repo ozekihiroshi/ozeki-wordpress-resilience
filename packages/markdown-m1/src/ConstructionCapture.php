@@ -19,16 +19,30 @@ final class ConstructionCapture {
     private array $importedGroups=[];
     private ?array $markdownExpected=null;
     private array $optionExpected=[];
+    /** A preservation failure is not a rejection by WordPress/the owning plugin. */
+    private function guarded(string $method): callable {
+        return function(...$args)use($method){
+            try{return $this->$method(...$args);}
+            catch(\Throwable $e){
+                $this->active=null;$this->kind=null;
+                try{
+                    ConstructionJournal::gap('recording_failed',['handler'=>$method]);
+                    update_option('ozeki_resilience_construction_preservation_v1_notice','incomplete',false);
+                }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
+                return in_array($method,['restBefore','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
+            }
+        };
+    }
     public function boot(): void {
         if(!ConstructionMode::enabled())throw new \RuntimeException('Isolated construction experiment only');
         if(self::$booted)return;self::$booted=true;
-        add_filter('rest_request_before_callbacks',[$this,'restBefore'],PHP_INT_MAX,3);
-        add_filter('rest_request_after_callbacks',[$this,'restAfter'],PHP_INT_MAX,3);
-        add_action('ozeki_resilience_before_save_rejected',[$this,'beforeSaveRejected']);
-        add_filter('pre_update_option',[$this,'optionBefore'],PHP_INT_MAX,3);
+        add_filter('rest_request_before_callbacks',$this->guarded('restBefore'),PHP_INT_MAX,3);
+        add_filter('rest_request_after_callbacks',$this->guarded('restAfter'),PHP_INT_MAX,3);
+        add_action('ozeki_resilience_before_save_rejected',$this->guarded('beforeSaveRejected'));
+        add_filter('pre_update_option',$this->guarded('optionBefore'),PHP_INT_MAX,3);
         // WP-Members executes field updates from load_admin() on init, before
         // core admin_init. Capture the request before any normal handler runs.
-        add_action('init',[$this,'adminBefore'],PHP_INT_MIN);
+        add_action('init',$this->guarded('adminBefore'),PHP_INT_MIN);
         add_action('wp_after_insert_post',function($id,$p,$update,$before){
             // Block-theme styles/navigation belong to the prepared environment,
             // not this stream (classic nav_menu_item is covered separately).
@@ -73,9 +87,9 @@ final class ConstructionCapture {
             if($this->active===null)$this->effect('unrecorded-meta',['id'=>(int)$id,'key'=>(string)$key]);
         },PHP_INT_MAX,3);
         add_filter('wp_redirect',function($url){if($this->active!==null){$this->redirect=true;$this->redirectUrl=$url;}return $url;},PHP_INT_MAX);
-        add_action('shutdown',[$this,'shutdown'],PHP_INT_MAX);
-        add_filter('wpcf7_flamingo_inbound_message_parameters',[$this,'receiptBefore'],PHP_INT_MAX);
-        add_action('wpcf7_after_flamingo',[$this,'receiptAfter'],PHP_INT_MAX);
+        add_action('shutdown',$this->guarded('shutdown'),PHP_INT_MAX);
+        add_filter('wpcf7_flamingo_inbound_message_parameters',$this->guarded('receiptBefore'),PHP_INT_MAX);
+        add_action('wpcf7_after_flamingo',$this->guarded('receiptAfter'),PHP_INT_MAX);
     }
     private static function withoutCredentials(array $p): array {
         // post_password is a content access condition, not an account credential.

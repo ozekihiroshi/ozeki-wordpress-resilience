@@ -13,6 +13,7 @@ require_once __DIR__.'/MemberReconstruction.php';
 require_once __DIR__.'/AcfReconstruction.php';
 require_once __DIR__.'/ConstructionSafety.php';
 require_once __DIR__.'/ConstructionPreparation.php';
+require_once __DIR__.'/ConstructionPreflight.php';
 
 /** Durable destination job; a prepared worker performs only ordinary registration. */
 final class ConstructionJob {
@@ -42,7 +43,8 @@ final class ConstructionJob {
         $assetHolds=array_merge($assetHolds,array_filter(array_keys($plan['forms']['held']??[]),fn($key)=>str_starts_with((string)$key,'form:')));
         // Material holds are carried to their fixed result targets. They do not
         // prevent independent normal registrations on the private destination.
-        self::requirePreparedSoftware($kit);
+        $preflight=ConstructionPreflight::inspect($kit,$plan);update_option(ConstructionPreflight::KEY,$preflight,false);
+        if($preflight['issues'])return $preflight;
         $s=['state'=>'queued','binding'=>$this->binding,'destination'=>$this->destination(),'commit'=>$ref,'plan_sha256'=>ConstructionContract::hash($plan),'result_targets'=>$plan['result_targets'],'policy_sha256'=>$plan['policy_sha256'],'actor'=>get_current_user_id(),'created_at'=>gmdate('c')];
         if(!add_option(self::KEY,$s,'',false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction request');
         return $s;
@@ -51,14 +53,29 @@ final class ConstructionJob {
         ConstructionPreparation::requireReady();
         $s=$this->read();
         if($s['state']!=='queued'||$s['actor']!==get_current_user_id())throw new \RuntimeException('Reconstruction outcome unresolved or operator differs');
-        // Never expire a claim automatically: the previous worker may have registered data.
-        if(!add_option(self::KEY.'_claim',wp_generate_uuid4(),'',false))throw new \RuntimeException('Reconstruction worker already claimed');
         $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
-        self::requirePreparedSoftware($kit);
+        $preflight=ConstructionPreflight::inspect($kit,$plan);update_option(ConstructionPreflight::KEY,$preflight,false);
+        if($preflight['issues'])return $preflight;
         if(ConstructionContract::hash($plan)!==$s['plan_sha256'])throw new \RuntimeException('Reconstruction plan changed');
+        // Acquire only after all read-only preparation checks succeeded.
+        if(!add_option(self::KEY.'_claim',wp_generate_uuid4(),'',false))throw new \RuntimeException('Reconstruction worker already claimed');
         $s['state']='running';$s['heartbeat_at']=time();
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction start');
-        return ['plan'=>$plan,'kit'=>$kit,'url'=>home_url(),'actor'=>$s['actor']];
+        return ['plan'=>$plan,'plan_sha256'=>$s['plan_sha256'],'kit'=>$kit,'url'=>home_url(),'actor'=>$s['actor']];
+    }
+    public function preview(): array {
+        ConstructionPreparation::requireReady();$s=$this->read();
+        if($s['state']!=='queued'||$s['actor']!==get_current_user_id())throw new \RuntimeException('No owned queued job');
+        $kit=(new ConstructionTransfer($this->store))->load($s['commit']);$plan=ConstructionBundle::plan($kit);
+        $r=ConstructionPreflight::inspect($kit,$plan);update_option(ConstructionPreflight::KEY,$r,false);
+        return $r+['url'=>home_url(),'actor'=>$s['actor'],'plan'=>$plan];
+    }
+    /** Explicit continuation under the worker's OS lock; no claim is erased. */
+    public function resume(string $planHash): array {
+        ConstructionPreparation::requireReady();$s=$this->read();
+        if($s['actor']!==get_current_user_id()||!in_array($s['state'],['running','outcome_unknown','partial','interrupted'],true)||!hash_equals($s['plan_sha256'],$planHash))throw new \RuntimeException('Resume identity differs');
+        $s['state']='running';$s['heartbeat_at']=time();update_option(self::KEY,$s,false);
+        return ['resumed'=>true];
     }
     public function finish(array $result): void {
         $s=$this->read();if($s['state']!=='running'||$s['actor']!==get_current_user_id())throw new \RuntimeException('No owned running reconstruction');
@@ -69,6 +86,7 @@ final class ConstructionJob {
         $result['result_summary']=$counts;
         $registered=($result['state']??'')==='registered_pending_remaining_scope_review'&&$counts['registered']+$counts['skipped']===$counts['total']&&!$counts['outcome_unknown']&&!$counts['mismatch']&&!$counts['verification_error'];
         $s['state']=$registered?($counts['verification_pending']?'registered_pending_verification':'registered_pending_use_check'):($counts['registered']?'partial':'held');
+        if(($result['state']??'')==='interrupted')$s['state']='interrupted';
         $s['result']=$result;$s['finished_at']=gmdate('c');
         if(!update_option(self::KEY,$s,false)||get_option(self::KEY)!==$s)throw new \RuntimeException('Cannot persist reconstruction outcome');
     }

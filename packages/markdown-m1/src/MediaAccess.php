@@ -76,6 +76,8 @@ final class MediaAccess {
         return $out;
     }
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $hook)add_action($hook,function($mid,$id,$key){
             // Revisions cannot change FileScope's registered attachment conditions.
             if(get_post_type($id)!=='revision'&&!str_starts_with($key,'_ozeki_resilience')&&!in_array($key,['_edit_lock','_edit_last'],true))$this->dirty=true;

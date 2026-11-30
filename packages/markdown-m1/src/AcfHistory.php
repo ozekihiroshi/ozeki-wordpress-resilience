@@ -14,6 +14,8 @@ final class AcfHistory {
     private bool $definitionsDirty=false;
     public static function enabled(): bool {return function_exists('acf_get_field_groups')&&!(defined('ACF_PRO')&&ACF_PRO)&&in_array(self::PLUGIN,(array)get_option('active_plugins'),true);}
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         add_action('wp_after_insert_post',fn($id)=>$this->mark((int)$id),PHP_INT_MAX,1);
         add_action('acf/save_post',function($id){if(is_numeric($id))$this->mark((int)$id);},30);
         foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $hook)

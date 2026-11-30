@@ -14,7 +14,7 @@ final class ConstructionPartial {
             elseif(preg_match('/^(?:post|content|content-reference|attachment|image-reference):(\d+)$/D',$key,$m)){
                 $labels=[];foreach(['shell','publish','entry-page','image','image-fields','document','document-save','menu-item'] as $kind)if(isset($plan['result_targets'][$kind.':'.$m[1]]))$labels[]=$kind.':'.$m[1];
                 if(!$labels)$labels=['material:'.$key];
-            }elseif(str_starts_with($key,'author:'))$labels=['authors'];
+            }elseif(str_starts_with($key,'author:'))$labels=[$key];
             elseif($key==='acf'||$key==='member-settings')$labels=[$key];
             elseif(preg_match('/^(?:table|form|receipt):/',$key))$labels=[$key];
             else $labels=['material:'.$key];
@@ -25,6 +25,8 @@ final class ConstructionPartial {
             else $add((string)$key,$why);
         }
         foreach(ConstructionReadiness::inspect($kit)['blocking'] as $key=>$why)$add((string)$key,$why);
+        foreach($plan['tail'] as $e)if($e['state']==='attempting')$add('operation:'.$e['sequence'],'Source operation outcome unknown; original retained, no registration inferred');
+        if(!empty($kit['interruptions']))$add('preservation-interruption',$kit['interruptions']);
         foreach(ConstructionSafety::inspect($plan) as $key=>$why)$add((string)$key,$why);
         // Adapter-local page projections are not executed by this coordinator.
         // Combined content registration owns their membership/parent references.

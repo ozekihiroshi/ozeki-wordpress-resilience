@@ -23,6 +23,8 @@ final class TableHistory
     public const OPTIONS=['tablepress_tables','tablepress_plugin_options'];
     public static function enabled(): bool {return class_exists('TablePress')&&in_array(self::PLUGIN,(array)get_option('active_plugins'),true);}
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         foreach(['added','saved','copied'] as $event)add_action('tablepress_event_'.$event.'_table',fn($id)=>$this->capture('table',(string)$id),PHP_INT_MIN,1);
         add_action('tablepress_event_deleted_table',fn($id)=>$this->capture('delete',(string)$id),PHP_INT_MIN,1);
         add_action('tablepress_event_changed_table_id',fn($id,$old)=>$this->capture('table',(string)$id,(string)$old),PHP_INT_MIN,2);

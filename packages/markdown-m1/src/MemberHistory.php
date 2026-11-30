@@ -20,6 +20,8 @@ final class MemberHistory
         if(self::enabled()&&!empty((new Plugin())->config()['protect']))$this->dirty[$kind.':'.$id]=[$kind,$id];
     }
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         foreach(['user_register','profile_update','set_user_role','wp_set_password'] as $h)
             if($h==='wp_set_password')add_action($h,fn($password,$id)=>$this->mark('user',(int)$id),PHP_INT_MAX,2);
             else add_action($h,fn($id)=>$this->mark('user',(int)$id),PHP_INT_MAX);

@@ -62,6 +62,8 @@ final class AttachmentHistory {
         } finally {self::unlock($lock);}
     }
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         foreach(['add_attachment','edit_attachment'] as $hook)add_action($hook,fn($id)=>self::mark((int)$id),PHP_INT_MAX);
         add_action('delete_attachment',function($id){
             if(!self::enabled())return;

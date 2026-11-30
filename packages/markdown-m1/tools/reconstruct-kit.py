@@ -12,11 +12,13 @@ def module(name):
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 
 class Reconstruction:
-    def __init__(self,clients,normal_api,journal):
+    def __init__(self,clients,normal_api,journal,resume=False):
         self.c=clients;self.api=normal_api;self.path=Path(journal);self.results=module('results');self.readback=module('readback')
         self.s={'state':'planning','posts':{},'documents':{},'tables':{},'forms':{},'authors':{},'receipts':{},'terms':{},'menus':{},'urls':{},'held':{},'operations':[],'result_references':{}}
-        with self.path.open('x') as f:json.dump(self.s,f)
-        self.blocked=set();self.deferred={}
+        if resume:self.s=json.loads(self.path.read_text())
+        else:
+            with self.path.open('x') as f:json.dump(self.s,f)
+        self.resuming=resume;self.blocked=set(self.s.get('blocked',[]));self.deferred={}
     def identity_blocked(self,key):
         kind,old=key.rsplit(':',1)
         canonical=('post' if kind=='post-url' or kind=='cf7-hash' or kind.startswith('image-url:') else kind)+':'+old
@@ -45,6 +47,7 @@ class Reconstruction:
                 if kind in ('shell','publish','entry-page','image','image-fields','document','document-save','form','receipt','menu-item'):self.blocked.add('post:'+old)
                 elif kind=='table':self.blocked.add('table:'+old)
                 elif kind=='authors':self.blocked.update('user:'+str(k) for k in self.s['authors'])
+                elif kind=='author':self.blocked.add('user:'+old)
                 elif kind=='term':self.blocked.add(old.replace('post_tag:','tag:',1))
                 elif kind=='menu':self.blocked.add('menu:'+old.rsplit(':',1)[-1])
                 if label not in self.s['result_ledger']['items']:raise
@@ -55,17 +58,24 @@ class Reconstruction:
                 self.s['held'][label]={'reason':row['reason'],'next_action':row['next_action']}
             self.s.pop('attempting',None);self.record()
     def record(self):
+        self.s['blocked']=sorted(self.blocked)
         if 'result_ledger' in self.s:self.s['result_summary']=self.results.summary(self.s['result_ledger'])
         self.results.atomic_write(self.path,self.s)
     def call(self,label,fn):
+        row=self.s['result_ledger']['items'][label]
+        if self.resuming and row['registration']!='pending':
+            if row['registration']=='registered' and label in self.s.get('returned',{}):return self.s['returned'][label]
+            raise ValueError('Previous outcome unresolved; preserved without duplicate registration: '+label)
         self.results.transition(self.s['result_ledger'],label,'start')
         self.s['attempting']=label;self.record()
         try:r=fn()
         except Exception:
             self.results.transition(self.s['result_ledger'],label,'unknown');self.record();raise
+        self.s.setdefault('returned',{})[label]=r
         self.results.transition(self.s['result_ledger'],label,'registered')
         self.s['operations'].append(label);self.s.pop('attempting');self.record();return r
     def verify(self,label,fn):
+        if self.s['result_ledger']['items'][label]['verification']!='pending':return
         try:matched=fn()
         except Exception as error:
             self.results.transition(self.s['result_ledger'],label,'mismatch' if isinstance(error,(self.results.Mismatch,self.readback.Difference)) else 'error');self.record();raise
@@ -86,19 +96,32 @@ class Reconstruction:
         self.require_references(material['contract'],self.usable(identities))
         return self.api({'operation':'prepare-initial-content','material':material,'identities':self.usable(identities)})['arguments']
     def run(self,p,register_authors):
-        self.s['result_ledger']=self.results.inventory(p);self.record()
+        if not self.resuming:self.s['result_ledger']=self.results.inventory(p)
+        elif set(self.s['result_ledger']['items'])!=set(p['result_targets']):raise ValueError('Resume result inventory differs')
+        self.record()
         self.deferred=p.get('deferred') or {}  # PHP encodes an empty map as [].
+        self.s['state']='running'
         for label,reasons in self.deferred.items():
             row=self.s['result_ledger']['items'][label];row.update(reason=json.dumps(reasons,ensure_ascii=False)[:1200],next_action='review_material')
             self.s['held'][label]={'reason':row['reason'],'next_action':row['next_action']}
         self.source=p['source'];core=self.c['markdown'];posts={str(x['ID']):x for x in p['posts']};meta=p['meta']
         self.s['urls'][self.source.rstrip('/')+'/wp-admin/']=core.url.rstrip('/')+'/wp-admin/'
         try:
-            self.readback.destination_available(core,p['posts'])
-            with self.unit(['authors']):
-                self.ready(['authors'])
-                self.s['authors']=self.call('authors',register_authors);self.record()
-                self.verify('authors',lambda:self.api({'operation':'verify-authors','expected':p['authors'],'map':self.s['authors']}))
+            # Destination collisions are checked before the worker claims work.
+            # Each author is a separate registration/result, like each article.
+            if 'authors' in self.s['result_ledger']['items']: # older prepared plans
+                with self.unit(['authors']):
+                    self.ready(['authors'])
+                    self.s['authors']=self.call('authors',register_authors);self.record()
+                    self.verify('authors',lambda:self.api({'operation':'verify-authors','expected':p['authors'],'map':self.s['authors']}))
+            else:
+                for old,author in p['authors'].items():
+                    label='author:'+str(old)
+                    with self.unit([label]):
+                        self.ready([label])
+                        result=self.call(label,lambda:register_authors(str(old)))
+                        self.s['authors'].update(result);self.record()
+                        self.verify(label,lambda:self.api({'operation':'verify-authors','expected':{str(old):author},'map':result}))
             terms={str(t['term_id']):t for t in p['terms']};tax={str(t['term_taxonomy_id']):t for t in p['taxonomies']}
             for t in p['taxonomies']:
                 if t['taxonomy'] not in ('category','post_tag','nav_menu'):continue
@@ -212,7 +235,7 @@ class Reconstruction:
                     if mr['held']:raise ValueError('Normal member registration holds: '+str(mr['held']))
                     self.verify('member-settings',lambda:self.readback.member_plan(self.c['members'],member,self.s['posts'],mr,self.api))
                     for old,new in mr['users'].items():
-                        if old in self.s['authors']:raise ValueError('Member/author identity already allocated')
+                        if old in self.s['authors'] and self.s['authors'][old]!=new:raise ValueError('Member/author identity already allocated')
                         self.s['authors'][old]=new
             self.record()
             for old,x in posts.items():
@@ -292,6 +315,8 @@ class Reconstruction:
                     completed.append(e['sequence'])
                 through=e['sequence']
                 self.s['follow']={'identities':self.usable(identities),'completed':completed,'inspected_through':through};self.record()
+            self.s['execution_completed']=True
             self.s['state']='partial' if self.s['held'] or self.s['result_summary']['verification_pending'] else 'registered_pending_remaining_scope_review';self.record();return self.s
         except Exception as e:
-            self.s['state']='held';self.s['error']=str(e);self.record();return self.s
+            self.s['execution_completed']=False
+            self.s['state']='interrupted';self.s['error']=str(e);self.record();return self.s

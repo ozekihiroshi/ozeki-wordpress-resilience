@@ -50,6 +50,7 @@ final class ConstructionAdmin {
     }
     public static function stateText(string $state): string {
         $labels=[
+            'interrupted'=>['Execution interrupted; continue with --resume and the same private worker directory','実行が中断しました。同じ非公開の作業ディレクトリを指定し --resume で継続してください'],
             'partial'=>['Reconstruction partly completed. Available content can be reviewed; unfinished items are listed below.','一部の再構築が完了しました。戻った資料は確認・利用できます。未完了の対象を下に表示します。'],
             'registered_pending_verification'=>['Registered; information verification remains incomplete','登録済み・情報の照合は未完了'],
             'not_started'=>['No recorded operations','操作記録なし'], 'transfer_pending'=>['Local recording complete; transfer pending','ローカル記録済み・転送待ち'],
@@ -59,7 +60,7 @@ final class ConstructionAdmin {
             'initial_required'=>['Initial preservation required','初回保存が必要'], 'pending'=>['Transfer pending','転送待ち'], 'confirmed'=>['Confirmed in storage','保存先で確定済み'],
             'destination_changed'=>['Storage destination differs','保存先が変更されています'], 'storage_not_ready'=>['Storage preparation required','保存先の準備が必要'],
             'not_requested'=>['Reconstruction not requested','再構築は未要求'], 'queued'=>['Waiting for the prepared local worker','準備済みローカル実行器の開始待ち'],
-            'worker_contact_lost'=>['Worker contact lost; outcome unknown. Confirm the process has stopped; do not retry this destination.','実行器との連絡が途絶えています・結果不明です。プロセス停止を確認し、この復旧先では再試行しないでください。'],
+            'worker_contact_lost'=>['Worker contact lost. Continue unattempted work with --resume and the private worker directory. Unknown registrations are not repeated.','実行器との連絡が途絶えています。非公開の作業ディレクトリを指定し、--resume で未処理分を継続してください。結果不明の登録は繰り返しません。'],
             'running'=>['Reconstruction running; do not start another worker','再構築中・別の実行器を開始しないでください'],
             'claim_outcome_unknown'=>['Worker start is uncertain; do not retry automatically','実行器の開始結果が不明・自動再試行不可'],
             'registered_pending_use_check'=>['Registration finished; usage checks remain','通常登録が終了・利用確認待ち'], 'held'=>['Reconstruction held; inspect the private result','再構築を保留・非公開の結果記録を確認してください'],
@@ -78,7 +79,11 @@ final class ConstructionAdmin {
                 if(($c['setup_role']??'')!=='recovery')throw new \RuntimeException('Prepare a separate recovery destination');
                 if(!is_string($_POST['commit']??null))throw new \RuntimeException('Commit reference missing');
                 $ref=json_decode(wp_unslash($_POST['commit']),true,32,JSON_THROW_ON_ERROR);
-                (new ConstructionJob(self::store(),SetupReadiness::identity($c)))->queue($ref);
+                $result=(new ConstructionJob(self::store(),SetupReadiness::identity($c)))->queue($ref);
+                if(($result['state']??'')==='not_started'){
+                    update_option(ConstructionPreservation::KEY.'_notice','not_started',false);
+                    wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));exit;
+                }
             }elseif($op==='initial'){
                 $s=self::service();
                 if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
@@ -104,6 +109,11 @@ final class ConstructionAdmin {
     public static function page(): void {
         self::authorize();$t=static fn($en,$ja)=>SetupReadiness::text($en,$ja);
         echo '<div class="wrap"><h1>'.esc_html($t('Construction preservation','構築記録の保全')).'</h1>';
+        $preflight=get_option(ConstructionPreflight::KEY,[]);
+        if(($preflight['state']??'')==='not_started'){
+            echo '<h2>'.esc_html($t('Not started — prepare these conditions and check again','未開始 — 以下を準備して再確認してください')).'</h2>';
+            foreach($preflight['issues'] as $issue)echo '<p>'.esc_html($issue['target'].' — '.ConstructionPreflight::message($issue['reason']).' / '.ConstructionPreflight::message($issue['next_action'])).'</p>';
+        }
         echo '<p>'.esc_html($t('Local registration is not a confirmed preservation point. Unknown or unrecorded changes remain on hold.','通常登録の成功は保全の確定ではありません。結果不明・記録のない変更は保留します。')).'</p>';
         try{$status=self::service()->status();}catch(\Throwable $e){$status=ConstructionJournal::status()+['transfer'=>'storage_not_ready'];}
         echo '<p>'.esc_html(self::stateText($status['state'])).'</p><p>'.esc_html(self::stateText($status['transfer'])).'</p>';
@@ -121,7 +131,8 @@ final class ConstructionAdmin {
         echo '<p>'.esc_html($assessment['state']==='complete'&&!empty($status['operation_contracts_complete'])?$t('Checks complete for the listed material types only; other adapters and successful reconstruction still require verification.','記載した対象種類の素材確認が完了しました。他のアダプターと再構築の成功は別途確認が必要です。'):$t('Material checks incomplete or not performed. Do not treat this as complete preservation for reconstruction.','素材確認が未完了または未実施です。再構築に必要な完全保存として扱わないでください。')).'</p>';
         echo '<p>'.esc_html($t('Assessment scope: posts, pages, Markdown, attachments, Flamingo input availability, and CF7 settings.','今回の素材判定範囲：投稿・固定ページ・Markdown・添付・Flamingo入力の有無・CF7設定。')).'</p>';
         foreach($assessment['items'] as $target=>$item)if($item['state']!=='supported')echo '<p>'.esc_html($target.' — '.$t(...($labels[$item['state']]??['Unknown','不明']))).' <code>'.esc_html(wp_json_encode($item['reasons']??[$item['reason']??''])).'</code></p>';
-        echo '<p>'.esc_html($t('Recorded operations / confirmed through: ','記録した操作数／確定済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??0)).'</p>';
+        echo '<p>'.esc_html($t('Recorded operations / transferred through: ','記録した操作数／保存先へ転送済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??0)).'</p>';
+        echo '<p>'.esc_html($t('Transferred records may include unknown outcomes. Transfer does not turn them into successful registrations.','転送済みの記録にも結果不明の操作を含む場合があります。転送によって登録成功に変わることはありません。')).'</p>';
         $job=ConstructionJob::summary();
         echo '<p>'.esc_html(self::stateText($job['state'])).'</p>';
         if(isset($job['counts'])){

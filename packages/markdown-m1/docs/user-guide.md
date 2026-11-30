@@ -18,6 +18,14 @@ Preserved original bytes remain unchanged. Presentation conversion and new ID/UR
 
 ### When only part of reconstruction completes
 
+Before registration, check destination isolation and permissions, stored material access, required active plugin versions, author login/email conflicts and post/page slug conflicts. Missing preparation is reported together as **not started**, with targets, reasons and next actions. Prepare the conditions and recheck the same saved point. The worker also checks HTTP authentication, its private workspace and a lower-bound free-space estimate before claiming work. That estimate does not guarantee against disk exhaustion during execution.
+
+After starting, record each registration failure, unknown outcome or comparison difference and continue independent remaining targets through the final result. Authors are registered individually. After process interruption, use the same worker arguments with `--resume /existing/private/work/directory` to continue unattempted work. Previously registered or uncertain operations are not registered again; uncertainty remains visible. An OS lock prevents two workers using the same directory. Do not copy the directory to run the same job concurrently.
+
+Selected new recording mode no longer runs legacy save hooks alongside the new observer. Legacy originals, history and pending records remain retained/readable, but legacy refusal conditions do not intercept new-mode ordinary operations. Do not assume operations without a new recording contract are preserved. This does not automatically transfer every legacy supported operation into the new mode's scope.
+
+Construction commit format 3 preserves unknown inputs separately from later registered operations. **Transferred** does not mean successfully registered or reconstructed. An actual late completion creates a new saved observation without replacing the earlier unknown observation. Formats 1 and 2 remain readable; format 3 requires the matching plugin and worker. Older readers must not process the new format.
+
 An unsupported material or failed normal registration does not cancel independent
 registrations. The result lists registered and verified operations, unfinished
 targets, their reasons and next actions. Counts are operations, not documents.

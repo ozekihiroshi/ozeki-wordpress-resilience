@@ -14,6 +14,8 @@ final class NativeHistory {
     }
     private function mark(int $id): void {if($this->eligible($id)&&!isset($this->deleting[$id]))$this->dirty[$id]=true;}
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         add_action('wp_after_insert_post',fn($id)=>$this->mark((int)$id),PHP_INT_MAX,1);
         foreach(['added_post_meta','updated_post_meta','deleted_post_meta'] as $hook)
             add_action($hook,function($meta,$id,$key){if($key==='_thumbnail_id')$this->mark((int)$id);},PHP_INT_MAX,3);

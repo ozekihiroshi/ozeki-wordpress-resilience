@@ -22,3 +22,15 @@ $nonce=true;$options['ozeki_resilience_m1_config']=['protect'=>true,'prefix'=>'u
 $options['ozeki_resilience_construction_preservation_v1']=['commit'=>'retained'];$_POST=[];attempt();check(!M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');
 $_POST=['enable'=>'1'];attempt();check(M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');check(get_option('ozeki_resilience_construction_preservation_v1')['commit']==='retained');check(get_option('ozeki_resilience_m1_config')===['protect'=>true,'prefix'=>'unchanged/']);
 echo "mode: default off, permission/nonce, enable, disable gap, re-enable retains gap, existing settings retained OK\n";
+
+require __DIR__.'/../src/Plugin.php';
+$options['ozeki_resilience_m1_pending']=['old'=>'retained'];
+$plugin=new OzekiResilience\M1\Plugin();$input=['post_type'=>'page','post_status'=>'publish','post_title'=>'Ordinary update'];
+check($plugin->before($input,[],[],false)===$input);
+check($plugin->protectUpload(['tmp_name'=>'not-needed-by-legacy'])===['tmp_name'=>'not-needed-by-legacy']);
+$beforeHooks=$hooks;
+foreach(['CommentHistory','FormHistory','MemberHistory','TableHistory','NativeHistory','CoreStateHistory','AcfHistory','AttachmentHistory','MediaAccess'] as $name){
+    require_once __DIR__.'/../src/'.$name.'.php';$class='OzekiResilience\\M1\\'.$name;(new $class())->boot();
+}
+check($hooks===$beforeHooks);check(get_option('ozeki_resilience_m1_pending')===['old'=>'retained']);
+echo "PASS selected recording mode isolates legacy save interceptors and retains old pending data\n";

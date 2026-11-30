@@ -27,7 +27,8 @@ final class ConstructionOperations {
     public static function begin(string $operation,array $input): int {
         return self::locked(function()use($operation,$input){
             $s=self::read();
-            foreach($s['entries'] as $e)if($e['state']==='attempting')throw new \RuntimeException('An earlier construction outcome is unconfirmed');
+            // A previous response may be unknown. It is not the journal write
+            // lock and must not prevent recording a later ordinary request.
             $n=count($s['entries'])+1;
             $contract=ConstructionSourceAssessment::operation(ConstructionContract::describe($operation,$input));
             $s['entries'][]=['sequence'=>$n,'previous'=>$n-1,'operation'=>$operation,'input'=>$input,'input_sha256'=>hash('sha256',wp_json_encode($input)),'contract'=>$contract,'contract_sha256'=>ConstructionContract::hash($contract),'state'=>'attempting'];
@@ -62,13 +63,13 @@ final class ConstructionOperations {
             'schema'=>'owr-construction-anchor-experiment-5','manifest_sha256'=>hash('sha256',wp_json_encode($manifest)),
             'files_sha256'=>$hashes,'through'=>count($after['entries']),'prefix_sha256'=>hash('sha256',wp_json_encode($after)),'source'=>$after['source']]];
     }
-    public static function afterInitialSave(array $anchor,array $manifest,array $files,array $journal): array {
+    public static function afterInitialSave(array $anchor,array $manifest,array $files,array $journal,bool $allowUnknown=false): array {
         if(($anchor['schema']??'')!=='owr-construction-anchor-experiment-5'||($journal['schema']??'')!==self::SCHEMA)throw new \RuntimeException('Old initial save has no current operation contract; do not infer one');
         $hashes=[];foreach($files as $name=>$bytes)$hashes[$name]=hash('sha256',$bytes);ksort($hashes);
         if(hash('sha256',wp_json_encode($manifest))!==$anchor['manifest_sha256'] || $hashes!==$anchor['files_sha256'] || $journal['source']!==$anchor['source'])throw new \RuntimeException('Initial save identity changed');
         $prefix=$journal;$prefix['entries']=array_slice($journal['entries'],0,$anchor['through']);
         if(hash('sha256',wp_json_encode($prefix))!==$anchor['prefix_sha256'])throw new \RuntimeException('Initial save operation prefix changed');
-        foreach($journal['entries'] as $i=>$e)if($e['sequence']!==$i+1 || $e['state']==='attempting' || hash('sha256',wp_json_encode($e['input']))!==$e['input_sha256'])throw new \RuntimeException('Unconfirmed or inconsistent operation chain');
+        foreach($journal['entries'] as $i=>$e)if($e['sequence']!==$i+1 || (!$allowUnknown&&$e['state']==='attempting') || hash('sha256',wp_json_encode($e['input']))!==$e['input_sha256'])throw new \RuntimeException('Unconfirmed or inconsistent operation chain');
         return array_slice($journal['entries'],$anchor['through']);
     }
 }

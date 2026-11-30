@@ -38,9 +38,11 @@ final class ConstructionAuthors {
         foreach($data['users'] as $id=>$r){if(!ctype_digit((string)$id)||(int)$id<1)throw new \RuntimeException('Invalid source author identity');self::validate($r);}
         return $data['users'];
     }
-    public static function register(array $kit): array {
+    public static function register(array $kit,?string $only=null): array {
         if(!ConstructionMode::enabled()||!current_user_can('create_users'))throw new \RuntimeException('Isolated author registration only');
-        $users=self::read($kit['files']);$key='owr_construction_authors_'.hash('sha256',wp_json_encode([$kit['anchor'],$users]));
+        $users=self::read($kit['files']);
+        if($only!==null){if(!isset($users[$only]))throw new \RuntimeException('Unknown author material');$users=[$only=>$users[$only]];}
+        $key='owr_construction_authors_'.hash('sha256',wp_json_encode([$kit['anchor'],$users]));
         $state=get_option($key,null);
         if($state!==null){
             if(($state['state']??'')!=='complete')throw new \RuntimeException('Author registration outcome unresolved; do not duplicate');

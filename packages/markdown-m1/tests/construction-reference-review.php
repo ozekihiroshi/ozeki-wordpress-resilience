@@ -35,7 +35,7 @@ $ordered=$transfer->load($transfer->flush($packet,Ops::read()));check($ordered['
 $tampered=$dailyKit['reference_review'];$tampered['binding']='changed';check(rejects(fn()=>R::effective($dailyKit,$tampered)),'Detached supplement accepted');
 $oldCommit=json_decode($store->get($ref),true);$oldCommit['schema']='owr-construction-commit-experiment-1';unset($oldCommit['reference_review']);
 $legacy=$transfer->load($store->put('legacy-test.json',ReviewStore::json($oldCommit),'application/json'));check(!isset($legacy['reference_review']),'Old record silently enriched on read');
-check(json_decode($store->get($ref),true)['schema']==='owr-construction-commit-experiment-2','Old reader would silently ignore new supplement');
+check(json_decode($store->get($ref),true)['schema']==='owr-construction-commit-experiment-3','Old reader would silently ignore unknown-outcome observations');
 class FailedReviewTransport extends ConstructionMemory {
  function putObject($args){if(str_contains($args['Key'],'/reference-reviews/'))throw new RuntimeException('Review upload interrupted');return parent::putObject($args);}
 }

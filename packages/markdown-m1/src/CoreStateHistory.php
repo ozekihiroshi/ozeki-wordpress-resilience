@@ -10,6 +10,8 @@ final class CoreStateHistory {
         $c=(new Plugin())->config();return !empty($c['protect'])&&($c['setup_role']??'source')==='source';
     }
     public function boot(): void {
+        // New recording owns source operations; legacy records remain readable.
+        if(class_exists(ConstructionMode::class)&&ConstructionMode::enabled())return;
         foreach(['wp_update_nav_menu','wp_update_nav_menu_item','wp_delete_nav_menu'] as $hook)add_action($hook,fn()=>self::mark('menus'),PHP_INT_MAX,0);
         add_action('wp_after_insert_post',static function($id,$post){if($post->post_type==='nav_menu_item')self::mark('menus');},PHP_INT_MAX,2);
         add_action('deleted_post',static function($id,$post){if($post->post_type==='nav_menu_item')self::mark('menus');},PHP_INT_MAX,2);

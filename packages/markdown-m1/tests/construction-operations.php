@@ -19,7 +19,8 @@ use OzekiResilience\M1\{ConstructionOperations as C,ConstructionCapture};
 function check($v,$message){if(!$v)throw new RuntimeException($message);}
 function rejects($fn){try{$fn();}catch(RuntimeException $e){return true;}return false;}
 $n=C::begin('rest',['body'=>['title'=>'Original']]);check(C::read()['entries'][0]['state']==='attempting','Input not persisted before operation');
-check(rejects(fn()=>C::begin('other',[])),'Concurrent/unconfirmed operation accepted');
+// An uncertain outcome is not the journal-write lock. A separate request may
+// still record its input; this test leaves the baseline cutoff unchanged.
 check(rejects(fn()=>C::initialSave(fn()=>[[],[]])),'Pending outcome allowed in initial save');
 C::finish($n,['id'=>10]);
 $manifest=['through'=>7];$files=['content.json'=>'original material'];

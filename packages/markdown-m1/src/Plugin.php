@@ -109,6 +109,7 @@ final class Plugin
     }
     /** The temporary original is durable before WordPress moves/registers an image. */
     public function protectUpload(array $file): array {
+        if(ConstructionMode::enabled())return $file;
         if(empty($this->config()['protect']) || !empty($file['error']))return $file;
         $mime=is_file($file['tmp_name']??'')?wp_get_image_mime($file['tmp_name']):false;
         if(!$mime && !str_starts_with((string)($file['type']??''),'image/'))return $file;
@@ -395,6 +396,7 @@ final class Plugin
         exit;
     }
     public function before(array $data,array $postarr,array $unsanitized,bool $update): array {
+        if(ConstructionMode::enabled())return $data;
         if ($this->restoring || !in_array($data['post_type'],['ozmd_document','page','post'],true) || empty($this->config()['protect']) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) return $data;
         $id=(int)($postarr['ID']??0);
         $old=$id?get_post($id):null;
