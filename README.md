@@ -1,6 +1,6 @@
 # Ozeki Resilience
 
-**Current review preparation:** 0.3.4 rc.3 is being prepared with a dedicated non-web workspace and immutable Markdown originals. See the [change contract and checks](docs/review/private-workspace-original-contract-20261130.md). Candidate preparation does not mean WordPress.org approval or production deployment. The following 0.3.3 entries are historical submission records, not the current production version audit.
+**Current review preparation:** [0.3.4 rc.3 candidate and verification scope](docs/releases/wordpress-org-034-rc3.md), with a dedicated non-web workspace and immutable Markdown originals. See the [change contract](docs/review/private-workspace-original-contract-20261130.md). Candidate preparation does not mean WordPress.org approval or production deployment. The following 0.3.3 entries are historical submission records, not the current production version audit.
 
 [rc.24 candidate](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.3-rc.24) · [ZIP checks and scope](docs/releases/wordpress-org-033-rc24.md). **rc.24 is not submitted or deployed. rc.23 remains submitted and deployed; awaiting reviewer response, not approved.**
 

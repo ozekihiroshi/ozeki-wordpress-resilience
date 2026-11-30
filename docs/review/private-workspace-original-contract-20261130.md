@@ -1,7 +1,7 @@
 # 非公開作業領域と原文保全：修正仕様
 
 日付: 2026-11-30
-状態: 開発ブランチで実装修正とローカルの限定試験を実施。実サーバー配備・ブラウザ確認は未実施。
+状態: 実装・ローカル試験・既存dm環境の配備と実S3再構築を確認。詳細と確認範囲は [候補確認記録](../releases/wordpress-org-034-rc3.md) を参照。WordPress.org送信・メール返信は未実施。
 調査対象: main 81ddf5b76e6906fd1addbde506d5948306abdfaa
 
 ## 確定した原則
@@ -74,3 +74,5 @@
 ローカルWSLで workspace-boundary、review-workspace、review-backup-write、test_worker_workspace、construction-opaque-source、construction-preparation、construction-shipping を実行。公開ルート内の兄弟パス拒否、欠落時のフォールバックなし、拒否ファイル作成失敗時の片付け、正常終了と中断時の保護維持、原文・不明なタグの保持、保存結果不明の扱い、既存の出荷契約が合格。Plugin.php / SetupReadiness.php の構文確認も合格。
 
 新しいPython作業領域試験を既存GitHub Actionsへ追加した。pushおよびActionsのクラウド実行は未実施。原文の表示処理やMarkdown Documents自体は変更していない。Apache/Nginxを使った実配備でのHTTP到達不可、日英の実ブラウザ表示、実際の再構築往復はこの記録では未確認。既存試験の成功からそれらを確認済みとは推定しない。
+
+上記は初回のローカル確認時点の記録。続く公開準備でPR #64へpushし、PHP 8.1/8.3のActions成功、既存dmでの非公開作業領域、日英の認証付きHTTP案内、実S3からの再構築・利用・再保存を確認した。別の画像再構築経路に残っていたwp_tempnamも専用領域へ統一し、実WordPressの通常画像登録とバイト一致・後片付けを確認。原文は変更していない。実ブラウザのログイン後操作と、読取り専用復旧先からの第二世代S3保存は未実施として区別する。
