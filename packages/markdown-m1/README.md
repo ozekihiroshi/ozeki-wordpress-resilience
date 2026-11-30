@@ -1,6 +1,6 @@
 # Ozeki Resilience
 
-**0.3.3 rc.24 is a new candidate, not submitted or deployed. rc.23 remains submitted and deployed; we await the reviewer response. Publication has NOT been approved.**
+**0.3.4 rc.3 is a candidate for review, not submitted or approved. It includes dedicated non-web workspace preparation and normal-registration reconstruction with a separately prepared external worker. See [preparation and recovery](docs/user-guide.md). Existing submitted ZIPs and tags are unchanged; this candidate does not update production automatically.**
 
 Preserve the articles, images and inquiries your site has accumulated, so you can resume publishing and serving users after a cyberattack. Ozeki Resilience saves supported content and provides a path to recovering it on a separate WordPress.
 

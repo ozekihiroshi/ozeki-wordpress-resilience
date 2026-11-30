@@ -165,10 +165,13 @@ final class NativeReconstruction {
             require_once ABSPATH.'wp-admin/includes/file.php';require_once ABSPATH.'wp-admin/includes/media.php';require_once ABSPATH.'wp-admin/includes/image.php';
             $imageStart=microtime(true);
             foreach($selected as $id){$p=$this->posts[$id];if($p['post_type']!=='attachment')continue;
-                $relative=$this->meta[$id]['_wp_attached_file'];$tmp=wp_tempnam(basename($relative));
-                if(!$tmp||file_put_contents($tmp,$files['uploads/'.$relative])!==strlen($files['uploads/'.$relative]))throw new \RuntimeException('Cannot stage image');
-                try{$new=self::checked(media_handle_sideload(['name'=>basename($relative),'tmp_name'=>$tmp],0,null,wp_slash(['post_title'=>$p['post_title'],'post_content'=>$p['post_content'],'post_excerpt'=>$p['post_excerpt'],'post_author'=>(int)$authors[(int)$p['post_author']]])));}
-                finally{if(is_file($tmp))wp_delete_file($tmp);}
+                $relative=$this->meta[$id]['_wp_attached_file'];
+                require_once __DIR__.'/RecoveryWorkspace.php';
+                $workspace=new RecoveryWorkspace(RecoveryWorkspace::parent());$tmp=$workspace->path().'/before-files.json';
+                try{
+                    RecoveryWorkspace::writeBackup($workspace->path(),'before-files.json',$files['uploads/'.$relative]);
+                    $new=self::checked(media_handle_sideload(['name'=>basename($relative),'tmp_name'=>$tmp],0,null,wp_slash(['post_title'=>$p['post_title'],'post_content'=>$p['post_content'],'post_excerpt'=>$p['post_excerpt'],'post_author'=>(int)$authors[(int)$p['post_author']]])));
+                }finally{$workspace->finish();}
                 $this->created($id,(int)$new);
                 update_post_meta($new,'_wp_attachment_image_alt',wp_slash($this->meta[$id]['_wp_attachment_image_alt']??''));
             }$timing['images']=microtime(true)-$imageStart;

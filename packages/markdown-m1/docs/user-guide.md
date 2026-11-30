@@ -1,5 +1,21 @@
 # First-time setup — from preparation to protection
 
+## Recover in a private environment
+
+**Never place originals, settings or temporary files in a web-served directory. Keep the destination private, including pages and attachments, until an administrator reviews and repairs the result. Reconstruction completion is separate from publication.**
+
+The server administrator must prepare `/var/lib/ozeki-resilience/work/`, owned by the process user with mode 0700. To use another location, set the absolute path in the deployment environment variable `OWR_PRIVATE_WORK_ROOT` for PHP and the external worker. Editing WordPress configuration files is not required. The worker also accepts `--private-work-parent`. Missing preparation never falls back to the system temporary directory.
+
+For example, serve WordPress from `/var/www/html/` and keep work under `/var/lib/ozeki-resilience/work/`. Do not expose the latter through a DocumentRoot or alias. With Docker, mount the work volume only into processes that need it, not into the web-serving container. When PHP and the web server share a container, explicitly exclude it from web serving. If host/container paths differ, configure the path visible to each process.
+
+Preparation checks establish filesystem conditions, not privacy across all virtual hosts and aliases. The worker's repeatable `--web-root` option rejects additional known public roots; it is not proof of privacy. The Apache `.htaccess` file is defense in depth, not the primary boundary. Nginx and other servers require a non-web deployment configuration.
+
+Successful PHP recovery removes only its own temporary files. Interrupted/incomplete rollback evidence and the external worker's review evidence remain in the private area. After review, the administrator may remove that operation's child directory only. S3 originals and confirmed history are not removed.
+
+### Markdown originals and working copies
+
+Preserved original bytes remain unchanged. Presentation conversion and new ID/URL bindings based on recorded references operate on separate working data. Reconstruction uses Markdown Documents' normal import/save functions. Editor text is escaped; page presentation goes through its renderer. Do not overwrite originals with HTML-sanitized versions.
+
 Prepare to recover the information needed to resume work even when the original site can no longer be trusted. Continue your backup arrangements while maintaining independent originals and recovery points. This reserve prioritizes preparedness over storage savings.
 
 Recovery does not install or initialize plugins. Complete their normal setup beforehand. For WP-Members, recovery keeps prepared runtime settings and schema versions, then applies supported member information, field definitions and access conditions. Missing preparation is shown before replacement; complete it and recheck.

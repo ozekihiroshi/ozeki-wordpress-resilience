@@ -59,7 +59,8 @@ final class Plugin
         add_action('admin_notices',static function(){
             if(!current_user_can('manage_options'))return;
             require_once __DIR__.'/RecoveryWorkspace.php';
-            $left=RecoveryWorkspace::unfinished(sys_get_temp_dir());
+            try {$left=RecoveryWorkspace::unfinished(RecoveryWorkspace::parent());}
+            catch(\RuntimeException $e){return;} // Preparation screen explains missing deployment setup.
             if($left)echo '<div class="notice notice-warning"><p>'.esc_html(SetupReadiness::text('Recovery temporary data remains. Check the recovery result before removing it; an incomplete rollback may need these files. Private directories: ','復旧用の一時データが残っています。切戻しに必要な場合があるため、復旧結果を確認してから整理してください。非公開の作業場所: ').implode(', ',$left)).'</p></div>';
         });
         // Markdown remains archival text. Check the generated presentation before
@@ -730,7 +731,8 @@ final class Plugin
                     if(!is_array($ref))throw new \RuntimeException('Invalid snapshot reference.');
                     $attempt['manifest']=$ref;SiteSnapshot::writeOption('ozeki_resilience_site_restore_attempt',$attempt,false);
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Recovery uses private local staging, restrictive OS permissions and same-filesystem replacement/rollback; paths are validated. These are restored resources, not plugin operational data.
-                    $work=sys_get_temp_dir(); // restore owns and cleans a unique private child directory.
+                    require_once __DIR__.'/RecoveryWorkspace.php';
+                    $work=RecoveryWorkspace::parent(); // Deployment-owned, non-web parent; no fallback.
                     $result=(new SiteSnapshot($this->store()))->restore($ref,isset($_POST['replace_site']),$work,$target);
                     SiteSnapshot::writeOption('ozeki_resilience_site_restore_attempt',['status'=>'success']+$result,false);
                 } catch (\Throwable $e) {

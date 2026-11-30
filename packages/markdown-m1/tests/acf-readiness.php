@@ -1,6 +1,7 @@
 <?php
 // Isolated preparation states; no WordPress, storage or network access.
 define('ABSPATH',__DIR__.'/');
+require __DIR__.'/private-workspace-fixture.php';
 if(!class_exists('ZipArchive')){class ZipArchive{}}
 if(($argv[2]??'')==='pro')define('ACF_PRO',true);
 require $argv[1].'/src/SetupReadiness.php';
