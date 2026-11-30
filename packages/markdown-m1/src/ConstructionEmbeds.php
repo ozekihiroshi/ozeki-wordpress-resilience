@@ -43,6 +43,11 @@ final class ConstructionEmbeds {
         // One observation per input, shared by every image/attribute/link in it.
         self::withSourceContext(['media'=>self::observeMedia()],function()use($text,$path,&$contract,$format){self::captureObserved($text,$path,$contract,$format);});
     }
+    public static function captureMany(array $texts,array &$contract): void {
+        $capture=static function()use($texts,&$contract){foreach($texts as [$text,$path,$format])self::captureObserved($text,$path,$contract,$format);};
+        if(self::$sourceContext){$capture();return;}
+        self::withSourceContext(['media'=>self::observeMedia()],$capture);
+    }
     private static function captureObserved(string $text,array $path,array &$contract,string $format): void {
         $rest=$format==='html'?ConstructionBlocks::capture($text,$path,$contract):self::markdownLiterals($text);
         if($format==='markdown'&&(preg_match('/\\\\`/',$rest)||preg_match('/^(?: {4,}|\t).*\]\(/m',$rest)))$contract['reasons'][]='Ambiguous indented or escaped Markdown context requires a source syntax contract';
@@ -70,7 +75,7 @@ final class ConstructionEmbeds {
         // Unsupported shortcode tokens are opaque original text. Never guess
         // their ID/URL semantics or reject a host document for their presence.
         // Known tags remain visible to the supported-reference checks.
-        $rest=preg_replace_callback('~(?<![!\[])\\[/?([A-Za-z_][A-Za-z0-9_-]*)(?=[\\s/\\]])(?:"[^"\\r\\n]*"|\'[^\'\\r\\n]*\'|[^\\]"\'\\r\\n])*\\](?!\\()~',static function($m){
+        $rest=preg_replace_callback('~(?<![!\[])\\[/?([A-Za-z_][A-Za-z0-9_-]*)(?=[\\s/\\]])(?:"[^"\\r\\n]*"|\'[^\'\\r\\n]*\'|[^\\]"\'\\r\\n])*\\](?![:(])~',static function($m){
             return in_array($m[1],['ozeki_markdown_document','table','contact-form-7'],true)?$m[0]:str_repeat(' ',strlen($m[0]));
         },$rest);
         $patterns=$format==='markdown'?['~!\[[^\]\r\n]*\]\(([^\s)]+)\)~']:['~<img\b[^>]*?\bsrc="([^"\s]+)"[^>]*>~i',"~<img\\b[^>]*?\\bsrc='([^'\\s]+)'[^>]*>~i"];
@@ -91,13 +96,13 @@ final class ConstructionEmbeds {
             }
         }
         // Record links only in explicit link syntax; never replace arbitrary text URLs.
-        $linkPatterns=$format==='markdown'?['~(?<!!)\[[^\]\r\n]*\]\(([^\s)]+)\)~']:['~<a\b[^>]*?\bhref="([^"\s]+)"~i',"~<a\\b[^>]*?\\bhref='([^'\\s]+)'~i"];
+        $linkPatterns=$format==='markdown'?['~(?<!!)\[[^\]\r\n]*\]\(([^\s)]+)\)~','~^ {0,3}\[[^\]\r\n]+\]:[ \t]*<?([^\s>]+)>?~m']:['~<a\b[^>]*?\bhref="([^"\s]+)"~i',"~<a\\b[^>]*?\\bhref='([^'\\s]+)'~i"];
         foreach($linkPatterns as $pattern){
             preg_match_all($pattern,$rest,$links,PREG_SET_ORDER|PREG_OFFSET_CAPTURE);
             foreach($links as $link){
                 [$url,$offset]=$link[1];
                 if(str_starts_with($url,'#')){if($format==='markdown')$rest=substr_replace($rest,str_repeat(' ',strlen($link[0][0])),$link[0][1],strlen($link[0][0]));continue;}
-                $absolute=self::absolute($url);
+                $absolute=self::absolute($format==='html'?html_entity_decode($url,ENT_QUOTES|ENT_HTML5,'UTF-8'):$url);
                 if($absolute!==null&&!self::local($absolute)){
                     $contract['external_urls'][]=$url;
                     if($format==='markdown')$rest=substr_replace($rest,str_repeat(' ',strlen($link[0][0])),$link[0][1],strlen($link[0][0]));continue;
@@ -107,11 +112,16 @@ final class ConstructionEmbeds {
                 $navigation=self::$sourceContext['navigation']??(!empty(self::$sourceContext['offline'])?[]:self::navigation());
                 $ref=$navigation[$base]??(self::$sourceContext['links'][$base]??null);
                 if(!$ref&&!array_key_exists('links',self::$sourceContext)&&function_exists('url_to_postid')&&function_exists('get_permalink')){
-                    $id=url_to_postid($base);if($id&&get_permalink($id)===$base)$ref=['type'=>'post-url','id'=>$id];
+                    $id=url_to_postid($base);if($id)$ref=self::pageQuery($base,get_permalink($id),['type'=>'post-url','id'=>$id]);
+                }
+                if(!$ref)foreach(self::$sourceContext['links']??[] as $canonical=>$candidate){
+                    if(($candidate['type']??'')==='post-url'&&($ref=self::pageQuery($base,$canonical,$candidate)))break;
                 }
                 if(!$ref)$ref=self::image($base);
                 if(!$ref&&!empty(self::$sourceContext['observe_redirects']))$ref=self::observeRedirect($base);
-                if($ref){$literal=explode('#',$url,2)[0];$contract['spans'][]=['path'=>$path,'offset'=>$offset,'length'=>strlen($literal),'literal'=>$literal]+$ref;
+                if($ref){$literal=explode('#',$url,2)[0];$span=['path'=>$path,'offset'=>$offset,'length'=>strlen($literal),'literal'=>$literal]+$ref;
+                    if($format==='html')$span['url_encoding']='html';
+                    $contract['spans'][]=$span;
                     $mask=$format==='markdown'?$link[0]:$link[1];$rest=substr_replace($rest,str_repeat(' ',strlen($mask[0])),$mask[1],strlen($mask[0]));}
             }
         }
@@ -125,6 +135,17 @@ final class ConstructionEmbeds {
         $rest=preg_replace('~\[(?:wpmem_form (?:login|register)|wpmem_profile)\]~','',$rest);
         $rest=preg_replace('~<!-- /?wp:(?:paragraph|heading|shortcode) -->~','',$rest);
         if(preg_match('~\[/?(?:ozeki_markdown_document|table|contact-form-7)(?=[\s/\]])|<!--\s*wp:~i',$rest))$contract['reasons'][]='Unclassified content reference or execution syntax';
+    }
+    /** Observe a canonical page identity at source; preserve additional query bytes. */
+    private static function pageQuery(string $url,mixed $canonical,array $ref): ?array {
+        if(!is_string($canonical))return null;
+        if($url===$canonical)return $ref;
+        $a=explode('?',$url,2);$b=explode('?',$canonical,2);if($a[0]!==$b[0])return null;
+        $remaining=isset($a[1])?explode('&',$a[1]):[];
+        foreach(isset($b[1])?explode('&',$b[1]):[] as $pair){$key=array_search($pair,$remaining,true);if($key===false)return null;unset($remaining[$key]);}
+        foreach($remaining as $pair)if(in_array(urldecode(explode('=',$pair,2)[0]),['p','page_id','attachment_id','name','pagename','post_type','preview_id'],true))return null;
+        if(!$remaining)return null;
+        return $ref+['url_query'=>implode('&',$remaining)];
     }
     /** Bounded, source-only observation. No redirects are followed and no target
      * is inferred from a URL number. Unknown/temporary/off-site redirects hold. */

@@ -108,6 +108,7 @@ final class ConstructionReferenceReview {
             if(isset($c['arguments'][$field]))$texts[]=[$c['arguments'][$field],[$field],'html'];
         }
         elseif($endpoint==='wordpress.edit'&&isset($c['arguments']['body']['ozmd_source']))$texts[]=[$c['arguments']['body']['ozmd_source'],['body','ozmd_source'],'markdown'];
+        if(in_array($endpoint,['tablepress.import','tablepress.save'],true))foreach($c['arguments']['table_material']['data']??[] as $row=>$cells)foreach($cells as $column=>$cell)if(is_string($cell))$texts[]=[$cell,['table_material','data',$row,$column],'html'];
         if(!$texts)return $c;
         // A later operation can contain observed references absent from an older
         // initial inventory. Reuse that evidence only at its exact input span;
@@ -121,12 +122,12 @@ final class ConstructionReferenceReview {
             }
             // Root-relative literals resolve against the recorded source origin,
             // just as they did at capture. No lookup of destination state.
-            $url=$literal;
+            $url=html_entity_decode($literal,ENT_QUOTES|ENT_HTML5,'UTF-8');
             if(str_starts_with($url,'//'))$url=wp_parse_url(home_url(),PHP_URL_SCHEME).':'.$url;
             elseif(str_starts_with($url,'/')){
                 $home=wp_parse_url(home_url());$url=$home['scheme'].'://'.$home['host'].(isset($home['port'])?':'.$home['port']:'').$url;
             }
-            $ref=['type'=>'post-url','id'=>$id];$known=$context['links'][$url]??null;
+            $ref=['type'=>'post-url','id'=>$id]+array_intersect_key($span,array_flip(['url_query']));$known=$context['links'][$url]??null;
             if($known!==null&&(($known['type']??null)!=='post-url'||($known['id']??null)!==$id)){
                 $c['reasons'][]='reference_evidence_conflict';continue;
             }
@@ -139,7 +140,7 @@ final class ConstructionReferenceReview {
             $same=array_filter($c[$field]??[],static fn($old)=>$old['path']===$new['path']&&$old['offset']===$new['offset']);
             if($same){
                 $old=reset($same);
-                foreach(['literal','length','type','id','references','value'] as $key)if(($old[$key]??null)!==($new[$key]??null)){$c['reasons'][]='reference_evidence_conflict';break;}
+                foreach(['literal','length','type','id','references','value','url_query'] as $key)if(($old[$key]??null)!==($new[$key]??null)){$c['reasons'][]='reference_evidence_conflict';break;}
             }else $c[$field][]=$new;
         }
         $c['reasons']=array_values(array_filter($c['reasons']??[],static fn($why)=>!self::syntaxReason($why)));

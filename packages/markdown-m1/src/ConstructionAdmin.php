@@ -50,6 +50,7 @@ final class ConstructionAdmin {
     }
     public static function stateText(string $state): string {
         $labels=[
+            'partial'=>['Reconstruction partly completed. Available content can be reviewed; unfinished items are listed below.','一部の再構築が完了しました。戻った資料は確認・利用できます。未完了の対象を下に表示します。'],
             'registered_pending_verification'=>['Registered; information verification remains incomplete','登録済み・情報の照合は未完了'],
             'not_started'=>['No recorded operations','操作記録なし'], 'transfer_pending'=>['Local recording complete; transfer pending','ローカル記録済み・転送待ち'],
             'gap'=>['Unrecorded change detected; preservation is incomplete','未記録の変更を検出・保全未完了'], 'outcome_unknown'=>['Operation outcome is unknown','操作結果が不明'],
@@ -130,8 +131,15 @@ final class ConstructionAdmin {
         if(!empty($job['items'])){
             echo '<details><summary>'.esc_html($t('Operation results (not document counts)','操作別の結果（文書件数ではありません）')).'</summary><table><thead><tr><th>'.esc_html($t('Target','対象')).'</th><th>'.esc_html($t('Registration','登録')).'</th><th>'.esc_html($t('Verification','照合')).'</th></tr></thead><tbody>';
             $labels=['pending'=>['Not completed','未完了'],'not_reported'=>['No result received; inspect private worker evidence','結果未受信・非公開の実行証跡を確認'],'attempting'=>['Outcome unknown','結果不明'],'outcome_unknown'=>['Outcome unknown','結果不明'],'registered'=>['Registered','登録済み'],'matched'=>['Matched','一致'],'mismatch'=>['Mismatch; inspect the target in private evidence','不一致・非公開の証跡で対象を確認'],'error'=>['Verification failed','照合失敗'],'skipped'=>['Source operation rejected','保存元で拒否'],'not-applicable'=>['Not applicable','適用対象外']];
-            foreach($job['items'] as $item){echo '<tr><td>'.esc_html($item['target']).'</td>';foreach(['registration','verification'] as $k)echo '<td>'.esc_html($t(...($labels[$item[$k]]??['Unknown','不明']))).'</td>';echo '</tr>';}
+            foreach($job['items'] as $item){echo '<tr><td>'.esc_html($item['target'].(!empty($item['title'])?' — '.$item['title']:'')).'</td>';foreach(['registration','verification'] as $k)echo '<td>'.esc_html($t(...($labels[$item[$k]]??['Unknown','不明']))).'</td>';echo '</tr>';
+                if(!empty($item['next_action'])){
+                    $actions=['review_material'=>['Original retained. Review this item’s saved input and normal registration requirements; repair it manually or prepare the private destination again after resolving the cause.','原本は保持されています。この対象の保存入力・通常登録の条件を確認し、手動で修復するか、原因を解消して非公開の復旧先を準備し直してください。'],'resolve_dependency'=>['A required earlier item is incomplete. Resolve that item first; unrelated recovered content remains available.','参照する先行対象が未完了です。その対象を先に解決してください。関係のない復旧済み資料は利用できます。'],'inspect_unknown'=>['The registration outcome is unknown. Check the actual result and confirm the worker has stopped before retrying; do not duplicate the operation.','登録結果が不明です。実際の登録結果と実行器の停止を確認してからやり直してください。操作を重複実行しないでください。']];
+                    $why=match($item['next_action']){'resolve_dependency'=>$t('A referenced item is incomplete.','参照先の対象が未完了です。'),'inspect_unknown'=>$t('The registration request did not return a confirmed result.','登録要求の結果を確認できていません。'),default=>$t('This item needs review of its saved registration procedure, inputs or read-back result.','この対象の保存された登録手順・入力、または登録後の照合結果を確認する必要があります。')};
+                    echo '<tr><td colspan="3">'.esc_html($t('Reason: ','理由：').$why).'<br>'.esc_html($t('Next action: ','次の操作：').$t(...($actions[$item['next_action']]??$actions['review_material']))).'<details><summary>'.esc_html($t('Technical details','詳細情報')).'</summary>'.esc_html($item['reason']??'').'</details></td></tr>';
+                }
+            }
             echo '</tbody></table></details>';
+            if($job['state']==='partial')echo '<p>'.esc_html($t('Keep server access controls in place. Review recovered pages in WordPress, then resolve unfinished items. If starting again, retain this result and select the same confirmed point on a prepared private destination. No automatic publication or duplicate retry is performed.','サーバーの非公開制限を維持し、戻ったページをWordPressで確認してから未完了の対象を解決してください。やり直す場合はこの結果を控え、準備済みの非公開復旧先で同じ確定点を選びます。自動公開や重複再試行は行いません。')).'</p>';
         }
         $saved=get_option(ConstructionPreservation::KEY,null);
         if(isset($saved['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($saved['commit'])).'</pre>';

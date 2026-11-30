@@ -9,7 +9,7 @@ final class ConstructionBlocks {
     public static function capture(string $text,array $path,array &$c): string {
         $rest=$text;
         $schemas=[
-            'image'=>['id','url','alt','caption','sizeSlug','linkDestination','align','width','height','aspectRatio','scale','className','anchor'],
+            'image'=>['id','url','alt','caption','sizeSlug','linkDestination','align','width','height','aspectRatio','scale','className','anchor','style'],
             'gallery'=>['ids','columns','imageCrop','linkTo','sizeSlug','align','className','caption'],
             'paragraph'=>['align','className','dropCap','fontSize','anchor'],
             'heading'=>['level','textAlign','className','fontSize','anchor'],
@@ -50,6 +50,13 @@ final class ConstructionBlocks {
                 }elseif($name==='image'&&$key==='url'){
                     $ref=is_string($value)?ConstructionEmbeds::imageReference($value):null;
                     if(!$ref||isset($attrs['id'])&&(int)$attrs['id']!==(int)$ref['id'])$c['reasons'][]='Unresolved/disagreeing block image URL';else $refs[]=['path'=>['url']]+$ref;
+                }elseif($name==='image'&&$key==='style'){
+                    $radius=is_array($value)?($value['border']['radius']??null):null;
+                    $values=is_array($radius)?array_values($radius):[$radius];
+                    $valid=is_array($value)&&array_keys($value)===['border']&&is_array($value['border'])&&array_keys($value['border'])===['radius'];
+                    if(is_array($radius)&&array_diff(array_keys($radius),['topLeft','topRight','bottomLeft','bottomRight']))$valid=false;
+                    foreach($values as $v)if(!is_string($v)||!preg_match('/^(?:0|[0-9]+(?:\.[0-9]+)?(?:px|em|rem|%|vh|vw))$/D',$v))$valid=false;
+                    if(!$valid)$c['reasons'][]='Unclassified image style; original retained';
                 }elseif($key==='layout'){
                     if(!is_array($value)||array_diff(array_keys($value),['type','orientation','justifyContent','flexWrap','contentSize','wideSize'])||array_filter($value,fn($v)=>!is_string($v)))$c['reasons'][]='Unknown layout behavior';
                 }elseif($name==='query'&&$key==='query'){

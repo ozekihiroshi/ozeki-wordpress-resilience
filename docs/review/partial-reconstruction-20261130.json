@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "8": {
+      "state": "registered_pending_remaining_scope_review",
+      "summary": {
+        "unit": "operation",
+        "total": 26,
+        "registered": 26,
+        "unattempted": 0,
+        "outcome_unknown": 0,
+        "skipped": 0,
+        "verified": 26,
+        "verification_pending": 0,
+        "mismatch": 0,
+        "verification_error": 0
+      },
+      "seconds": {
+        "reconstruct": 197.81,
+        "verify": 23.02,
+        "inspect": 10.48
+      },
+      "checks": {
+        "healthy_before_display_edit_resave": {
+          "pass": true
+        },
+        "gallery_display_edit_resave": {
+          "pass": true
+        },
+        "reuse_display_edit_resave": {
+          "pass": true
+        },
+        "healthy_after_display_edit_resave": {
+          "pass": true
+        },
+        "content_images": {
+          "pass": true
+        }
+      },
+      "held": {}
+    },
+    "11": {
+      "state": "partial",
+      "summary": {
+        "unit": "operation",
+        "total": 25,
+        "registered": 23,
+        "unattempted": 2,
+        "outcome_unknown": 0,
+        "skipped": 0,
+        "verified": 23,
+        "verification_pending": 2,
+        "mismatch": 0,
+        "verification_error": 0
+      },
+      "seconds": {
+        "reconstruct": 178.17,
+        "verify": 17.21,
+        "inspect": 11.1
+      },
+      "checks": {
+        "before": {
+          "display_edit_resave": true
+        },
+        "after": {
+          "display_edit_resave": true
+        }
+      },
+      "held": {
+        "recorded:2": {
+          "reason": "Saved material incomplete: {\"recorded:2\": [[\"No source block contract: details\", \"Unclassified content reference or execution syntax\", \"registration_identity_not_recorded\"], \"Recorded content needs a safe application decision\", [\"incomplete_contract\"]]}",
+          "next_action": "review_material"
+        },
+        "recorded:3": {
+          "reason": "Saved material incomplete: {\"recorded:3\": [[\"reference_material_not_recorded:post:182\"]]}",
+          "next_action": "resolve_dependency"
+        }
+      }
+    }
+  },
+  "configuration": {
+    "dm-test-web": {
+      "setup_role": "source",
+      "protect": true,
+      "gfs": [],
+      "checkpoint_interval_days": 0,
+      "cleanup_enabled": false
+    },
+    "dm-community-recovery-php": {
+      "setup_role": "recovery",
+      "protect": false,
+      "gfs": [],
+      "checkpoint_interval_days": 0,
+      "cleanup_enabled": false
+    }
+  },
+  "deployed_sha256": {
+    "tools/construction-worker.py": "487eb7d8462882bbe1be3d0dae8d54c609066151fdf5d04798445f86048d9dcd",
+    "src/ConstructionBundle.php": "045ba64da805ea04e1a45f8bfd6537f086dcf31bf6cf4611816cf65d7bc6f03e",
+    "src/ConstructionBlocks.php": "57548dc1e67c72c4570e13ad4f5847cf101a34e5bc5865c496f37f7f8a453eb3",
+    "src/ConstructionAdmin.php": "485e3f24b256e9d99066f80e9dcc5408d326c5b739c029be2fad723d3b6773c9",
+    "tools/reconstruct-kit.py": "7d68eb557115621843c5079e64c3d67bc76b24917a6608c01c608011a518e2b3",
+    "src/ConstructionPartial.php": "d0dc53a3a9cf7363e5f181958a8355be4d355e520bcdfbff89d37ed0f2deed52",
+    "src/ConstructionResults.php": "0cb22239f29b3e050d2b74e6d60af42e0dee6c15c8cdce60f83095a1593db4c9",
+    "src/ConstructionJob.php": "c1e4a9e567477c9ba78583a6bf4e85f30df38a4acad680db1640a05a85ecbc28"
+  },
+  "date": "2026-11-30",
+  "private_gate": {
+    "https://backup-web.community-energy.jp/": 401,
+    "https://backup-web.community-energy.jp/wp-json/": 401,
+    "https://backup-web.community-energy.jp/wp-content/uploads/2026/11/monitoring-example-1.png": 401,
+    "https://test-web.community-energy.jp/": 401
+  },
+  "languages": {
+    "ja": true,
+    "en_US": true,
+    "target_reason_next_action": true
+  }
+}

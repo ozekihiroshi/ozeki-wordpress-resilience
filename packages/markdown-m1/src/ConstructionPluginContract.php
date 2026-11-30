@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPolicy.php';
+require_once __DIR__.'/ConstructionSafety.php';
 
 /** Only source-observed arguments. Unknown semantics remain incomplete. */
 final class ConstructionPluginContract {
@@ -58,13 +59,20 @@ final class ConstructionPluginContract {
             if(($b['import']['source']??'')!=='form-field'||($b['import']['type']??'')!=='add')$c['reasons'][]='Only normal single-table JSON add has a capture contract';
             $t=json_decode($b['import']['form-field']??'',true);
             if(!is_array($t))$c['reasons'][]='Missing table JSON';
-            else self::table($t,$c);
+            else {
+                $c['arguments']['table_material']=$t;
+                $c['json_uploads']=[['path'=>['body','import','form-field'],'value_path'=>['table_material']]];
+                self::table($t,$c);
+            }
             self::keys($b,['action','import'],$c);
         }elseif($op==='admin'&&$a==='tablepress_save_table'){
             $c['endpoint']='tablepress.save';
             $id=$b['tablepress']['id']??null;$c['target']=['type'=>'table','id'=>(string)$id];self::ref($c,['body','tablepress','id'],'table',$id);
             self::keys($b,['action','tablepress'],$c);
-            $t=$b['tablepress']??[];$t['data']=json_decode($t['data']??'',true);self::table($t,$c);
+            $t=$b['tablepress']??[];$t['data']=json_decode($t['data']??'',true);
+            $c['arguments']['table_material']=$t;
+            $c['json_uploads']=[['path'=>['body','tablepress','data'],'value_path'=>['table_material','data']]];
+            self::table($t,$c);
         }elseif($op==='admin'&&($i['query']['page']??'')==='acf-tools'&&($b['import_type']??'')==='json'){
             $c['endpoint']='acf.import';
             $groups=json_decode(base64_decode($i['files']['acf_import_file']['base64']??'',true)?:'',true);
@@ -145,7 +153,16 @@ final class ConstructionPluginContract {
     private static function keys(array $b,array $allowed,array &$c): void {foreach(array_keys($b) as $k)if(!in_array($k,$allowed,true))$c['reasons'][]='Unclassified input field: '.$k;}
     private static function table(array $t,array &$c): void {
         if(!is_array($t['data']??null)){$c['reasons'][]='Missing structured table cells';return;}
-        foreach($t['data'] as $row){if(!is_array($row)){$c['reasons'][]='Invalid table row';continue;}foreach($row as $cell)if(!is_string($cell)||preg_match('~\[/?[A-Za-z_]|https?://|<[/!?A-Za-z]~',$cell))$c['reasons'][]='Table cell needs a source reference/execution contract';}
+        $texts=[];
+        foreach($t['data'] as $rowKey=>$row){
+            if(!is_array($row)){$c['reasons'][]='Invalid table row';continue;}
+            foreach($row as $column=>$cell){
+                if(!is_string($cell)){$c['reasons'][]='Invalid table cell';continue;}
+                if(function_exists('wp_kses_post')&&!ConstructionSafety::html($cell))$c['reasons'][]='Table cell HTML requires review';
+                $texts[]=[$cell,['table_material','data',$rowKey,$column],'html'];
+            }
+        }
+        ConstructionEmbeds::captureMany($texts,$c);
     }
     private static function ref(array &$c,array $path,string $type,mixed $id): void {
         if(!is_scalar($id)||(string)$id===''||($type!=='table'&&(!ctype_digit((string)$id)||(int)$id<1))){$c['reasons'][]='Invalid typed reference';return;}
