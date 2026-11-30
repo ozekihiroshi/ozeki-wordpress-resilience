@@ -8,143 +8,108 @@ Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Preserve supported site content and confirmed history in Amazon S3, then reconstruct it on a prepared WordPress.
+Preserve supported information assets and operation records in S3, then rebuild through normal WordPress and plugin functions.
 
 == Description ==
 
-This is a review candidate, not an approved directory release. After uploading it over the existing plugin, use Tools > Resilience recording mode to explicitly enable the new path. See docs/community-upgrade.md. When enabled, the new path replaces legacy save interception and reconstruction entry points; existing originals and history are retained. Normal-registration reconstruction requires the matching external Python/WP-CLI worker on the prepared destination; the WordPress ZIP alone does not provide that worker.
+= Keep information and a way to rebuild =
 
-Recover only in a private environment, including direct attachment access. Prepare a dedicated non-web working directory; see docs/user-guide.md. Reconstruction does not authorize publication. An administrator reviews the result and remaining work before publishing.
+A website holds accumulated knowledge, documents, images and records of people's work. An attack or failure can make its original environment unavailable or untrustworthy. Ozeki Resilience preserves supported information independently of that environment, with the relationships and instructions needed to make it usable again.
 
-= Keep information usable after an attack =
+Prepare trusted WordPress, a theme and the required plugins separately. Reconstruction uses their normal registration, import, save and settings functions. It does not install or initialize third-party software, deploy archived executable code, or repair plugin internals to make an incomplete result appear correct.
 
-Ozeki Resilience helps you resume publishing and serving users when an attack leaves the original site untrustworthy. Keep your backup and restore arrangements; this plugin provides a path to recovering supported information without bringing back the old environment as it stood.
+The goal is to retain a path back to useful work, including when some resources remain incomplete. Resilience complements backups; it does not promise a full copy of the original server or database.
 
-Its design starts with independent originals: articles, images and other supported information remain assets separate from the system that created them. Prepare a fresh WordPress and install the necessary themes/plugins from trusted distributors. Recovery does not deploy or execute archived theme/plugin code; it restores supported information and relationships, applies only recognized settings and reports items not applied. It keeps the destination theme selection.
+= Preservation and reconstruction =
 
-The aim is preparedness, not minimum storage or the fastest restoration. Independent originals and additional recovery points provide reserves for recovery. Storage, transfers and read-back time are part of maintaining that reserve.
+The initial Baseline captures existing supported material and relationships. Subsequent supported operations record inputs, references, order and results. Preservation checks for missing reference information, supplements it through defined capture rules, and rechecks it. Material and operation records are preserved in the configured Amazon S3 storage.
 
-Recovery does not install or initialize plugins. Complete their normal setup beforehand. For WP-Members, recovery keeps prepared runtime settings and schema versions, then applies supported member information, field definitions and access conditions. Missing preparation is shown before replacement; complete it and recheck.
+Source registration success, storage confirmation and destination verification are distinct outcomes. Failed or unknown operations remain recorded as such; transferring their records does not make them successful. Later independent operations can still be confirmed. At reconstruction, normal registration returns new IDs and recorded relationships bind to those IDs. A successful registration call alone does not prove that the promised information matches.
 
-TablePress table content and supported table options are restored while its prepared global settings remain unchanged. Recovery retains the selected theme, its prepared Additional CSS and other non-restored settings. Prepared widget configurations remain available; unverifiable placements are held for administrator review. See the recovery guide for supported references.
+Original Markdown remains unchanged. Normal import/save uses working data; recorded references can bind to new IDs or URLs without overwriting the original. Markdown Documents handles editor escaping and rendered presentation. An unknown shortcode alone is not a reason to delete original text. Unsupported plugin functionality is not thereby reconstructed or guaranteed.
 
-Preserved originals and presentation are separate. Markdown source remains unchanged. Normal-registration reconstruction passes working data to the prepared plugin's normal import/save functions; Markdown Documents escapes editor text and renders page content through its Markdown renderer. Recorded references may be rebound to new IDs or URLs in working copies without overwriting originals. The earlier individual/site recovery paths retain their own presentation filtering; they are not the normal-registration worker. Unsupported integrations are not reconstructed by this plugin.
+= Preparation and partial results =
 
-Templates and block navigation use the configuration prepared on the destination, not archived custom layouts. Prepare a template that displays page content and check menu destinations after recovery. Embedded Markdown follows the referenced document's own viewing conditions.
+Use a separate private destination, including direct attachment, REST and alternative-host access. Prepare a deployment-owned working directory outside all web-served paths. Filesystem checks alone do not certify server privacy.
 
-= From originals and history to recovery =
+Before starting, establish isolation, operator authentication and core source-record integrity. Item-specific software/material problems are reported with next actions; independent targets can continue. After starting, retain individual failures and comparison findings while processing independent remaining work. If safe continuation is impossible, report the necessary interruption scope, reason and next action. Unknown registrations are not automatically repeated.
 
-Start with a trusted initial capture (Baseline). Enable protection for supported edits, then create Checkpoints from the saved resources and confirmed history. When needed, prepare a compatible destination and recover a selected point plus confirmed history. Checkpoints use what has been saved; untracked live changes may require a new trusted Baseline.
+Registration and verification do not authorize publication. Review the actual content, editing, forms and relevant member/guest access privately, resolve remaining problems and decide separately when to publish. Originals and confirmed history remain available.
 
-= Supported content =
+= Scope and requirements =
 
-Posts and Pages, supported local images and core comments are covered. Defined integrations support Ozeki Markdown Documents, Contact Form 7 / Flamingo, WP-Members core subscribers, TablePress core tables and ACF free basic fields on posts/pages. See the included README.md for exact coverage and tested versions.
+The normal-registration path handles defined materials and operations for WordPress posts, pages and media, Markdown Documents, TablePress, Contact Form 7, Flamingo, WP-Members and ACF. Inclusion does not cover every feature of a plugin. Unsupported plugins may coexist; their presence does not make independent supported resources ineligible. Do not assume that all operations handled by an earlier recovery path are covered by the current recording mode.
 
-ACF recovery uses the recorded free version (tested 6.8.10), database-defined groups and post/page location rules. PRO, reference/nested fields and PHP/Local JSON definitions are outside this integration. Create a new trusted Baseline when adding ACF or changing its version. Since rc.11, the plugin also records definition-only changes and deletions; check formal-history confirmation. These new records and recovery points require the updated recovery implementation. Submitted rc.10 still requires a new Baseline after definition-only changes.
+Passwords are not reconstructed; use the destination's password-reset process. Prepare administrator access, compatible software, language packs and external service connections separately. No resource-selection screen is currently provided.
 
-Standard WordPress Posts and Pages need no additional plugin. For integration-specific content, install the compatible plugin separately before recovery. Markdown Documents is needed when Markdown content exists. Source text is limited to 5 MiB and supported image and attachment files to 32 MiB each.
+Prepare WordPress 6.4+, PHP 8.1+ with the higher requirements of your integrations, InnoDB, ZipArchive, adequate disk/upload limits, versioned S3 storage and standard AWS SDK credentials available to PHP. The tested Contact Form 7 6.2.3 requires PHP 8.3+.
 
-For new Markdown setups, use Markdown Documents 0.1.3. Update the healthy source first, resolve pending saves before the update, and create a new trusted initial save. Prepare the recovery destination with the same recorded plugin version; changing only the destination does not update an older recovery point. Resilience does not install or initialize other plugins.
+Normal-registration reconstruction requires the separately deployed matching Python/PHP/WP-CLI worker on a prepared destination. The WordPress ZIP does not include the complete worker distribution. Docker and SSH are deployment choices, not substitutes for the worker. A destination need not be continuously running, but its preparation should be exercised before an emergency.
 
-= File access and compatible recovery =
+= Current availability and compatibility =
 
-Page membership and file access are separate. Public supported images remain usable. Registered media with unresolved file conditions is retained without public placement, including after article editing, resaving and repeated recovery. Legacy files without recorded access conditions remain on hold. This does not reproduce unsupported private-download services.
+0.3.5 is submitted to WordPress.org and awaiting the review team's response; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. This source documentation has been corrected after submission; the already submitted ZIP and its bundled documents have not been replaced.
 
-New media originals and recovery points created by rc.15 require a compatible updated recovery reader; older versions reject them. Existing S3 originals and history remain unchanged and readable. Update recovery destinations too. After updating the source, record file access conditions and confirm formal history. See docs/install-update.md.
+Enable the recording mode explicitly through Tools > Resilience recording mode. Existing source settings and earlier originals/history are retained. The selected mode does not run the earlier save interception and replacement recovery entry points alongside it. It also bypasses the earlier scheduled Checkpoint/cleanup path: keep GFS and automatic deletion off.
 
-rc.17 records registered attachment originals, generated previews, attachment metadata and file-access conditions together during initial and daily preservation. New attachment records and recovery points require rc.17 or a compatible later reader; rc.16 rejects them. Update recovery destinations too, and do not resume saving or cleanup with an older version after using the new format. Existing S3 originals/history are not rewritten. Older recovery points remain readable; missing originals are reported as incomplete, not recreated by updating.
+For first adoption of this mode, create its initial preservation point. If it already exists, retain it and the operation journal; an ordinary plugin update is not an instruction to recreate it. Disabling recording after initial preservation records an interruption, and re-enabling does not erase it. See docs/install-update.md.
 
-= Scope and responsibilities =
-
-* Protection covers documented content and operations, not arbitrary plugins, all settings or external/CDN resources. Keep separate protection for resources outside this scope.
-* After source loss, recovery uses confirmed history. A visible edit can still be pending, and body and related operations may confirm separately. Monitor the save status.
-* Recovery replaces supported destination state and restores saved publication status. Prepare a compatible dedicated destination and control its public access.
-* Recovery takes place on a separately prepared destination, not by repairing the compromised server. The administrator prepares trusted software and decides when to open the recovered site.
-
-= Getting ready =
-
-Prepare a versioned S3 bucket, a dedicated prefix with one writing site, appropriate permissions and standard AWS SDK credentials available to PHP. InnoDB, ZipArchive and writable paths are required. Libraries are bundled; no external Python/SSH runtime kit is needed. Optional integrations may require a higher PHP version.
-
-Installation alone does not enable protection: create and confirm a trusted Baseline, then enable protection. Follow docs/user-guide.md for setup, pending saves, recovery and retention. Optional schedules need WP-Cron execution opportunities; cleanup deletes eligible versions only when explicitly enabled, while preview does not delete.
+Transfer format 3 requires the matching updated reader/worker. Supported earlier formats remain readable, but reading cannot invent missing material. Prerelease saved-data compatibility is not guaranteed. Do not resume writing with an older reader against new-format data.
 
 = External services and privacy =
 
-This plugin connects to Amazon Web Services (AWS), primarily Amazon S3, using your configured account/bucket/region/prefix and the bundled AWS SDK. AWS may charge for storage and requests. Terms: https://aws.amazon.com/service-terms/ ; privacy: https://aws.amazon.com/privacy/ .
+This plugin connects to Amazon Web Services (AWS), primarily S3, using the configured account, bucket, region and prefix and the bundled AWS SDK. AWS may charge for storage, requests and transfer. Terms: https://aws.amazon.com/service-terms/ ; privacy: https://aws.amazon.com/privacy/ .
 
-After storage settings and the terms confirmation are saved, checking storage reads bucket versioning and the dedicated prefix. The terms version, time and administrator ID are recorded locally. When you request capture, enable protection for supported edits, request recovery/preview/cleanup, or enable scheduled Checkpoints/cleanup, the plugin sends the corresponding requests to AWS. Saved resources can include article text, images, comments, form submissions, subscriber personal data, recognized settings, software names/versions and reconstruction metadata. Configure access and retention appropriately and inform your site's users. Cleanup can send deletion requests. Displaying configured storage/history can make read requests. Credential providers may contact AWS instance metadata or STS as required by your server's standard SDK configuration. No AWS keys are entered in this plugin's settings screen.
+After storage settings and terms confirmation are saved, Check storage reads connection and versioning information. Initial preservation and manual/automatic operation transfer write material and records and read them back. Reconstruction requests retrieve the confirmed source data. Status/storage operations can make read requests. Saved resources can include article text, images, form submissions, member personal data, supported settings, software versions and reconstruction metadata. Configure access appropriately and inform affected users. Terms version, confirmation time and administrator identity are recorded locally.
 
-No analytics or telemetry is sent to the developer. AWS access and credentials are provided by your administrator. There is no separate developer-operated storage service.
+The current recording mode does not run the earlier scheduled Checkpoint/cleanup path. Earlier code remains in the package: if that mode is deliberately used, requested previews/recovery and enabled schedules can make additional S3 requests, and explicitly enabled cleanup can issue deletion requests. These are not steps in the current guide. Keep deletion disabled for the documented workflow.
 
-= Documentation and source =
+Credential providers may contact EC2 instance metadata or STS according to the server's standard SDK configuration. No AWS keys are entered in this plugin's settings. No analytics or telemetry is sent to the developer and there is no developer-operated storage service.
 
-User guide, AWS policies, terms of use (docs/terms-of-use.md; Japanese: docs/terms-of-use-ja.md) and installation/update instructions are included in docs/.
-Source and build tools: https://github.com/ozekihiroshi/ozeki-wordpress-resilience/tree/main/packages/markdown-m1
+= Documentation =
+
+Start with docs/user-guide.md (Japanese: docs/user-guide-ja.md). For updates use docs/install-update.md; for the external worker use docs/construction-operation-guide.md (Japanese: docs/construction-operation-guide-ja.md). See docs/README.md for navigation and docs/terms-of-use.md or docs/terms-of-use-ja.md for operational roles and license provisions.
+
+Current online guides: https://github.com/ozekihiroshi/ozeki-wordpress-resilience/tree/main/packages/markdown-m1/docs
+Source: https://github.com/ozekihiroshi/ozeki-wordpress-resilience/tree/main/packages/markdown-m1
 Support: https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues
-
-
-= Before the first public release =
-
-Saved-data compatibility between prerelease candidates is not guaranteed. Use the same supported version on the source and recovery sites, and create a new trusted Baseline on the healthy source when upgrading. Keep existing originals and history; upgrading does not rewrite them or reconstruct information that was never saved.
 
 == Installation ==
 
-1. Prepare a versioned S3 bucket, dedicated prefix and permissions using docs/aws-setup.md (Japanese: docs/aws-setup-ja.md). Provide standard SDK credentials to PHP.
-2. Upload ozeki-resilience-0.3.3.zip using Plugins > Add New Plugin > Upload Plugin and activate. For an old prerelease in ozeki-wordpress-resilience/, deactivate that copy first; do not activate both. Preserve settings and pending records; see docs/install-update.md.
-3. Open Tools > Resilience. Follow Preparation for protection, choose Protect this site, configure storage with protection and cleanup initially disabled, read the terms and select the confirmation checkbox. Save settings, then Check storage.
-4. Pause editing, judge the source trustworthy, and create a complete initial snapshot (Baseline). Confirm success before enabling protection and saving settings with the terms confirmation.
-5. Monitor confirmed history and pending saves. Follow docs/user-guide.md for Checkpoints, retention and recovery.
+1. Prepare S3 and separate source/recovery permissions using docs/aws-setup.md. Prepare the private workspace and required software using docs/user-guide.md.
+2. Upload the plugin ZIP identified by the README through Plugins > Add New Plugin > Upload Plugin. Use WordPress's replacement/update operation for an existing installation; retain the old ZIP. Deploy the matching worker separately.
+3. In Tools > Resilience, select Protect this site, enter storage coordinates, leave protection/GFS/cleanup off during preparation, confirm the terms, Save settings and Check storage.
+4. Pause editing. In Tools > Resilience recording mode, select Enable new recording and Save mode. In Tools > Construction preservation, confirm the initial-site checkbox and Create initial preservation point. If this mode already has an initial save, follow docs/install-update.md instead of creating another.
+5. Check storage confirmation, material assessment and reference-check results. Privately retain the complete Confirmed reference JSON. Enable protection in Resilience storage settings, confirm terms and save.
+6. Perform a supported normal change and check its individual result and storage confirmation. Use Confirm pending records in storage if needed; see docs/save-resume.md. Do not use the earlier history-number/replacement workflow.
+7. To reconstruct, prepare a private separate destination and read-only source access, select Recover another site, enable the recording mode, confirm destination preparation, paste the confirmed-reference JSON and Queue reconstruction. Start the matching external worker as described in docs/construction-operation-guide.md. Review results before publishing.
 
 == Frequently Asked Questions ==
 
-= Is this a full copy of my server or database? =
-No. It reconstructs documented supported state from a trusted Baseline and confirmed saved history. Checkpoints do not discover untracked live changes. Read the scope and limits above before choosing it for your site.
+= Does installation alone protect my site? =
+No. Prepare storage, explicitly select recording mode, create its initial save and confirm protection and ordinary operation transfer. Only supported operations are covered.
 
-= Does installation protect all site content automatically? =
-No. Configure storage, create a trusted Baseline and enable protection. Only documented content/operations are covered.
+= Should I create another initial save after every update? =
+No. First adoption of this recording mode needs its own initial save. If one already exists, preserve it and the journal. Do not delete state or toggle modes to reset it; inspect interruptions and compatibility before proceeding.
 
-= Is Markdown Documents always required? =
-No. Native-only Baselines/recovery do not require it. If Markdown documents or originals exist, activate the compatible plugin before capture/recovery.
+= Does a partial result mean everything was lost? =
+No. Independent registered resources remain available for private review. The result distinguishes completed work, differences, unresolved dependencies and unknown outcomes. Inspect them without counting missing work as complete.
 
-= Does recovery keep published posts private? =
-No. Saved publication state is restored. Use a designated destination with access restrictions and decide separately when to expose it.
+= Does recovery publish the site? =
+No. WordPress publication states and external exposure are different. Server access controls must cover the whole destination until an administrator reviews and decides to publish it.
 
-= Is a second server always running? =
-No. Prepare a compatible destination when recovery is needed. Python workers, SSH helpers and Docker are not product requirements.
+= Do I need Python or an always-running second server? =
+The matching Python/PHP/WP-CLI worker is required for normal-registration reconstruction. The destination need not run continuously. Docker and SSH are optional deployment methods.
+
+= Can I use unsupported plugins? =
+Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
 
-= 0.3.3 =
-* Keep supported TablePress, Markdown and CF7 embeds usable; preserve Markdown revision source and safe export filenames, declared CF7 Flamingo field mappings and ACF field instructions. Existing originals and history are not rewritten.
-* Share the private workspace path boundary check; allow sibling directories without permitting WordPress-internal staging.
-* Keep protection and initial-save readiness after successful settings migration. On failure, stop only Resilience preservation, retain interruption evidence across retries/reactivation, and guide explicit restart after a new trusted initial save.
-* Keep prepared destination templates and navigation; check the referenced document's viewing conditions when displaying embedded Markdown.
-* Avoid full media reconciliation for revision autosaves and editor lock updates; retain pending work and retry guidance when capture cannot complete.
-* Display history without requiring article titles or statuses; preserve existing recorded values and guide file-access records to complete site recovery.
-* Record file access conditions consistently in initial capture and daily history; preserve held originals across recovery, resaving and repeated recovery. New formats require the updated reader; old files with unknown conditions are not publicly placed.
-* Separate WP-Members page restrictions from file restrictions; preserve supported content when unrelated plugins are installed. Normalize the English default locale during recovery.
-* Guide initial storage setup and check recovery prerequisites, including language packs and required plugins, before changing destination data. Prepare missing items and recheck.
-* Restore declared Flamingo receipt values for continued viewing, resaving and repeated recovery. Existing originals need no migration; receipts already re-saved empty require an earlier original containing their values.
-* Supply safe TablePress runtime defaults without importing archived custom commands.
-* Preserve Markdown reference origins across complete-site recovery and subsequent saves, including untouched documents. New context-dependent recovery points require the updated reader; older readers reject them. Existing originals remain readable and are not rewritten.
-* Record standalone ACF definition changes and deletions in formal history; new recovery points require a compatible updated reader.
-* Restore supported WP-Members field flags, choices and input definitions for continued use after recovery.
-* Preserve mismatched ACF values in originals and report them as not applied, while recovering other valid content.
-* Restore WP-Members version identifiers and page references; use the trusted installed plugin defaults for operational settings not imported from archives.
-* Require a valid nonce for submitted Markdown originals; sanitize and validate recovery and schedule form inputs before use.
-* Recovery destinations reject S3 writes and deletion; show recorded software requirements and practical retry guidance in Japanese and English.
-* Validate recovery references before storage, sanitize nonces, and escape rendered URL attribute changes with the WordPress HTML API.
-* Update AWS SDK; respect host file-modification restrictions during recovery; limit detailed notices to the plugin screen.
-* Preparation distinguishes ACF free, PRO and unused ACF; guides creating an initial save for the current free version. ACF PRO fields are outside protection.
-* Preserve and recover 15 basic ACF free field types on posts/pages, including values, definitions and field-key references.
-* Preserve literal text types and hyphenated field names during ACF recovery.
-* For ACF protection after updating, create a new trusted Baseline with the supported ACF free version active. See docs/acf-free.md.
+= 0.3.5 =
+* Retain unresolved operation records without preventing later independent saves from being confirmed.
+* Continue independent reconstruction targets after individual failures; retain item results and required preparation checks.
+* Retain transfer attempt reasons after success and prevent late notices from downgrading confirmed status.
+* Align source documentation with the normal-registration workflow. This documentation update does not replace the submitted 0.3.5 ZIP.
 
-= 0.3.2 =
-* Setup readiness shows missing conditions and next actions; storage checks use read-only requests.
-* Terms confirmation and a completed first capture guide starting protection.
-* Japanese/English administration screens and updated setup/recovery guides.
-* Existing settings and protection are retained when updating from 0.3.1.
-
-= 0.3.1 =
-* Initial WordPress.org submission candidate based on the current 0.3.1 implementation.
-* Public name and installation directory changed to Ozeki Resilience / ozeki-resilience; stored settings and history keys retained.
+Earlier version-specific verification and release records remain in the repository's docs/releases directory. They are not additional installation steps.

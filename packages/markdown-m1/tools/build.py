@@ -8,9 +8,9 @@ files=[root/x for x in ['ozeki-wordpress-resilience.php','README.md','RAADME-jp.
 files+=list((root/'src').glob('*.php'))
 files.append(root/'src'/'construction-policy.json') # Executable shared contract, not development documentation.
 # Only maintained user instructions belong in the installable package.
-USER_DOCS = ['user-guide','aws-setup','terms-of-use']
+USER_DOCS = ['user-guide','construction-operation-guide','aws-setup','terms-of-use']
 USER_DOCS = [name+suffix+'.md' for name in USER_DOCS for suffix in ['', '-ja']]
-USER_DOCS += ['install-update.md','save-resume.md']
+USER_DOCS += ['README.md','install-update.md','save-resume.md','community-upgrade.md','preservation-and-normal-registration.md']
 files += [root/'docs'/name for name in USER_DOCS]
 files += sorted((root/'docs'/'aws-examples').glob('*.json'))
 def runtime_vendor(file):

@@ -1,29 +1,25 @@
-# Resume unfinished saves / 未完了の保存を再開する
+# Confirm pending transfers / 未転送の記録を確定する
 
 ## English
 
-On the surviving source site, open **Tools → Resilience → Save protection status**. This resumes saving to S3; it does not run recovery on a destination.
+This is source-to-S3 transfer, not destination reconstruction. Use **Tools → Construction preservation** in the selected recording mode.
 
-1. Check the affected content, pending count and failure reason. If history cannot be read, resolve that access problem before judging the save complete.
-2. Correct the storage or access problem. Keep the affected article unchanged and retain pending data while doing so.
-3. Select **Resume history** once. If the response times out, check the history and pending state before retrying.
-4. Confirm that the expected content and related information appear in confirmed history and their pending entries are cleared. One edit can produce separate records for the body and its related information.
-5. If resumption fails, keep the pending data and report the displayed reason through [GitHub Issues](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues), without credentials or private content.
+1. Inspect current transfer status, individual operation outcomes and transfer attempts. Distinguish running work, a competing request that did not start, a failed transfer and confirmed storage.
+2. If a transfer is active, let it finish; do not repeatedly click. For a failure, resolve the recorded storage/access cause while retaining local inputs/results and earlier notices.
+3. Select **Confirm pending records in storage**. If the request times out, inspect the current confirmation and attempts before retrying; timeout alone does not establish transfer failure.
+4. Check **Confirmed in storage**, the confirmed reference, material assessment and remaining reference issues. Retain the complete updated reference JSON privately. Earlier failure reasons remain after successful transfer.
+5. Unknown/rejected operations remain distinguishable from registered operations. A later independent save can confirm without erasing them. An unrecorded change is not repaired by transferring a record that does not exist; inspect the actual content and capture failure before deciding on another normal operation.
 
-**A recorded capture failure with no pending entry needs a different action.** Check the affected content and history, correct the cause, then save that content again. The resume button retries existing pending data; it cannot recreate content that was never captured. A past error can remain visible after unrelated saves succeed.
-
-Recovery uses confirmed saves. If the source is lost before confirmation, recovery retains the previous confirmed version; an unconfirmed new item is not yet included.
+Do not use the earlier **Resume history**/individual recovery buttons for this path. Do not clear locks or gap markers. If transfer remains busy after suspected interruption, confirm the process state and request guidance rather than deleting ownership records. [Main guide](user-guide.md) · [Destination resume](construction-operation-guide.md#interruption-and-retry).
 
 ## 日本語
 
-元サイトが使える場合は、**ツール → Resilience → 投稿などの保存状況** を開きます。S3への保存を再開する操作であり、復旧先への復旧実行とは別です。
+これは保存元からS3への転送であり、復旧先の再構築ではありません。記録方式を選択した状態で **ツール → Construction preservation（構築記録の保全）** を開きます。
 
-1. 対象の内容・未完了件数・失敗理由を確認します。履歴を読み取れない場合は、アクセスの問題を解消してから保存完了を判断します。
-2. 保存先やアクセスの問題を解消します。その間、対象の記事は変更せず、未完了データを残してください。
-3. **未完了の保存を再開**を一度押します。応答が途切れた場合は、履歴と未完了状態を確認してから再操作します。
-4. 対象の内容と付随情報が確定履歴に入り、それぞれの未完了表示が解消したことを確認します。一つの編集でも、本文と付随情報が別々の履歴になることがあります。
-5. 再開できない場合は未完了データを保持し、表示された理由を[GitHub Issues](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)へ報告してください。認証情報や非公開の内容は含めません。
+1. 現在の転送状態、個別の操作結果、転送の実行記録を確認します。実行中、競合で開始しなかった要求、転送失敗、保存先での確定を区別します。
+2. 転送中なら終了を待ち、連打しません。失敗なら記録された保存先・権限等の原因を直し、その間もローカル入力・結果・以前の通知を残します。
+3. **未転送の記録を保存先で確定** を押します。応答が途切れたら、再操作の前に現在の確定状態と実行記録を確認します。タイムアウトだけで転送失敗と断定しません。
+4. **保存先で確定済み**、確定参照、素材の判定、残る参照不足を確認します。更新されたJSON全体を非公開で控えます。成功後も以前の失敗理由は残ります。
+5. 結果不明・拒否された操作を登録成功と区別します。それらを消さずに後続の独立した保存を確定できます。記録されなかった変更は転送だけでは補えないため、実際の内容と取得失敗を確認してから次の通常操作を判断します。
 
-**取得失敗の記録があるのに未完了データがない場合は、操作が異なります。** 対象の内容と履歴を確認し、原因を解消してから、その内容をもう一度保存してください。再開ボタンは既存の未完了データを再送するもので、取得されなかった内容は再作成できません。別の保存が成功しても、過去のエラー記録が残る場合があります。
-
-復旧には確定済みの保存を使います。確定前に元サイトを失った場合、更新は前の確定版まで、新規の内容は未収録となります。
+旧 **未完了の保存を再開**・個別復旧のボタンは使いません。ロックや空白の記録を削除しません。中断が疑われるのに転送中のままなら、所有情報を消さずプロセス状況を確認して対応方法を確認します。[導入ガイド](user-guide-ja.md)・[復旧先の再開](construction-operation-guide-ja.md#interruption-and-retry)。

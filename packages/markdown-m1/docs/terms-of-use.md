@@ -2,7 +2,7 @@
 
 [日本語](terms-of-use-ja.md) · [README](../README.md) · [Setup and recovery guide](user-guide.md)
 
-Updated October 28, 2026. Applies to Ozeki Resilience 0.3.3.
+Operational guidance updated November 30, 2026 for the 0.3.5 normal-registration path. License, warranty and liability provisions are unchanged.
 
 This document summarizes operational roles and the license provisions on warranty and liability. The [README coverage table](../README.md#what-remains-and-what-you-can-recover) describes what the product preserves and restores.
 
@@ -14,7 +14,7 @@ The software is provided under **GPL-2.0-or-later**. Rights and conditions for u
 
 Use the product with sites and storage you are authorized to manage. The administrator prepares WordPress and AWS, selects content to protect, creates the initial capture and checks that saving has completed. See the [user guide](user-guide.md) for requirements and procedures.
 
-Users prepare destination administrator access, external service connections and protection for assets outside the product's scope. Select a recovery point and inspect the restored content before making the destination public. The administrator also selects retention and cleanup settings.
+Users prepare destination administrator access, external service connections and protection for assets outside the product's scope. Select a recovery point and inspect the restored content before making the destination public. Preserve source originals and history; keep GFS and automatic cleanup disabled in the current recording workflow. There is no resource-selection screen: use the documented supported scope and inspect item-level findings.
 
 ## 3. Stored data and external services
 

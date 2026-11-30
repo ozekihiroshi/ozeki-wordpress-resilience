@@ -24,10 +24,10 @@ An AWS administrator performs these steps with provisioning privileges, not with
 1. In S3, select a bucket approved for this site's recovery assets, or create one in your chosen region. Use a dedicated prefix; keep Block Public Access enabled and ACLs disabled (Bucket owner enforced). This data does not need public access.
 2. Under **Properties → Bucket Versioning → Edit**, enable versioning. Record the region and owner. Do not suspend versioning after use. [AWS versioning instructions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/manage-versioning-examples.html).
 3. For this example use default encryption **SSE-S3**. Do not substitute SSE-KMS without also designing its key policy, read/write permissions and key availability at recovery time.
-4. Review **Management → Lifecycle rules**. No rule may expire current/noncurrent versions or move needed resources into a restore-required archive independently of the product's retained chains. Do not delete originals by their age: an old image may still be required by a recent point. The product's cleanup is aware of those relationships; S3 age-based expiry is not.
+4. Review **Management → Lifecycle rules**. No rule may expire current/noncurrent versions or move needed resources into a restore-required archive independently of the product's retained chains. Do not delete originals by their age: an old image may still be required by a recent point. The current recording workflow does not enable product cleanup; retain required originals and records. S3 age-based expiry does not understand those relationships.
 5. Decide whether to use optional Object Lock before starting. The simple example requests no lock (`retention_days=0`). If you choose locks, the bucket must support Object Lock and the configured days must suit your retention plan. Defaults/existing locks can delay deletion after product expiry; changing the plugin to zero does not shorten them. The product never bypasses retention/Legal Hold. Enabling Object Lock is a lasting bucket choice, not a harmless toggle. [AWS Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html).
 
-Versioning alone is not protection against authorized fixed-version deletion. Conversely, expiration of a lock does not itself delete a resource. GFS retention and the detailed-history window decide product eligibility; AWS lock state and IAM decide whether a deletion is possible.
+Versioning alone is not protection against authorized fixed-version deletion. Conversely, expiration of a lock does not itself delete a resource. The current recording mode bypasses the earlier GFS/cleanup path; keep deletion disabled. AWS lock state and IAM still govern whether an authorized deletion is possible.
 
 ## 3. Set up standard EC2 authentication
 
@@ -43,8 +43,8 @@ Download a complete file, replace the worksheet values throughout, and paste the
 
 | Complete file | Purpose |
 |---|---|
-| [source-no-delete.json](aws-examples/source-no-delete.json) | Saving, readback, Checkpoint creation and full retention preview; explicit fixed-version deletion deny. Start here. |
-| [source-with-cleanup.json](aws-examples/source-with-cleanup.json) | Same operations plus fixed-version deletion in the exact site prefix. Use only when enabling policy-based cleanup. |
+| [source-no-delete.json](aws-examples/source-no-delete.json) | Initial preservation, operation transfer and read-back; explicit fixed-version deletion deny. Use this for the current source workflow. |
+| [source-with-cleanup.json](aws-examples/source-with-cleanup.json) | Earlier cleanup-path policy, retained for compatibility; NOT selected by this current workflow. Adds fixed-version deletion permission. |
 | [recovery-read-only.json](aws-examples/recovery-read-only.json) | Listing, original/fixed-version reading and lock inspection; explicit object mutation deny. Use on the destination. |
 
 Both source variants allow PutObjectRetention for optional locks; neither permits Legal Hold changes or retention bypass. The cleanup variant still denies unversioned DeleteObject, so it does not create deletion markers as a substitute for removing reviewed versions. ListBucket/ListBucketVersions are restricted by `s3:prefix` on the bucket ARN; object actions use the site-object ARN. There is no IAM action called HeadObject: the relevant GetObject/GetObjectVersion permission supplies it. [AWS S3 operation permissions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html).
@@ -55,7 +55,7 @@ Console procedure:
 2. If a dedicated Resilience policy exists, open it and choose **Edit → JSON**. Replace its entire document with the chosen, substituted file. For a managed policy save the new version as default; for an inline policy save the edit. Do not create a second policy at every change.
 3. If this is the first setup and no dedicated policy exists, add **one** product-specific inline policy using the full JSON. Later changes replace that same policy. Do not overwrite a shared policy containing unrelated service permissions; first have its owner separate the product-specific scope.
 4. Review the exact bucket, prefix and actions before saving. No `s3:*`, all-bucket ARN, IAM management action, or bypass is needed.
-5. To enable cleanup later, replace **source-no-delete** with **source-with-cleanup** in the same policy. Any separate explicit Deny covering the prefix still wins: an Allow cannot cancel it. Do not remove a broader shared Deny blindly; have the administrator resolve the scope. The recovery role stays read-only.
+5. Keep source-no-delete for this workflow. Do not grant cleanup permissions merely because an older guide mentions retention. Other explicit Deny statements still apply; do not remove shared safeguards as a workaround. The recovery role stays read-only.
 
 These samples do not set S3 Lifecycle, change bucket configuration or grant EC2/IAM administration. They do not modify bucket policies. Full S3 console navigation may need extra user-console permissions; do not broaden the product's role just to browse the console root.
 
@@ -63,7 +63,7 @@ These samples do not set S3 Lifecycle, change bucket configuration or grant EC2/
 
 On the recovery destination, keep protection, schedules and cleanup off. Save the destination settings, use **Check storage**, then follow the [recovery preparation steps](user-guide.md#6-recover-onto-a-separate-wordpress). The complete read-only policy above belongs on the recovery role, never the source saving role. Reading S3 successfully does not by itself confirm that the required software and language packs are installed.
 
-Return to [installation and Baseline](user-guide.md#3-create-the-first-baseline). After saving settings, a successful complete initial snapshot demonstrates that the product runtime can write and fixed-version read the captured set. A confirmed normal edit checks history; a preview checks full-version/lock-reading access without deletion. Later confirm a restore with the separate read-only destination. Do not claim any of these checks succeeded merely because a policy was saved or `aws sts get-caller-identity` works in another session.
+Return to [initial preservation](user-guide.md#3-select-the-recording-mode-and-create-the-initial-save). Check initial storage confirmation, the saved reference and material findings. A confirmed normal operation checks transfer of its input/result. Then use that reference on the separate read-only destination and check registration, content and actual use. Do not claim any of these checks succeeded merely because a policy was saved or `aws sts get-caller-identity` works in another session.
 
 If AccessDenied appears, record the operation and exact scope. Check the runtime identity, policy substitutions, explicit Deny, bucket/KMS conditions and environment credentials. Never use AdministratorAccess as the product's error workaround. A lock with an unexpired date/Legal Hold is a blocked deletion condition, not a request to bypass it. Unknown/network errors are not treated as “no lock.”
 
