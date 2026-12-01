@@ -54,11 +54,11 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.5 is submitted to WordPress.org and awaiting the review team's response. Publication has not been approved.**
+**0.3.6 is the current review candidate. Upload acceptance is not yet confirmed; publication has not been approved.**
 
-The documentation-only corrected package `ozeki-resilience-0.3.5-docs.1.zip` was accepted for review, and the original review thread was replied to. Executable files and the matching worker are unchanged. [Comparison and submission record](docs/releases/wordpress-org-035-docs1.md).
+The input-boundary corrections passed focused checks, normal authenticated HTTP operations and isolated installation/update checks. WordPress.org returned HTTP 502 followed by a previous-upload-processing message; the review reply is held until acceptance is confirmed. [Checks and submission status](docs/releases/wordpress-org-036.md). Earlier submitted packages remain preserved.
 
-1. Obtain the [submitted plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5), not GitHub's source archive.
+1. Obtain the [candidate plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6), not GitHub's source archive.
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).
 3. Configure preservation, create an initial Baseline and confirm protection. Activation alone does not protect a site.
 4. Check recorded operations and results during ordinary use. Prepare and exercise reconstruction before you need it in an emergency.

@@ -54,11 +54,11 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**0.3.5はWordPress.orgへ提出済みで、審査担当者の回答待ちです。公開承認済みではありません。**
+**現行候補は0.3.6です。アップロード受付は未確認で、公開承認済みではありません。**
 
-文書のみを訂正した `ozeki-resilience-0.3.5-docs.1.zip` の更新受付と元の審査メールへの返信送信を確認しました。実行コードと対応実行器は変更していません。[差分と提出記録](docs/releases/wordpress-org-035-docs1.md)。
+入力境界の修正について、限定した試験・通常HTTP操作・隔離環境での導入更新を確認しました。WordPress.orgは502、その後は前回アップロードの処理中と表示しており、受付確認まで審査メール返信を保留しています。[確認結果と申請状況](docs/releases/wordpress-org-036.md)。以前の提出物は保全しています。
 
-1. [提出したプラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5)を取得します。GitHubのソースアーカイブは使用しません。
+1. [候補プラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6)を取得します。GitHubのソースアーカイブは使用しません。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
 3. 保存設定、初回保存、保護状態の確認を行います。有効化だけでは保護は始まりません。
 4. 通常利用の記録と結果を確認します。緊急時に必要になる前に、再構築の準備と利用確認を行ってください。
