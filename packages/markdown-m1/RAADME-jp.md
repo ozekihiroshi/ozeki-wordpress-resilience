@@ -54,9 +54,9 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**0.3.5はWordPress.orgへ提出済みで、審査担当者の回答待ちです。公開承認済みではありません。**
+**0.3.6はWordPress.orgの既存申請更新用として準備した版です。公開承認済みではありません。**
 
-1. [提出したプラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5)を取得します。GitHubのソースアーカイブは使用しません。
+1. [申請用プラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6)を取得します。GitHubのソースアーカイブは使用しません。
 2. [導入・復旧ガイド](docs/user-guide-ja.md)と[AWSの準備](docs/aws-setup-ja.md)に従って環境を整えます。
 3. 保存設定、初回保存、保護状態の確認を行います。有効化だけでは保護は始まりません。
 4. 通常利用の記録と結果を確認します。緊急時に必要になる前に、再構築の準備と利用確認を行ってください。
@@ -68,7 +68,7 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 - [導入・復旧](docs/user-guide-ja.md)
 - [AWSの準備](docs/aws-setup-ja.md)
 - [利用条件](docs/terms-of-use-ja.md)
-- [申請状況と確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md)
+- [申請状況と確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-036.md)
 - [質問・不具合の報告](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 操作、期待した結果、実際の結果、使用した版を記載してください。Issuesは公開されるため、認証情報や非公開の内容は記載しないでください。

@@ -1,0 +1,39 @@
+<?php
+require __DIR__.'/construction-management.php';
+use OzekiResilience\M1\{ConstructionCapture as Capture,ConstructionOperations as O,ConstructionJournal as J,ConstructionTransfer as T};
+function wp_unslash($v){return $v;}
+function sanitize_key($v){return strtolower(preg_replace('/[^a-zA-Z0-9_-]/','',$v));}
+function sanitize_file_name($v){return preg_replace('/[^a-zA-Z0-9_.-]/','',$v);}
+function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
+$options=[];$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/admin-post.php'];
+$_POST=['action'=>'ozmd_import_document','unexpected_secret'=>'must-not-persist'];$_GET=['page'=>'other','extra'=>'must-not-persist'];$_FILES=[];
+$c=new Capture();$c->adminBefore();
+check(O::read()['entries']===[],'Unauthenticated request persisted');
+$c->adminBefore('ozmd_import_document',false);
+check(O::read()['entries']===[],'Failed owner nonce persisted');
+$c->adminBefore('unrelated-valid-action',1);
+check(O::read()['entries']===[],'Unrelated valid nonce authorized capture');
+$c->adminBefore('ozmd_import_document',1);
+$e=O::read()['entries'][0];
+check($e['input']['body']===['action'=>'ozmd_import_document']&&$e['input']['query']===[],'Undeclared request values persisted');
+$c->shutdown();check(O::read()['entries'][0]['state']==='attempting','No owner result claimed success');
+foreach([
+ ['key'=>'unrelated','version'=>'v','sha256'=>str_repeat('a',64)],
+ ['key'=>'construction-experiment/'.str_repeat('a',64).'/commits/'.str_repeat('b',64).'.json','version'=>'','sha256'=>str_repeat('c',64)],
+] as $ref)check(rejects(fn()=>T::reference($ref)),'Malformed commit accepted');
+$ref=['key'=>'construction-experiment/'.str_repeat('a',64).'/commits/'.str_repeat('b',64).'.json','version'=>'v+/_=-.1','sha256'=>str_repeat('c',64)];
+check(T::reference($ref)===$ref,'Valid commit changed');
+check(rejects(fn()=>T::reference($ref+['extra'=>'must-not-persist'])),'Extra commit fields accepted');
+check(rejects(fn()=>T::reference(['key'=>[],'version'=>'v','sha256'=>str_repeat('c',64)])),'Array key accepted');
+$raw="## Raw\n<script>literal()</script> [download id=4] \\path & value";
+$selected=OzekiResilience\M1\ConstructionInput::rest(['content'=>$raw,'password'=>'content-password','extra_secret'=>'not-an-asset'],'/wp/v2/pages/9');
+check($selected===['content'=>$raw,'password'=>'content-password'],'Original or content access password changed');
+check(OzekiResilience\M1\ConstructionInput::rest(['name'=>'Category','parent'=>4,'secret'=>'omit'],'/wp/v2/categories')===['name'=>'Category','parent'=>4],'Category input lost');
+check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>"bad\0text"],['content'])),'NUL accepted');
+check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>new stdClass()],['content'])),'Object accepted');
+$member=OzekiResilience\M1\ConstructionInput::admin(['email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'user-new.php','',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
+check($member===['email'=>'member@example.test','department'=>'Power'],'Member password recorded or ordinary field lost');
+$options=[];$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
+(new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Core nonce authorized invalid metabox nonce');
+$_POST=['action'=>'editpost','post_ID'=>[]];(new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Malformed route captured');
+echo "PASS owner/metabox nonce boundary, minimal input, raw source/access password, category input, malformed input, unknown outcome, exact commit reference\n";

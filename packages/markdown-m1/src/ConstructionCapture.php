@@ -6,6 +6,7 @@ if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/ConstructionOperations.php';
 require_once __DIR__.'/ReceiptInputs.php';
 require_once __DIR__.'/ConstructionResultReferences.php';
+require_once __DIR__.'/ConstructionInput.php';
 
 /** Opt-in isolated observer of actual requests; never invoked by a test driver per operation. */
 final class ConstructionCapture {
@@ -29,20 +30,22 @@ final class ConstructionCapture {
                     ConstructionJournal::gap('recording_failed',['handler'=>$method]);
                     update_option('ozeki_resilience_construction_preservation_v1_notice','incomplete',false);
                 }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
-                return in_array($method,['restBefore','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
+                return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
             }
         };
     }
     public function boot(): void {
         if(!ConstructionMode::enabled())throw new \RuntimeException('Isolated construction experiment only');
         if(self::$booted)return;self::$booted=true;
-        add_filter('rest_request_before_callbacks',$this->guarded('restBefore'),PHP_INT_MAX,3);
+        // WordPress calls this only AFTER the endpoint's permission callback.
+        add_filter('rest_dispatch_request',$this->guarded('restDispatch'),PHP_INT_MAX,4);
         add_filter('rest_request_after_callbacks',$this->guarded('restAfter'),PHP_INT_MAX,3);
         add_action('ozeki_resilience_before_save_rejected',$this->guarded('beforeSaveRejected'));
         add_filter('pre_update_option',$this->guarded('optionBefore'),PHP_INT_MAX,3);
-        // WP-Members executes field updates from load_admin() on init, before
-        // core admin_init. Capture the request before any normal handler runs.
-        add_action('init',$this->guarded('adminBefore'),PHP_INT_MIN);
+        // Observe the owning handler's standard nonce verification, not init.
+        // Failed checks also fire these hooks: the result must be successful.
+        add_action('check_admin_referer',$this->guarded('adminBefore'),PHP_INT_MAX,2);
+        add_action('check_ajax_referer',$this->guarded('adminBefore'),PHP_INT_MAX,2);
         add_action('wp_after_insert_post',function($id,$p,$update,$before){
             // Block-theme styles/navigation belong to the prepared environment,
             // not this stream (classic nav_menu_item is covered separately).
@@ -59,6 +62,12 @@ final class ConstructionCapture {
         add_action('user_register',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('profile_update',fn($id)=>$this->effect('user',['id'=>$id]),PHP_INT_MAX);
         add_action('acf/import_field_group',[$this,'acfImported'],PHP_INT_MAX);
+        // The admin import tool has already consumed/verified its nonce here.
+        // This public ACF filter precedes its normal database registration.
+        add_filter('acf/prepare_field_group_for_import',function($group){
+            if(($_POST['_acf_nonce']??null)===false)$this->guarded('adminBefore')('acf.import.validated',true);
+            return $group;
+        },PHP_INT_MAX);
         add_action('tablepress_event_saved_table',fn($id)=>$this->effect('table-saved',['id'=>(string)$id]),PHP_INT_MAX);
         foreach(['added_option','updated_option'] as $hook)add_action($hook,function($key){if(in_array($key,['wpmembers_settings','wpmembers_fields'],true))$this->effect('option',['name'=>$key]);},PHP_INT_MAX);
         foreach(['created_term','edited_term','delete_term'] as $hook)add_action($hook,function($id,$tt,$taxonomy){
@@ -121,16 +130,17 @@ final class ConstructionCapture {
         $keys=[];foreach($groups as $group){if(!is_array($group)||empty($group['key'])||isset($keys[$group['key']]))return false;$keys[$group['key']]=true;}
         $expected=array_keys($keys);$actual=array_keys($this->importedGroups);sort($expected);sort($actual);return $expected===$actual;
     }
+    public function restDispatch($result,$request,$route,$handler) {
+        return $this->restBefore($result,$handler,$request);
+    }
     public function restBefore($response,$handler,$request) {
         if($this->active!==null || $response!==null || !current_user_can('manage_options') || !in_array($request->get_method(),['POST','PUT','PATCH','DELETE'],true))return $response;
         $route=$request->get_route();
         if(!preg_match('~^/(wp/v2/(posts|pages|media|categories)(/\d+)?|wp/v2/media/\d+/edit|contact-form-7/v1/contact-forms(/\d+)?)$~D',$route))return $response;
         $this->kind='rest';$this->restRequest=spl_object_id($request);$this->effects=[];$p=$request->get_json_params()??$request->get_body_params();
-        $body=self::withoutCredentials($p);
-        // REST posts/pages use "password" for content access, not account login.
-        if(preg_match('~^/wp/v2/(posts|pages)(/\d+)?$~D',$route)&&array_key_exists('password',$p))$body['password']=$p['password'];
+        $body=ConstructionInput::rest($p,$route);
         $input=['actor'=>get_current_user_id(),'route'=>$route,'method'=>$request->get_method(),'body'=>$body];
-        if($request->get_method()==='DELETE')$input['query']=self::withoutCredentials($request->get_query_params());
+        if($request->get_method()==='DELETE')$input['query']=ConstructionInput::select($request->get_query_params(),['force']);
         if($route==='/wp/v2/media'){
             $raw=$request->get_body();$disposition=$request->get_header('content-disposition');
             if(strlen($raw)>5*1024*1024)throw new \RuntimeException('Isolated media capture limit');
@@ -158,24 +168,45 @@ final class ConstructionCapture {
         ConstructionOperations::finish($this->active,['response'=>$data,'effects'=>$this->effects,'reference_values'=>$ok&&is_array($data)?ConstructionResultReferences::read($request->get_route(),$data):[]],$ok);
         $this->active=null;$this->kind=null;return $response;
     }
-    public function adminBefore(): void {
-        if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!current_user_can('manage_options'))return;
-        $p=wp_unslash($_POST);$action=(string)($p['action']??'');$path=basename($_SERVER['SCRIPT_NAME']??'');$page=(string)($_GET['page']??'');
-        $known=($path==='post.php'&&$action==='editpost') || ($path==='admin-post.php'&&$action==='ozmd_import_document')
-            || ($page==='wpmem-settings'&&isset($p['wpmem_admin_a']))
-            || ($path==='user-new.php'&&$action==='createuser') || ($path==='user-edit.php'&&$action==='update')
-            || ($path==='admin-post.php'&&$action==='tablepress_import') || ($path==='admin-ajax.php'&&$action==='tablepress_save_table')
-            || ($page==='acf-tools'&&isset($p['import_type']));
-        if(!$known)return;
-        $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($p['ozmd_source'])?['id'=>(int)($p['post_ID']??0),'source'=>(string)$p['ozmd_source']]:null;
-        $files=[];foreach($_FILES as $key=>$f){if(!is_array($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
+    public function adminBefore($verifiedAction=null,$verified=false): void {
+        if($this->active!==null||!in_array($verified,[true,1,2],true)||!is_string($verifiedAction)||(($_SERVER['REQUEST_METHOD']??'')!=='POST')||!current_user_can('manage_options'))return;
+        // Read routing controls only after the owner's verification notification.
+        $action=isset($_POST['action'])&&is_string($_POST['action'])?sanitize_key(wp_unslash($_POST['action'])):'';
+        $path=basename(is_string($_SERVER['SCRIPT_NAME']??null)?$_SERVER['SCRIPT_NAME']:'');
+        $page=isset($_GET['page'])&&is_string($_GET['page'])?sanitize_key(wp_unslash($_GET['page'])):'';
+        $expected=null;$capability=null;$object=null;
+        $postId=$_POST['post_ID']??null;$userId=$_POST['user_id']??null;
+        if($path==='post.php'&&$action==='editpost'&&(is_string($postId)||is_int($postId))&&ctype_digit((string)$postId)){$object=(int)$postId;$expected='update-post_'.$object;$capability='edit_post';}
+        elseif($path==='admin-post.php'&&$action==='ozmd_import_document'){$expected='ozmd_import_document';$capability='edit_posts';}
+        elseif($page==='wpmem-settings'&&is_string($_POST['wpmem_admin_a']??null))$expected=match($_POST['wpmem_admin_a']){'update_settings'=>'wpmem-update-settings','add_field','edit_field'=>'wpmem_add_field',default=>null};
+        elseif($path==='user-new.php'&&$action==='createuser'){$expected='create-user';$capability='create_users';}
+        elseif($path==='user-edit.php'&&$action==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
+        elseif($path==='admin-post.php'&&$action==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
+        elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=$_POST['tablepress']['id'];$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
+        elseif($page==='acf-tools'&&($_POST['import_type']??null)==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
+        if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;
+        // Core's post nonce does not authorize another plugin's metabox input.
+        // Use WordPress's verifier, without calling/consuming the plugin helper.
+        foreach(['ozmd_source'=>['ozmd_source_nonce','ozmd_save_markdown_source'],'acf'=>['_acf_nonce','post'],'wpmem_block'=>['wpmem_block_meta_nonce','wpmem_block_meta_nonce']] as $field=>[$nonce,$nonceAction]){
+            if($path==='post.php'&&isset($_POST[$field])&&(!is_string($_POST[$nonce]??null)||!wp_verify_nonce(wp_unslash($_POST[$nonce]),$nonceAction)))return;
+        }
+        $p=wp_unslash($_POST);
+        if(isset($p['ozmd_source'])&&!is_string($p['ozmd_source']))throw new \RuntimeException('Invalid Markdown source type');
+        $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($p['ozmd_source'])?['id'=>(int)$postId,'source'=>$p['ozmd_source']]:null;
+        $fileKeys=$action==='ozmd_import_document'?['ozmd_file']:($page==='acf-tools'?['acf_import_file']:[]);
+        $files=[];foreach(array_intersect_key($_FILES,array_flip($fileKeys)) as $key=>$f){if(is_array($f)&&is_string($f['name']??null)&&is_string($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
             if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds development limit');
-            $files[$key]=['name'=>$f['name'],'base64'=>base64_encode(file_get_contents($f['tmp_name']))];
+            $name=sanitize_file_name(wp_basename($f['name']));
+            if($name===''||!preg_match($key==='ozmd_file'?'/\.(md|markdown)$/iD':'/\.json$/iD',$name))throw new \RuntimeException('Invalid import filename');
+            $bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \RuntimeException('Cannot read captured upload');
+            $files[$key]=['name'=>$name,'base64'=>base64_encode($bytes)];
         }}
         $fields=[];if(isset($p['acf'])&&is_array($p['acf'])&&function_exists('acf_get_field'))foreach($p['acf'] as $key=>$unused){$field=acf_get_field($key);if($field)$fields[$key]=['key'=>$field['key'],'type'=>$field['type']];}
-        $nonceFields=array_values(array_filter(array_keys($p),fn($key)=>stripos((string)$key,'nonce')!==false));
+        $nonceFields=array_values(array_intersect(['_wpnonce','_ajax_nonce','_wpnonce_create-user','_acf_nonce','ozmd_source_nonce','wpmem_block_meta_nonce'],array_keys($p)));
         $memberFields=[];if(in_array($path,['user-new.php','user-edit.php'],true))foreach((array)get_option('wpmembers_fields',[]) as $f)if(is_array($f)&&isset($f[2],$f[3])&&array_key_exists($f[2],$p))$memberFields[$f[2]]=['type'=>$f[3]];
-        $this->kind='admin';$this->active=ConstructionOperations::begin('admin',['actor'=>get_current_user_id(),'path'=>$path,'query'=>self::withoutCredentials(wp_unslash($_GET)),'body'=>self::withoutCredentials($p),'files'=>$files,'field_contracts'=>$fields,'member_fields'=>$memberFields,'nonce_fields'=>$nonceFields]);
+        $body=ConstructionInput::admin($p,$path,$page,$memberFields);
+        $query=in_array($page,['wpmem-settings','acf-tools'],true)?['page'=>$page]:[];
+        $this->kind='admin';$this->active=ConstructionOperations::begin('admin',['actor'=>get_current_user_id(),'path'=>$path,'query'=>$query,'body'=>$body,'files'=>$files,'field_contracts'=>$fields,'member_fields'=>$memberFields,'nonce_fields'=>$nonceFields]);
     }
     public function shutdown(): void {
         if($this->active===null || $this->kind!=='admin')return;

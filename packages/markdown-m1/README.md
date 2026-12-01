@@ -54,9 +54,9 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.5 is submitted to WordPress.org and awaiting the review team's response. Publication has not been approved.**
+**0.3.6 is prepared for the existing WordPress.org review. Publication has not been approved.**
 
-1. Obtain the [submitted plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.5), not GitHub's source archive.
+1. Obtain the [review candidate plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6), not GitHub's source archive.
 2. Follow the [setup and recovery guide](docs/user-guide.md) and [AWS preparation](docs/aws-setup.md).
 3. Configure preservation, create an initial Baseline and confirm protection. Activation alone does not protect a site.
 4. Check recorded operations and results during ordinary use. Prepare and exercise reconstruction before you need it in an emergency.
@@ -68,7 +68,7 @@ Use matching supported plugin/worker versions. Transfer format 3 requires the up
 - [Setup and recovery](docs/user-guide.md)
 - [AWS preparation](docs/aws-setup.md)
 - [Terms of use](docs/terms-of-use.md)
-- [Submission and verification scope](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md)
+- [Submission and verification scope](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-036.md)
 - [Questions and bug reports](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 Describe the operation, expected result, actual result and versions. Issues are public; omit credentials and private content.

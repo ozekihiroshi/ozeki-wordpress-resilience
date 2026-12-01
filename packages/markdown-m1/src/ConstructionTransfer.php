@@ -8,6 +8,14 @@ require_once __DIR__.'/ConstructionReferenceReview.php';
 /** Separate experimental stream: old originals/history are never changed or reinterpreted. */
 final class ConstructionTransfer {
     public function __construct(private Store $store){}
+    /** A queue input is an exact commit reference, not arbitrary S3 arguments. */
+    public static function reference(mixed $ref): array {
+        if(!is_array($ref)||count($ref)!==3||!isset($ref['key'],$ref['version'],$ref['sha256'])
+            ||!is_string($ref['key'])||!preg_match('~^construction-experiment/[a-f0-9]{64}/commits/[a-f0-9]{64}\.json$~D',$ref['key'])
+            ||!is_string($ref['version'])||$ref['version']==='null'||!preg_match('~^[A-Za-z0-9+/_=.-]{1,1024}$~D',$ref['version'])
+            ||!is_string($ref['sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$ref['sha256']))throw new \RuntimeException('Invalid construction commit reference');
+        return ['key'=>$ref['key'],'version'=>$ref['version'],'sha256'=>$ref['sha256']];
+    }
     public function flush(array $packet,array $journal): array {
         ConstructionOperations::afterInitialSave($packet['construction_anchor'],$packet['manifest'],$packet['files'],$journal,true);
         $base='construction-experiment/'.hash('sha256',Store::json($packet['construction_anchor'])).'/';
@@ -41,6 +49,7 @@ final class ConstructionTransfer {
         $this->load($ref);return $ref;
     }
     public function load(array $ref,bool $allowUnavailableAssets=false): array {
+        $ref=self::reference($ref);
         $c=json_decode($this->store->get($ref),true,512,JSON_THROW_ON_ERROR);
         if(!in_array($c['schema']??'',['owr-construction-commit-experiment-1','owr-construction-commit-experiment-2','owr-construction-commit-experiment-3'],true))throw new \RuntimeException('Unknown construction commit');
         $i=json_decode($this->store->get($c['initial']),true,512,JSON_THROW_ON_ERROR);
