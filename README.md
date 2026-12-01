@@ -54,9 +54,9 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.6 is the current review candidate. Upload acceptance is not yet confirmed; publication has not been approved.**
+**0.3.6 is submitted to WordPress.org and awaiting the review team's response. Publication has not been approved.**
 
-The input-boundary corrections passed focused checks, normal authenticated HTTP operations and isolated installation/update checks. WordPress.org returned HTTP 502 followed by a previous-upload-processing message; the review reply is held until acceptance is confirmed. [Checks and submission status](docs/releases/wordpress-org-036.md). Earlier submitted packages remain preserved.
+The input-boundary corrections passed focused checks, normal authenticated HTTP operations and isolated installation/update checks. The retry was accepted on December 1, 2026, and the original review email was replied to. [Checks and submission status](docs/releases/wordpress-org-036.md). Earlier submitted packages remain preserved.
 
 1. Obtain the [candidate plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6), not GitHub's source archive.
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).

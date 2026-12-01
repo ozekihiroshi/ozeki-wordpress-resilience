@@ -54,9 +54,9 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**現行候補は0.3.6です。アップロード受付は未確認で、公開承認済みではありません。**
+**0.3.6はWordPress.orgへ提出済みで、審査担当者の回答待ちです。公開承認済みではありません。**
 
-入力境界の修正について、限定した試験・通常HTTP操作・隔離環境での導入更新を確認しました。WordPress.orgは502、その後は前回アップロードの処理中と表示しており、受付確認まで審査メール返信を保留しています。[確認結果と申請状況](docs/releases/wordpress-org-036.md)。以前の提出物は保全しています。
+入力境界の修正について、限定した試験・通常HTTP操作・隔離環境での導入更新を確認しました。2026年12月1日の再アップロード受付と、元の審査メールへの返信送信を確認しました。[確認結果と申請状況](docs/releases/wordpress-org-036.md)。以前の提出物は保全しています。
 
 1. [候補プラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6)を取得します。GitHubのソースアーカイブは使用しません。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
