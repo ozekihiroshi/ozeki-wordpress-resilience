@@ -34,6 +34,7 @@ final class ConstructionJob {
         return $s;
     }
     public function queue(array $ref): array {
+        $ref=ConstructionTransfer::reference($ref);
         ConstructionPreparation::requireReady();
         if(get_option(self::KEY,null)!==null)throw new \RuntimeException('Existing reconstruction job must not be replaced');
         $kit=(new ConstructionTransfer($this->store))->load($ref,true);

@@ -4,6 +4,7 @@ namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPolicy.php';
 require_once __DIR__.'/ConstructionSafety.php';
+require_once __DIR__.'/ConstructionInput.php';
 
 /** Only source-observed arguments. Unknown semantics remain incomplete. */
 final class ConstructionPluginContract {
@@ -93,7 +94,7 @@ final class ConstructionPluginContract {
                 $c=self::memberPageUrls($c);
                 if(!empty($b['wpmem_settings_cssurl']))$c['reasons'][]='Member URL requires a source URL contract: cssurl';
             }else{
-                self::keys($b,['wpmem_admin_a','add_name','add_option','add_type','add_placeholder','add_pattern','add_title','add_timestamp_display','add_min','add_max','add_rows','add_cols','add_file_value','add_checkbox_label','add_checked_value','add_delimiter_value','add_dropdown_value','add_radio_value','add_hidden_value','add_terms_check_href','add_order_id','add_display','add_required','add_profile','add_checked_default','field_arr'],$c);
+                self::keys($b,ConstructionInput::FIELD,$c);
                 if($b['wpmem_admin_a']==='edit_field'){
                     // The ordinary form emits meta_key, not a database/array index.
                     $c['definition_target']=['type'=>'member-field-key','key'=>$b['field_arr']??null];
@@ -106,7 +107,7 @@ final class ConstructionPluginContract {
             if($path==='user-edit.php'){$c['target']=['type'=>'user','id'=>(int)($b['user_id']??0)];self::ref($c,['body','user_id'],'user',$b['user_id']??null);}
             $c['password_policy']='new-account-reset';
             if(isset($b['checkuser_id']))$c['destination_actor_paths']=[['body','checkuser_id']];
-            $allowed=['action','from','checkuser_id','admin_color','admin_bar_front','locale','user_login','role','first_name','last_name','nickname','display_name','email','url','description','user_id','pw_weak'];
+            $allowed=ConstructionInput::USER;
             if(self::emptyApplicationPasswordControl($b))$allowed[]='new_application_password_name';
             foreach($i['member_fields']??[] as $key=>$f){if(in_array($f['type'],['text','textarea','email','url','number','select','radio','checkbox'],true))$allowed[]=$key;else $c['reasons'][]='Member value needs a source type contract: '.$key;}
             self::keys($b,$allowed,$c);
@@ -117,7 +118,7 @@ final class ConstructionPluginContract {
             foreach(['post_parent'=>'post','post_author_override'=>'user','_acf_post_id'=>'post'] as $key=>$type)if(!empty($b[$key]))self::ref($c,['body',$key],$type,$b[$key]);
             // user_ID is the executing administrator, not the content's author.
             $c['destination_actor_paths']=[['body','user_ID']];
-            self::keys($b,['action','post_ID','post_type','post_title','post_name','post_status','post_password','post_author_override','post_parent','content','post_content','excerpt','comment_status','ping_status','user_ID','original_post_status','edit_date','aa','mm','jj','hh','mn','ss','ozmd_source','acf','_acf_screen','_acf_post_id','wpmem_block'],$c);
+            self::keys($b,ConstructionInput::POST,$c);
             foreach(['content','post_content','excerpt','ozmd_source'] as $key)if(isset($b[$key]))ConstructionEmbeds::capture((string)$b[$key],['body',$key],$c,$key==='ozmd_source'?'markdown':'html');
             if(isset($b['acf']))foreach($b['acf'] as $key=>$value){
                 $field=$i['field_contracts'][$key]??null;

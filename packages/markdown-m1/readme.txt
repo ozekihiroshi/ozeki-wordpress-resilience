@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.5
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 = Current availability and compatibility =
 
-0.3.5 is submitted to WordPress.org and awaiting the review team's response; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. This documentation-corrected package retains the same 0.3.5 executable files. Earlier submission artifacts remain preserved separately.
+0.3.6 is prepared for the existing WordPress.org review; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. Earlier submission artifacts remain preserved separately.
 
 Enable the recording mode explicitly through Tools > Resilience recording mode. Existing source settings and earlier originals/history are retained. The selected mode does not run the earlier save interception and replacement recovery entry points alongside it. It also bypasses the earlier scheduled Checkpoint/cleanup path: keep GFS and automatic deletion off.
 
@@ -105,6 +105,11 @@ The matching Python/PHP/WP-CLI worker is required for normal-registration recons
 Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
+
+= 0.3.6 =
+* Record supported administrative inputs after standard nonce and capability checks, and REST inputs after permission checks.
+* Limit captured request fields while retaining original text and structured content.
+* Validate import filenames and reconstruction commit references; retain existing author registration state under a plugin-specific option prefix.
 
 = 0.3.5 =
 * Retain unresolved operation records without preventing later independent saves from being confirmed.

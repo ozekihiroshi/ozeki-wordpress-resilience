@@ -28,12 +28,14 @@ function get_post_meta($id,$key,$single){return $GLOBALS['storedMarkdown'];}
 $storedMarkdown='Accepted before attempt';$options=[];
 $observer=new Capture();$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/post.php'];$_GET=[];$_FILES=[];
 if(!function_exists('wp_unslash')){function wp_unslash($v){return $v;}}
-$_POST=['action'=>'editpost','post_ID'=>77,'post_type'=>'ozmd_document','ozmd_source'=>"Rejected\0source"];
-$observer->adminBefore();
+function sanitize_key($v){return $v;}
+function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
+$_POST=['action'=>'editpost','post_ID'=>77,'post_type'=>'ozmd_document','ozmd_source'=>'Rejected source','ozmd_source_nonce'=>'valid'];
+$observer->adminBefore('update-post_77',1);
 foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
 $observer->shutdown();
 check(O::read()['entries'][0]['state']==='attempting'&&!isset(O::read()['entries'][0]['completion_sha256']),'Rejected Markdown declared successful');
-$options=[];$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore();
+$options=[];$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore('update-post_77',1);
 foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
 $observer->shutdown();check(O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
 foreach(['rest','admin'] as $kind){

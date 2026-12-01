@@ -44,6 +44,8 @@ jobs:
           php packages/markdown-m1/tests/construction-recorded-reference-review.php
           php packages/markdown-m1/tests/construction-initial-recheck.php
           php packages/markdown-m1/tests/construction-opaque-source.php
+          php packages/markdown-m1/tests/construction-input-boundary.php
+          php packages/markdown-m1/tests/construction-author-key.php
           php packages/markdown-m1/tests/construction-initial-authors.php
           php packages/markdown-m1/tests/article-media-identity.php
           php packages/markdown-m1/tests/flamingo-initial-contract.php

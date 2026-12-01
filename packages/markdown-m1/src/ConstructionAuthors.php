@@ -42,7 +42,14 @@ final class ConstructionAuthors {
         if(!ConstructionMode::enabled()||!current_user_can('create_users'))throw new \RuntimeException('Isolated author registration only');
         $users=self::read($kit['files']);
         if($only!==null){if(!isset($users[$only]))throw new \RuntimeException('Unknown author material');$users=[$only=>$users[$only]];}
-        $key='owr_construction_authors_'.hash('sha256',wp_json_encode([$kit['anchor'],$users]));
+        $suffix=hash('sha256',wp_json_encode([$kit['anchor'],$users]));
+        $key='ozeki_resilience_construction_authors_'.$suffix;
+        // Preserve earlier mappings/uncertain registrations without creating users again.
+        $legacy=get_option('owr_construction_authors_'.$suffix,null);
+        if($legacy!==null&&get_option($key,null)===null){
+            add_option($key,$legacy,'',false);
+            if(get_option($key,null)!==$legacy)throw new \RuntimeException('Cannot retain existing author registration state');
+        }
         $state=get_option($key,null);
         if($state!==null){
             if(($state['state']??'')!=='complete')throw new \RuntimeException('Author registration outcome unresolved; do not duplicate');
