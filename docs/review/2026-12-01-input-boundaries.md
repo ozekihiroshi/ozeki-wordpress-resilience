@@ -1,6 +1,6 @@
 # Review response: standard verification and preserved source
 
-Status: implemented on the development branch; not submitted or deployed.
+Status: implemented and checked on the existing isolated sites; not deployed to production. See the [0.3.6 release record](../releases/wordpress-org-036.md) for submission status.
 
 ## Principle / 原則
 
@@ -51,7 +51,11 @@ Two fixture corrections were needed: the legacy commit test now uses the actual 
 
 WP-CLI emitted its expected redirect-filter diagnostic when the fixture exercised the redirect notification. This was not a browser/JavaScript test or a full HTTP plugin import. It must not be reported as such.
 
-今回の確認は入力境界と関連回帰に限定した。WordPress実処理を使った確認もWP-CLI内のトランザクション試験であり、ブラウザからの全プラグイン操作・実S3往復・Plugin Checkは今回の差分では未実施。公開候補確定前に、変更した管理画面取込み経路（特にACFの公開フックとアップロード）の実HTTP確認が残る。製品版の総合検証完了とはしない。
+The subsequent 0.3.6 candidate passed installation/update on both existing isolated sites. Content, settings, mode and interruption state were unchanged, and all 3,868 installed files matched the ZIP. A real authenticated HTTP check then exercised Markdown import/save, TablePress import/AJAX save, ACF JSON import/value save, member creation/profile/access restriction, and CF7 REST creation/save. All 12 new operations (sequences 10–21 in this test journal) were registered with complete contracts. Ordinary exports/edit forms confirmed source text, table cells, ACF values, profile and form data. No direct internal-data correction was used. The temporary mail guard was removed after the check.
+
+Plugin Check reported 0 errors and 163 warnings. Categories: 49 direct-query, 45 no-cache, 41 meta-query, 6 error-log, 1 extra Markdown file, and 21 input/nonce warnings. The latter include hook-based nonce confirmation not recognized by the static checker, exact control/identifier comparisons, JSON validated by the reference validator, and source values validated without HTML rewriting. They are documented, not claimed eliminated or suppressed. Read-only snapshots, transfer coordination and structured metadata queries account for the database warnings. Review acceptance is still required.
+
+追加確認では、既存の2試験サイトへ候補ZIPを導入し、通常HTTP操作12件の記録と内容照合まで確認した。JavaScriptを使う実ブラウザの総合操作や、この版での新しい実S3再構築一巡は実施していない。以前の往復確認と今回の入力境界確認を混同しない。
 
 ## Review explanation draft (not sent)
 

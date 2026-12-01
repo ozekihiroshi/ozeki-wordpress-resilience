@@ -68,7 +68,7 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 - [導入・復旧](docs/user-guide-ja.md)
 - [AWSの準備](docs/aws-setup-ja.md)
 - [利用条件](docs/terms-of-use-ja.md)
-- [申請状況と確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-035.md)
+- [申請状況と確認範囲](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-036.md)
 - [質問・不具合の報告](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 操作、期待した結果、実際の結果、使用した版を記載してください。Issuesは公開されるため、認証情報や非公開の内容は記載しないでください。
