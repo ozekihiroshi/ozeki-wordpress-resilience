@@ -4,6 +4,7 @@ namespace OzekiResilience\M1;
 require_once __DIR__.'/ConstructionMode.php';
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPreservation.php';
+require_once __DIR__.'/BaselineMaterials.php';
 require_once __DIR__.'/ConstructionCapture.php';
 require_once __DIR__.'/ConstructionJob.php';
 require_once __DIR__.'/SetupReadiness.php';
@@ -101,7 +102,7 @@ final class ConstructionAdmin {
             }elseif($op==='initial'){
                 $s=self::service();
                 if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
-                $s->initial(static function(){ $snapshot=new SiteSnapshot(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
+                $s->initial(static function(){ $snapshot=new BaselineMaterials(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
             }
             else throw new \RuntimeException('Unknown construction action');
             delete_option(ConstructionPreservation::KEY.'_reason');
