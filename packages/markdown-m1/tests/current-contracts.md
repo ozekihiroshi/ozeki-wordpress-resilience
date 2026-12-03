@@ -24,6 +24,10 @@ The 39 existing construction checks remain in the manifest. The additions cover 
 
 `pure-url-boundary.php` also checks that recorded-state URL evaluation never calls a loaded WordPress URL helper. It covers absolute/root-relative/protocol-relative URLs, query and fragment preservation, ports and invalid ports. Live redirect observation continues to use the WordPress URL API.
 
+`protection-settings.php` exercises connection/write failures without clearing existing protection, explicit pause/start, baseline mismatch and a settings change observed during validation. `admin-controls.php` rejects malformed fixed controls instead of silently sanitizing them into valid actions; original content remains outside this helper. Both are in the current CI manifest. `construction-input-boundary.php` also verifies TablePress owner nonce/input unslashing.
+
+The separate `protection-settings-live.php` runs through actual settings actions in an already protected, existing isolated WordPress, with a controlled SDK transport and transactional rollback. It is not an offline CI command or a new S3 roundtrip. See [the review response](../../../docs/review/2026-12-03-protection-settings-review.md) for exact evidence and limits.
+
 - `docs/proposals/pure-reference-dm-evaluation-20261203.md`: isolated Docker management roundtrip, 40/40 then 37/37, including member use and resave.
 - `docs/proposals/single-path-fixed-sites-s3-20261203.md`: existing test-web → actual S3 → existing backup-web, 20 confirmed source operations, 24/24 registrations and comparisons, normal member use/admin resave.
 

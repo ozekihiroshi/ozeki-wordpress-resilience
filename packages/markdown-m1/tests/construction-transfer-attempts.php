@@ -6,6 +6,7 @@ function add_filter(...$args){}
 function add_action(...$args){}
 function check_admin_referer($action){}
 function wp_unslash($v){return $v;}
+function sanitize_text_field($v){return trim(strip_tags($v));}
 function admin_url($v=''){return 'https://fixture.invalid/wp-admin/'.$v;}
 function wp_safe_redirect($v){throw new LogicException('redirect');}
 $wpdb=new class {

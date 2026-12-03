@@ -18,6 +18,6 @@ final class SetupReadiness {
         $r=(array)get_option('ozeki_resilience_setup_storage',[]);
         echo '<p>'.esc_html(($r['identity']??null)===self::identity($c)&&!empty($r['ok'])?$t('Storage connection confirmed.','保存先への接続を確認済みです。'):$t('Save the destination and confirm storage access.','保存先を設定して接続を確認してください。')).'</p>';
         $suffix=str_starts_with(determine_locale(),'ja')?'-ja':'';
-        echo '<p><a href="'.esc_url('https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/packages/markdown-m1/docs/construction-operation-guide'.$suffix.'.md').'">'.esc_html($t('Preparation, preservation and reconstruction guide','準備・保全・再構築ガイド')).'</a></p>';
+        echo '<p><a href="'.esc_url('https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/packages/markdown-m1/docs/user-guide'.$suffix.'.md').'">'.esc_html($t('Preparation, preservation and reconstruction guide','準備・保全・再構築ガイド')).'</a></p>';
     }
 }

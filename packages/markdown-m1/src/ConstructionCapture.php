@@ -179,7 +179,7 @@ final class ConstructionCapture {
         $path=basename(is_string($_SERVER['SCRIPT_NAME']??null)?$_SERVER['SCRIPT_NAME']:'');
         $page=isset($_GET['page'])&&is_string($_GET['page'])?sanitize_key(wp_unslash($_GET['page'])):'';
         $expected=null;$capability=null;$object=null;
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         $postId=$_POST['post_ID']??null;$userId=$_POST['user_id']??null;
         if($path==='post.php'&&$action==='editpost'&&(is_string($postId)||is_int($postId))&&ctype_digit((string)$postId)){$object=(int)$postId;$expected='update-post_'.$object;$capability='edit_post';}
         elseif($path==='admin-post.php'&&$action==='ozmd_import_document'){$expected='ozmd_import_document';$capability='edit_posts';}
@@ -188,7 +188,7 @@ final class ConstructionCapture {
         elseif($path==='user-edit.php'&&$action==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
         elseif($path==='admin-post.php'&&$action==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
-        elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=$_POST['tablepress']['id'];$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
+        elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=wp_unslash($_POST['tablepress']['id']);$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         elseif($page==='acf-tools'&&($_POST['import_type']??null)==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
         if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;

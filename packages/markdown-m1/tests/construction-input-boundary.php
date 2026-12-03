@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/construction-management.php';
 use OzekiResilience\M1\{ConstructionCapture as Capture,ConstructionOperations as O,ConstructionJournal as J,ConstructionTransfer as T};
-function wp_unslash($v){return $v;}
+function wp_unslash($v){return is_array($v)?array_map('wp_unslash',$v):(is_string($v)?stripslashes($v):$v);}
 function sanitize_key($v){return strtolower(preg_replace('/[^a-zA-Z0-9_-]/','',$v));}
 function sanitize_file_name($v){return preg_replace('/[^a-zA-Z0-9_.-]/','',$v);}
 function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
@@ -36,4 +36,10 @@ check($member===['email'=>'member@example.test','department'=>'Power'],'Member p
 $options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
 (new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Core nonce authorized invalid metabox nonce');
 $_POST=['action'=>'editpost','post_ID'=>[]];(new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Malformed route captured');
+// The owner computes its nonce from the unslashed table ID, before capture.
+class TablePress {public static function nonce($action,$id=null){return $action.'-'.$id;}}
+$options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/admin-ajax.php';$_GET=[];$_FILES=[];
+$_POST=['action'=>'tablepress_save_table','tablepress'=>['id'=>"table\\'quoted"]];
+(new Capture())->adminBefore("edit-table'quoted",1);
+$rows=O::read()['entries'];check(count($rows)===1&&$rows[0]['input']['body']['tablepress']['id']==="table'quoted",'TablePress owner nonce and stored input disagree after unslashing');
 echo "PASS owner/metabox nonce boundary, minimal input, raw source/access password, category input, malformed input, unknown outcome, exact commit reference\n";

@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/Store.php';
+require_once __DIR__.'/AdminControl.php';
 require_once __DIR__.'/SetupReadiness.php';
 require_once __DIR__.'/ConstructionAdmin.php';
 
@@ -27,39 +28,29 @@ final class Plugin {
     public function action(): void {
         if(!current_user_can('manage_options'))wp_die('Forbidden','',['response'=>403]);
         check_admin_referer('ozeki_resilience_settings');
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-        $operation=$_POST['operation']??null;
+        $operation=AdminControl::read('operation');
         try {
             if($operation==='configure'){
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-                if(($_POST['confirm_terms']??null)!=='1')throw new \RuntimeException('Confirm the terms');
+                if(AdminControl::read('confirm_terms')!=='1')throw new \RuntimeException('Confirm the terms');
                 $c=$this->config();
                 foreach(['bucket'=>'/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D','region'=>'/^[a-z0-9-]+$/D','prefix'=>'~^[a-zA-Z0-9/_-]+/$~D','owner'=>'/^(?:[0-9]{12})?$/D'] as $key=>$pattern){
-                    if(!is_string($_POST[$key]??null))throw new \RuntimeException('Invalid storage setting');
-                    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-                    $value=wp_unslash($_POST[$key]);
+                    $value=AdminControl::read($key);
+                    if($value===null)throw new \RuntimeException('Invalid storage setting');
                     if(!preg_match($pattern,$value))throw new \RuntimeException('Invalid storage setting');
                     $c[$key]=$value;
                 }
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-                $role=$_POST['setup_role']??null;
+                $role=AdminControl::read('setup_role');
                 if(!in_array($role,['source','recovery'],true))throw new \RuntimeException('Invalid site role');
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-                $requested=($_POST['protect']??null)==='1';
+                $protection=AdminControl::read('protect','0');
+                if(!in_array($protection,['0','1'],true))throw new \RuntimeException('Invalid protection choice');
+                $requested=$protection==='1';
                 if($requested&&$role!=='source')throw new \RuntimeException('Recovery destinations do not record source operations');
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
-                $days=$_POST['retention_days']??'0';
+                $days=AdminControl::read('retention_days','0');
                 if(!is_string($days)||!ctype_digit($days)||(int)$days>3650)throw new \RuntimeException('Invalid retention period');
                 $c['setup_role']=$role;$c['terms_version']=SetupReadiness::TERMS;$c['setup_version']=2;
                 $c['terms_confirmed_at']=gmdate('c');$c['terms_confirmed_by']=get_current_user_id();
-                $c['retention_days']=$role==='source'?(int)$days:0;$c['protect']=false;
-                if(get_option(self::CONFIG)!==$c&&!update_option(self::CONFIG,$c,false))throw new \RuntimeException('Settings write failed');
-                if(get_option(self::CONFIG)!==$c)throw new \RuntimeException('Settings read-back failed');
-                if($requested){
-                    $this->storeForSetup($c)->checkSetupStorage();
-                    RecordingState::start($c);$c['protect']=true;
-                    if(!update_option(self::CONFIG,$c,false)||get_option(self::CONFIG)!==$c)throw new \RuntimeException('Protection write failed');
-                }
+                $c['retention_days']=$role==='source'?(int)$days:0;$c['protect']=$requested;
+                RecordingState::saveSettings($c,fn($candidate)=>$this->storeForSetup($candidate)->checkSetupStorage());
             }elseif($operation==='setup_check'){
                 $c=$this->config();$this->store()->checkSetupStorage();
                 update_option('ozeki_resilience_setup_storage',['identity'=>SetupReadiness::identity($c),'ok'=>true,'at'=>gmdate('c')],false);
@@ -67,7 +58,7 @@ final class Plugin {
             update_option('ozeki_resilience_settings_notice','saved',false);
         }catch(\Throwable $e){
             // Fixed user guidance; SDK messages and request values are not exposed.
-            update_option('ozeki_resilience_settings_notice','incomplete',false);
+            update_option('ozeki_resilience_settings_notice',$e->getMessage()==='Existing protection state is inconsistent'?'protection_state':'incomplete',false);
         }
         wp_safe_redirect(admin_url('tools.php?page=ozeki-resilience'));exit;
     }
@@ -81,7 +72,8 @@ final class Plugin {
         $t=[SetupReadiness::class,'text'];$c=$this->config();
         echo '<div class="wrap"><h1>Ozeki Resilience</h1>';
         SetupReadiness::render($c);
-        if(get_option('ozeki_resilience_settings_notice')==='incomplete')echo '<p role="alert">'.esc_html($t('Settings or protection start was not completed. Check the destination, consent, initial-save result and interruption notices. If changes occurred while paused, create a new initial save. Normal WordPress editing remains available.','設定または保護開始が未完了です。保存先・同意・初回保存の結果・中断通知を確認してください。停止中に変更があった場合は新しい初回保存が必要です。WordPressの通常編集は継続できます。')).'</p>';
+        if(get_option('ozeki_resilience_settings_notice')==='protection_state')echo '<p role="alert">'.esc_html($t('Existing protection settings are inconsistent; nothing was changed. Pause editing, explicitly save protection as off, and inspect the initial-save and interruption records before starting protection again.','既存の保護設定に不整合があるため変更していません。編集を止め、保護をオフとして明示的に保存し、初回保存と中断記録を確認してから保護を再開してください。')).'</p>';
+        if(get_option('ozeki_resilience_settings_notice')==='incomplete')echo '<p role="alert">'.esc_html($t('Settings or protection start was not completed. A failed connection check or settings write does not turn off existing protection. Check the current status, destination, consent, initial-save result and interruption notices. If changes occurred while paused, create a new initial save. Normal WordPress editing remains available.','設定または保護開始が未完了です。接続確認や設定書込みの失敗を理由に既存の保護をオフにしません。現在の状態・保存先・同意・初回保存の結果・中断通知を確認してください。停止中に変更があった場合は新しい初回保存が必要です。WordPressの通常編集は継続できます。')).'</p>';
         echo '<h2>'.esc_html($t('Storage and protection','保存先と保護')).'</h2>';$this->form('configure');
         echo '<p><label>'.esc_html($t('Site role','サイトの用途')).' <select name="setup_role">';
         foreach(['source'=>['Protect this site','このサイトを保護'],'recovery'=>['Reconstruct another site','別サイトを再構築']] as $role=>$label)echo '<option value="'.esc_attr($role).'" '.selected($c['setup_role']??'source',$role,false).'>'.esc_html($t(...$label)).'</option>';

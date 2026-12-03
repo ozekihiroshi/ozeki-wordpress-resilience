@@ -29,6 +29,11 @@ Prepare a separate private destination and matching external worker (Python 3, P
 
 Activation alone does not start protection. The initial save preserves existing supported material; later confirmed records describe normal operations. Existing originals/history are not converted or overwritten. A normal update does not require another initial save.
 
+
+A failed connection check or settings write leaves existing protection in place. Re-saving settings checks the candidate before committing it; it does not temporarily turn protection off. Only an explicit successful save with protection unchecked pauses protection. Check the displayed status after saving.
+
+If the screen reports inconsistent protection settings, pause editing, explicitly save protection as off, and inspect the initial-save and interruption records before restarting. This does not erase records or disable normal WordPress editing.
+
 ## 4. Confirm ordinary preservation
 
 Use normal WordPress/plugin editing, import and save functions. In **Construction preservation**, check recorded operation outcomes, transfer status and content/reference findings. Automatic operation transfer uses WordPress scheduling; site traffic and execution conditions can delay it. **Confirm pending records in storage** performs an explicit transfer. A successful WordPress save is not itself S3 confirmation.

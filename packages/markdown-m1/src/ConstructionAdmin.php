@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 require_once __DIR__.'/RecordingState.php';
+require_once __DIR__.'/AdminControl.php';
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionPreservation.php';
 require_once __DIR__.'/BaselineMaterials.php';
@@ -19,7 +20,7 @@ final class ConstructionAdmin {
         if(!self::enabled())return;
         self::$isolatedStore=$isolatedStore;
         (new ConstructionCapture())->boot();
-        add_action('admin_menu',static fn()=>add_management_page('Construction preservation','Construction preservation','manage_options','ozeki-construction',[self::class,'page']));
+        add_action('admin_menu',static fn()=>add_management_page(SetupReadiness::text('Construction preservation','構築記録の保全'),SetupReadiness::text('Construction preservation','構築記録の保全'),'manage_options','ozeki-construction',[self::class,'page']));
         add_action('admin_post_ozeki_resilience_construction',[self::class,'action']);
         add_action('ozeki_resilience_construction_flush',[self::class,'flushPending']);
     }
@@ -80,8 +81,7 @@ final class ConstructionAdmin {
     public static function action(): void {
         if(!self::enabled()||!current_user_can('manage_options'))wp_die(esc_html(SetupReadiness::text('Not authorized.','権限がありません。')),'',['response'=>403]);
         self::authorize();check_admin_referer('ozeki_resilience_construction');
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
-        $op=isset($_POST['operation'])&&is_string($_POST['operation'])?wp_unslash($_POST['operation']):'';
+        $op=AdminControl::read('operation');
         if($op==='flush'){
             self::transfer('manual');wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));return;
         }
@@ -102,13 +102,11 @@ final class ConstructionAdmin {
                     wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));exit;
                 }
             }elseif($op==='new_stream'){
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
-                if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm editing is paused');
+                if(AdminControl::read('trust_initial')!=='1')throw new \RuntimeException('Confirm editing is paused');
                 ConstructionStream::restart();
             }elseif($op==='initial'){
                 $s=self::service();
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
-                if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
+                if(AdminControl::read('trust_initial')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
                 $s->initial(static function(){ $snapshot=new BaselineMaterials(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
             }
             else throw new \RuntimeException('Unknown construction action');
@@ -116,6 +114,7 @@ final class ConstructionAdmin {
             update_option(ConstructionPreservation::key().'_notice','confirmed',false);
         }catch(\Throwable $e){
             $reason=match(true){
+                str_starts_with($e->getMessage(),'Pause protection before')=>'pause',
                 str_starts_with($e->getMessage(),'Prepare and activate'),str_starts_with($e->getMessage(),'Prepared plugin version')=>'software',
                 str_starts_with($e->getMessage(),'Confirm destination'),str_starts_with($e->getMessage(),'Preparation confirmation')=>'preparation',
                 str_starts_with($e->getMessage(),'Existing reconstruction')=>'existing',
@@ -194,7 +193,7 @@ final class ConstructionAdmin {
             submit_button($label,'secondary','submit',false);echo '</form>';
         }
         $reason=get_option(ConstructionPreservation::key().'_reason','');
-        $reasons=['software'=>['Install and activate the recorded supported plugin version separately, then retry preparation.','記録された対応プラグインの版を別途導入・有効化し、準備確認をやり直してください。'],'preparation'=>['Complete the destination preparation checklist before queueing.','予約前に復旧先の準備確認を完了してください。'],'existing'=>['A job already exists. Keep its evidence; use a new private destination to retry.','既存ジョブがあります。証跡を保持し、新しい非公開の復旧先でやり直してください。'],'material'=>['Material or application conditions are incomplete. Inspect the private preparation report; do not invent missing data.','素材または適用条件が不足しています。非公開の準備記録を確認し、不足を推測で補わないでください。'],'inspect'=>['Inspect private worker evidence and the selected original reference. No completion is claimed.','非公開の実行証跡と選択した原本参照を確認してください。完了として扱いません。']];
+        $reasons=['pause'=>['Pause editing and turn off protection in Storage and protection before preparing a new initial save. Existing records remain available.','新しい初回保存を準備する前に編集を止め、「保存先と保護」で保護をオフにしてください。既存の記録は保持されます。'],'software'=>['Install and activate the recorded supported plugin version separately, then retry preparation.','記録された対応プラグインの版を別途導入・有効化し、準備確認をやり直してください。'],'preparation'=>['Complete the destination preparation checklist before queueing.','予約前に復旧先の準備確認を完了してください。'],'existing'=>['A job already exists. Keep its evidence; use a new private destination to retry.','既存ジョブがあります。証跡を保持し、新しい非公開の復旧先でやり直してください。'],'material'=>['Material or application conditions are incomplete. Inspect the private preparation report; do not invent missing data.','素材または適用条件が不足しています。非公開の準備記録を確認し、不足を推測で補わないでください。'],'inspect'=>['Inspect private worker evidence and the selected original reference. No completion is claimed.','非公開の実行証跡と選択した原本参照を確認してください。完了として扱いません。']];
         if(isset($reasons[$reason]))echo '<p>'.esc_html($t(...$reasons[$reason])).'</p>';
         echo '<h2>'.esc_html($t('Destination preparation','復旧先の準備確認')).'</h2><p>'.esc_html($t('These are administrator confirmations, not an automatic firewall or IAM test. Confirm again after changes and within 24 hours before starting. The plugin never removes server access controls.','これは管理者による確認記録であり、ファイアウォールやIAMの自動検査ではありません。設定変更後、および開始前24時間以内に再確認してください。プラグインはサーバーのアクセス制限を解除しません。')).'</p>';
         echo '<p>'.esc_html(ConstructionPreparation::ready()?$t('Preparation confirmed for this administrator and destination.','この管理者と復旧先の準備確認は有効です。'):$t('Preparation incomplete, expired, or not a recovery-only destination.','準備未完了・期限切れ、または復旧専用の設定ではありません。')).'</p>';
