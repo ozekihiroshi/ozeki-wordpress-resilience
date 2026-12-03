@@ -28,6 +28,7 @@ final class BaselineMaterials
         global $wpdb;
         $data=['tables'=>[],'options'=>[],'authors'=>[],'update_contract'=>CoreMaterials::SCHEMA];
         foreach(self::TABLES as $t) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
             $data['tables'][$t]=$wpdb->get_results('SELECT * FROM `'.$wpdb->$t.'`',ARRAY_A);
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
             if($wpdb->last_error)throw new \RuntimeException('Cannot read content table '.$t);
@@ -35,6 +36,7 @@ final class BaselineMaterials
         $data['tables']['postmeta']=array_values(array_filter($data['tables']['postmeta'],fn($r)=>!in_array($r['meta_key'],['_edit_lock','_edit_last'],true)));
         foreach(self::OPTIONS as $k)$data['options'][$k]=get_option($k);
         $data['options']=array_replace($data['options'],CoreMaterials::options());
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
         foreach($wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'widget_%' OR option_name LIKE 'theme_mods_%'") as $k)$data['options'][$k]=get_option($k);
         foreach(array_unique(array_column($data['tables']['posts'],'post_author')) as $id){$author=CoreMaterials::author((int)$id);if($author)$data['authors'][(string)$id]=$author;}
         if(TableMaterials::enabled())TableMaterials::baseline($data);

@@ -38,7 +38,7 @@ Registration and verification do not authorize publication. Review the actual co
 
 = Scope and requirements =
 
-The normal-registration path handles defined materials and operations for WordPress posts, pages and media, Markdown Documents, TablePress, Contact Form 7, Flamingo, WP-Members and ACF. Inclusion does not cover every feature of a plugin. Unsupported plugins may coexist; their presence does not make independent supported resources ineligible. Do not assume that all operations handled by an earlier recovery path are covered by the current recording mode.
+The normal-registration path handles defined materials and operations for WordPress posts, pages and media, Markdown Documents, TablePress, Contact Form 7, Flamingo, WP-Members and ACF. Inclusion does not cover every feature of a plugin. Unsupported plugins may coexist; their presence does not make independent supported resources ineligible. Do not assume that all operations handled by an earlier recovery path are covered by the current implementation.
 
 Passwords are not reconstructed; use the destination's password-reset process. Prepare administrator access, compatible software, language packs and external service connections separately. No resource-selection screen is currently provided.
 
@@ -50,9 +50,9 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 0.3.6 is prepared for the existing WordPress.org review; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. Earlier submission artifacts remain preserved separately.
 
-Enable the recording mode explicitly through Tools > Resilience recording mode. Existing source settings and earlier originals/history are retained. The selected mode does not run the earlier save interception and replacement recovery entry points alongside it. It also bypasses the earlier scheduled Checkpoint/cleanup path: keep GFS and automatic deletion off.
+Use Tools > Resilience to configure the source or recovery role. Pause editing, create and confirm the source initial save in Construction preservation, then explicitly start protection in Resilience. Activation or update alone does not start protection. No recording-mode switch or replacement-recovery entry exists.
 
-For first adoption of this mode, create its initial preservation point. If it already exists, retain it and the operation journal; an ordinary plugin update is not an instruction to recreate it. Disabling recording after initial preservation records an interruption, and re-enabling does not erase it. See docs/install-update.md.
+An ordinary update preserves the current baseline and operation journal. If an unrecorded change requires a new starting point, inspect running/unknown work, pause protection and editing, and use Prepare a new initial save; retain earlier records. Confirm the new baseline and explicitly start protection. Never erase earlier findings to force a successful status. See docs/install-update.md.
 
 Transfer format 3 requires the matching updated reader/worker. Supported earlier formats remain readable, but reading cannot invent missing material. Prerelease saved-data compatibility is not guaranteed. Do not resume writing with an older reader against new-format data.
 
@@ -62,7 +62,7 @@ This plugin connects to Amazon Web Services (AWS), primarily S3, using the confi
 
 After storage settings and terms confirmation are saved, Check storage reads connection and versioning information. Initial preservation and manual/automatic operation transfer write material and records and read them back. Reconstruction requests retrieve the confirmed source data. Status/storage operations can make read requests. Saved resources can include article text, images, form submissions, member personal data, supported settings, software versions and reconstruction metadata. Configure access appropriately and inform affected users. Terms version, confirmation time and administrator identity are recorded locally.
 
-The current recording mode does not run the earlier scheduled Checkpoint/cleanup path. Earlier code remains in the package: if that mode is deliberately used, requested previews/recovery and enabled schedules can make additional S3 requests, and explicitly enabled cleanup can issue deletion requests. These are not steps in the current guide. Keep deletion disabled for the documented workflow.
+This implementation does not schedule Checkpoints/GFS or delete saved resources. Automatic operation transfer can make S3 write/read requests after normal changes; manual confirmation retries unconfirmed transfers. Optional retention days request S3 retention where configured; existing bucket retention remains applicable.
 
 Credential providers may contact EC2 instance metadata or STS according to the server's standard SDK configuration. No AWS keys are entered in this plugin's settings. No analytics or telemetry is sent to the developer and there is no developer-operated storage service.
 
@@ -76,21 +76,21 @@ Support: https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues
 
 == Installation ==
 
-1. Prepare S3 and separate source/recovery permissions using docs/aws-setup.md. Prepare the private workspace and required software using docs/user-guide.md.
-2. Upload the plugin ZIP identified by the README through Plugins > Add New Plugin > Upload Plugin. Use WordPress's replacement/update operation for an existing installation; retain the old ZIP. Deploy the matching worker separately.
-3. In Tools > Resilience, select Protect this site, enter storage coordinates, leave protection/GFS/cleanup off during preparation, confirm the terms, Save settings and Check storage.
-4. Pause editing. In Tools > Resilience recording mode, select Enable new recording and Save mode. In Tools > Construction preservation, confirm the initial-site checkbox and Create initial preservation point. If this mode already has an initial save, follow docs/install-update.md instead of creating another.
-5. Check storage confirmation, material assessment and reference-check results. Privately retain the complete Confirmed reference JSON. Enable protection in Resilience storage settings, confirm terms and save.
-6. Perform a supported normal change and check its individual result and storage confirmation. Use Confirm pending records in storage if needed; see docs/save-resume.md. Do not use the earlier history-number/replacement workflow.
-7. To reconstruct, prepare a private separate destination and read-only source access, select Recover another site, enable the recording mode, confirm destination preparation, paste the confirmed-reference JSON and Queue reconstruction. Start the matching external worker as described in docs/construction-operation-guide.md. Review results before publishing.
+1. Prepare S3 and separate source/recovery permissions using docs/aws-setup.md. Prepare a non-web private worker workspace and required software using docs/user-guide.md.
+2. Upload the plugin ZIP and deploy its matching worker separately. For updates, use docs/install-update.md and retain the previous package and records.
+3. In Tools > Resilience, select Protect this site, enter storage coordinates, leave protection off, confirm terms, save settings and check storage.
+4. Pause editing. In Construction preservation, confirm the initial-site checkbox and create the initial preservation point. Review material/reference findings and storage confirmation; privately retain the complete confirmed-reference JSON.
+5. In Resilience, explicitly start protection after initial-save confirmation and resume editing. Confirm a normal operation and its S3 transfer; see docs/save-resume.md.
+6. For reconstruction, prepare a separate private destination, read-only source access, trusted software and the matching worker. Select Reconstruct another site; keep protection off. Record destination preparation, paste the confirmed-reference JSON and queue the job. Follow docs/construction-operation-guide.md.
+7. Review registration, comparison and actual use privately. Publication is a separate administrator decision.
 
 == Frequently Asked Questions ==
 
 = Does installation alone protect my site? =
-No. Prepare storage, explicitly select recording mode, create its initial save and confirm protection and ordinary operation transfer. Only supported operations are covered.
+No. Prepare storage, create and confirm its initial save, explicitly start protection and verify ordinary operation transfer. Only supported operations are covered.
 
 = Should I create another initial save after every update? =
-No. First adoption of this recording mode needs its own initial save. If one already exists, preserve it and the journal. Do not delete state or toggle modes to reset it; inspect interruptions and compatibility before proceeding.
+No. Preserve the current baseline and journal on an ordinary update. Inspect interruptions and compatibility first. A new recording stream is an explicit operation that retains earlier records, not an update requirement.
 
 = Does a partial result mean everything was lost? =
 No. Independent registered resources remain available for private review. The result distinguishes completed work, differences, unresolved dependencies and unknown outcomes. Inspect them without counting missing work as complete.

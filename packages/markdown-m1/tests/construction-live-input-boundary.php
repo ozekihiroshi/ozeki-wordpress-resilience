@@ -13,8 +13,8 @@ $wpdb->query('START TRANSACTION');register_shutdown_function(static function()us
 $before=$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}");
 try{
  $admins=get_users(['role'=>'administrator','number'=>1]);if(!$admins)throw new RuntimeException('Prepared administrator missing');wp_set_current_user($admins[0]->ID);
- update_option('ozeki_resilience_construction_mode','enabled',false);
- require getenv('OWR_REVIEW_SOURCE').'/src/ConstructionCapture.php';
+ require getenv('OWR_REVIEW_SOURCE').'/src/Plugin.php';
+ if(!OzekiResilience\M1\RecordingState::recording())throw new RuntimeException('Use an already prepared, explicitly protected isolated source');
  $class='OzekiResilience\\M1\\ConstructionOperations';
  $post=wp_insert_post(['post_type'=>'post','post_status'=>'publish','post_title'=>'Transactional boundary fixture','post_content'=>'Before']);if(is_wp_error($post)||!$post)throw new RuntimeException('Fixture failed');
  $observer=new OzekiResilience\M1\ConstructionCapture();$observer->boot();

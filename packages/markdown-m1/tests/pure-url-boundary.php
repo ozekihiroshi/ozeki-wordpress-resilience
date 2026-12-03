@@ -1,0 +1,13 @@
+<?php
+define('ABSPATH',__DIR__.'/');
+require_once __DIR__.'/../src/ReferenceState.php';
+use OzekiResilience\M1\ReferenceState;
+// A loaded WordPress helper must not change recorded-state evaluation.
+function wp_parse_url($url,$component=-1){throw new RuntimeException('Pure state consulted WordPress');}
+$state=new ReferenceState(sourceUrl:'https://example.test:8443');
+$cases=['/a?x=%5C#section'=>'https://example.test:8443/a?x=%5C#section','//example.test:8443/a'=>'https://example.test:8443/a','https://other.test/a'=>'https://other.test/a','relative/a'=>null,'?only=1'=>null,'#only'=>null];
+foreach($cases as $input=>$expected)if($state->absoluteUrl($input)!==$expected)throw new RuntimeException('URL bytes or resolution changed');
+if(!$state->isLocalUrl('https://example.test:8443/a?x=1#b')||$state->isLocalUrl('https://example.test/a')||$state->isLocalUrl('https://example.test:99999/a'))throw new RuntimeException('Origin/invalid port classification changed');
+$ref=['type'=>'post-url','id'=>4];
+if(ReferenceState::pageQuery('https://example.test/?p=4&x=%5C','https://example.test/?p=4',$ref)!==$ref+['url_query'=>'x=%5C'])throw new RuntimeException('Query bytes changed');
+echo "PASS pure URL evaluation independent of WordPress helper; absolute/relative/query/fragment/port and original bytes\n";

@@ -7,7 +7,9 @@ if(!defined('ABSPATH'))exit;
 final class ConstructionTransferAttempts {
     public const KEY='ozeki_resilience_transfer_attempt_v1';
     private static function retain(string $key,array $value): void {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
         try{if(!add_option($key,$value,'',false)&&get_option($key)!==$value)error_log('Ozeki Resilience: transfer diagnostic could not be retained');}
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
         catch(\Throwable $e){error_log('Ozeki Resilience: transfer diagnostic could not be retained');}
     }
     public static function begin(string $trigger,int $from,int $through): string {
@@ -20,6 +22,7 @@ final class ConstructionTransferAttempts {
     }
     public static function recent(): array {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
         $keys=$wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC LIMIT 20",$wpdb->esc_like(self::KEY.'_start_').'%'));
         $out=[];
         foreach($keys as $key){

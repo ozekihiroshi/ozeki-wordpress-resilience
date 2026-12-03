@@ -27,21 +27,27 @@ final class Plugin {
     public function action(): void {
         if(!current_user_can('manage_options'))wp_die('Forbidden','',['response'=>403]);
         check_admin_referer('ozeki_resilience_settings');
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
         $operation=$_POST['operation']??null;
         try {
             if($operation==='configure'){
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
                 if(($_POST['confirm_terms']??null)!=='1')throw new \RuntimeException('Confirm the terms');
                 $c=$this->config();
                 foreach(['bucket'=>'/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D','region'=>'/^[a-z0-9-]+$/D','prefix'=>'~^[a-zA-Z0-9/_-]+/$~D','owner'=>'/^(?:[0-9]{12})?$/D'] as $key=>$pattern){
                     if(!is_string($_POST[$key]??null))throw new \RuntimeException('Invalid storage setting');
+                    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
                     $value=wp_unslash($_POST[$key]);
                     if(!preg_match($pattern,$value))throw new \RuntimeException('Invalid storage setting');
                     $c[$key]=$value;
                 }
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
                 $role=$_POST['setup_role']??null;
                 if(!in_array($role,['source','recovery'],true))throw new \RuntimeException('Invalid site role');
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
                 $requested=($_POST['protect']??null)==='1';
                 if($requested&&$role!=='source')throw new \RuntimeException('Recovery destinations do not record source operations');
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Control value is checked by strict equality, an explicit allow-list or anchored format/range validation below; no content sanitization or coercion.
                 $days=$_POST['retention_days']??'0';
                 if(!is_string($days)||!ctype_digit($days)||(int)$days>3650)throw new \RuntimeException('Invalid retention period');
                 $c['setup_role']=$role;$c['terms_version']=SetupReadiness::TERMS;$c['setup_version']=2;

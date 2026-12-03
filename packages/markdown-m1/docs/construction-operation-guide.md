@@ -1,4 +1,4 @@
-# Reconstruction operator guide — 0.3.5
+# Reconstruction operator guide
 
 [日本語](construction-operation-guide-ja.md) · [End-to-end setup and preservation](user-guide.md)
 
@@ -6,9 +6,9 @@ Use this guide after source preservation has produced a confirmed-reference JSON
 
 ## Prepare the destination
 
-Prepare a dedicated WordPress at a different URL from the source. Use its own database/files, trusted theme/plugins, compatible recorded versions and normal setup. Remove unwanted sample-content conflicts before use. Do not overwrite an unrelated live site. Keep original S3 storage read-only and destination protection, GFS and deletion off.
+Prepare a dedicated WordPress at a different URL from the source. Use its own database/files, trusted theme/plugins, compatible recorded versions and normal setup. Remove unwanted sample-content conflicts before use. Do not overwrite an unrelated live site. Keep original S3 storage read-only and destination protection off.
 
-Install the matching plugin and enable **Tools → Resilience recording mode → Enable new recording**. Set **Recover another site** and source storage coordinates in **Resilience**. Do not create an initial preservation point here. Do not add experimental isolated-mode constants.
+Install the matching plugin. Set **Reconstruct another site** and source storage coordinates in **Resilience**. Do not create an initial preservation point here. Do not add experimental isolated-mode constants.
 
 Deploy the complete matching worker archive outside web serving, retaining its directory structure. Prepare Python 3 capable of running its scripts, PHP, WP-CLI and required runtime libraries. The worker uses POSIX file locking; the documented example is for a Linux host/container. Verify that the worker can access the destination WordPress files through WP-CLI and reach its configured URL through HTTP. These must identify the same site.
 

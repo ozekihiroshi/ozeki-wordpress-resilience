@@ -57,6 +57,7 @@ check($scope['items']['content:62']['state']==='supported'&&$scope['items']['con
 unset($files['markdown/62.md']);$scope=A::inspect($files);
 check($scope['items']['content:62']['state']==='missing'&&$scope['items']['content:58']['state']==='missing','Editor route hid a missing original');
 echo "PASS source-recorded editor route requires original, not invented filename\n";
+if(!function_exists('wp_parse_url')){function wp_parse_url($url,$component=-1){return parse_url($url,$component);}}
 if(!function_exists('wp_safe_remote_head')){
  function wp_safe_remote_head($url,$args){
   check($args['redirection']===0&&$args['timeout']===2,'Redirect observation unbounded');
