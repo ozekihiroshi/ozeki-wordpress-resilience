@@ -94,7 +94,11 @@ def execute(run,wp,name,b,managed=None):
  if result['state']=='held':return {'passed':False,'baseline':baseline,'registration':result,'stages':stages}
  identities=result['follow']['identities'];completed=result['follow']['completed']
  assert completed==[e['sequence'] for e in plan['tail']]
- assert baseline['cutoff']>0 and len(completed)<len(journal['entries'])
+ if managed:
+  assert baseline['cutoff']==0 and len(completed)==len(journal['entries'])
+  assert len(result['result_ledger']['items'])>len(completed), 'Initial-save registrations must accompany the operation tail'
+ else:
+  assert baseline['cutoff']>0 and len(completed)<len(journal['entries'])
  imagecontent=target['markdown'].rest('pages/'+str(identities['post:'+str(imagepage)])+'?context=edit')['content']['raw']
  assert 'wp-image-'+str(identities['post:'+str(replacement['id'])]) in imagecontent
  assert identities['image-url:full:'+str(replacement['id'])] in imagecontent

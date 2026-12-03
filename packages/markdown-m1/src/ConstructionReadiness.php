@@ -25,7 +25,7 @@ final class ConstructionReadiness {
         foreach($posts as $id=>$p){
             if($p['post_type']!=='attachment')continue;
             $path='uploads/'.($meta[$id]['_wp_attached_file']??'');
-            if(!SiteSnapshot::isInformationFile($path)){
+            if(!BaselineMaterials::isInformationFile($path)){
                 $out['blocking']['attachment:'.$id]=['reason'=>'file_type_not_automatically_applied','classification'=>'excluded','path'=>$path];continue;
             }
             if(!isset($kit['files'][$path]))$out['blocking']['attachment:'.$id]=['reason'=>'original_file_missing','path'=>$path];

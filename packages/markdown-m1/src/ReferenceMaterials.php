@@ -4,7 +4,7 @@ namespace OzekiResilience\M1;
 if (!defined('ABSPATH')) exit;
 
 /** Provenance for rendered links. Never infer origins from the document text. */
-final class ReferenceContext {
+final class ReferenceMaterials {
     public const OPTION='ozeki_resilience_reference_origins';
     public const SNAPSHOT_FORMAT='owr-separated-assets-reference-context-1';
     public const ORIGINAL_FORMAT='owr-md-original-reference-context-1';
@@ -38,22 +38,5 @@ final class ReferenceContext {
         return self::merge($origins,[['site'=>home_url(),'uploads'=>wp_upload_dir()['baseurl']]]);
     }
     /** One pass, most specific path first: never cascade one replacement into another. */
-    public static function url(string $url,array $origins,string $site,string $uploads): string {
-        $origins=self::merge($origins);$site=self::base($site);$uploads=self::base($uploads);
-        if(preg_match('/[\x00-\x20\\\\]/',$url))return $url;
-        $p=wp_parse_url($url);
-        if(!is_array($p)||!in_array($p['scheme']??'',['http','https'],true)||empty($p['host'])||isset($p['user'])||isset($p['pass']))return $url;
-        // Do not classify a path that the browser can normalize outside this origin.
-        if(preg_match('~(?:^|/)(?:\.|%2e){1,2}(?:/|$)~i',$p['path']??''))return $url;
-        $pairs=[];foreach($origins as $row){$pairs[]=[$row['uploads'],$uploads];$pairs[]=[$row['site'],$site];}
-        usort($pairs,fn($a,$b)=>strlen(wp_parse_url($b[0],PHP_URL_PATH)??'')<=>strlen(wp_parse_url($a[0],PHP_URL_PATH)??''));
-        foreach($pairs as [$from,$to]){
-            $f=wp_parse_url($from);
-            if(strtolower($p['host'])!==strtolower($f['host'])||$p['scheme']!==$f['scheme']||($p['port']??($p['scheme']==='https'?443:80))!==($f['port']??($f['scheme']==='https'?443:80)))continue;
-            $path=$p['path']??'';$base=$f['path']??'';
-            if($path!==$base&&!str_starts_with($path,$base.'/'))continue;
-            return $to.substr($path,strlen($base)).(isset($p['query'])?'?'.$p['query']:'').(isset($p['fragment'])?'#'.$p['fragment']:'');
-        }
-        return $url;
-    }
+
 }

@@ -21,8 +21,8 @@ check(!M::enabled());M::boot();check(isset($hooks['admin_post_ozeki_construction
 $_POST=['enable'=>'1'];$allowed=false;try{attempt();throw new LogicException('permission bypass');}catch(RuntimeException $e){}check(!M::enabled());
 $allowed=true;$nonce=false;try{attempt();throw new LogicException('nonce bypass');}catch(RuntimeException $e){}check(!M::enabled());
 $nonce=true;$options['ozeki_resilience_m1_config']=['protect'=>true,'prefix'=>'unchanged/'];attempt();check(M::enabled());check(OzekiResilience\M1\ConstructionJournal::enabled());
-$options['ozeki_resilience_construction_preservation_v1']=['commit'=>'retained'];$_POST=[];attempt();check(!M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');
-$_POST=['enable'=>'1'];attempt();check(M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');check(get_option('ozeki_resilience_construction_preservation_v1')['commit']==='retained');check(get_option('ozeki_resilience_m1_config')===['protect'=>true,'prefix'=>'unchanged/']);
+$options[OzekiResilience\M1\ConstructionPreservation::key()]=['commit'=>'retained'];$_POST=[];attempt();check(!M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');
+$_POST=['enable'=>'1'];attempt();check(M::enabled());check(get_option('ozeki_resilience_construction_local_v1_gap')['reason']==='recording_disabled');check(get_option(OzekiResilience\M1\ConstructionPreservation::key())['commit']==='retained');check(get_option('ozeki_resilience_m1_config')===['protect'=>true,'prefix'=>'unchanged/']);
 echo "mode: default off, permission/nonce, enable, disable gap, re-enable retains gap, existing settings retained OK\n";
 
 require __DIR__.'/../src/Plugin.php';

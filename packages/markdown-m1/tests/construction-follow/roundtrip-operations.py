@@ -4,6 +4,7 @@ def execute(run,wp,name,b,managed=None):
  def load(path,key):
   spec=importlib.util.spec_from_file_location(key,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
  first=load(b/'combined-operations.py','first_generation').execute(run,wp,name,b,managed)
+ (b/'first-generation-result.json').write_text(json.dumps(first,indent=2))
  if not first['passed']:return {'passed':False,'first':first}
  start=time.monotonic();objects=first['test_objects']
  mods={k:load(b/('product/tools/reconstruct-'+k+'.py'),'second_'+k) for k in ['markdown','tablepress','contact-form','members','acf','kit']}

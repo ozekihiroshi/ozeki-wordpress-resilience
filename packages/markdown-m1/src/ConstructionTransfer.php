@@ -5,7 +5,7 @@ if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionOperations.php';
 require_once __DIR__.'/ConstructionReferenceReview.php';
 
-/** Separate experimental stream: old originals/history are never changed or reinterpreted. */
+/** Confirmed construction stream: earlier originals and history are never changed. */
 final class ConstructionTransfer {
     public function __construct(private Store $store){}
     /** A queue input is an exact commit reference, not arbitrary S3 arguments. */
@@ -21,7 +21,7 @@ final class ConstructionTransfer {
         $base='construction-experiment/'.hash('sha256',Store::json($packet['construction_anchor'])).'/';
         $files=[];
         foreach($packet['files'] as $name=>$body){
-            SiteSnapshot::safePath($name);
+            BaselineMaterials::safePath($name);
             $files[$name]=$this->store->put($base.'initial/files/'.hash('sha256',$name),$body,'application/octet-stream');
             if($this->store->get($files[$name])!==$body)throw new \RuntimeException('Initial material read-back differs');
         }
@@ -44,7 +44,7 @@ final class ConstructionTransfer {
         $review=ConstructionReferenceReview::run($packet,$journal);
         $reviewRef=$this->store->put($base.'reference-reviews/'.hash('sha256',Store::json($review)).'.json',Store::json($review),'application/json');
         if($this->store->get($reviewRef)!==Store::json($review))throw new \RuntimeException('Reference review read-back differs');
-        $commit=['schema'=>'owr-construction-commit-experiment-3','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source'],'reference_review'=>$reviewRef,'interruptions'=>get_option(ConstructionJournal::KEY.'_gap',null)];
+        $commit=['schema'=>'owr-construction-commit-experiment-3','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source'],'reference_review'=>$reviewRef,'interruptions'=>get_option(ConstructionJournal::key().'_gap',null)];
         $ref=$this->store->put($base.'commits/'.hash('sha256',Store::json($commit)).'.json',Store::json($commit),'application/json');
         $this->load($ref);return $ref;
     }
@@ -56,7 +56,7 @@ final class ConstructionTransfer {
         if(($i['schema']??'')!=='owr-construction-initial-experiment-1')throw new \RuntimeException('Unknown initial material');
         $files=[];$unavailable=[];$assetHashes=[];$assetFindings=[];
         foreach($i['files'] as $name=>$file){
-            try{SiteSnapshot::safePath($name);$files[$name]=$this->store->get($file);}
+            try{BaselineMaterials::safePath($name);$files[$name]=$this->store->get($file);}
             catch(\Throwable $e){
                 $finding=['target'=>$name,'reason'=>'saved_material_unavailable','next_action'=>'check_reader_access_and_saved_object'];
                 if($allowUnavailableAssets&&preg_match('~^(uploads/|markdown/)~',$name)&&isset($file['sha256'])){$assetHashes[$name]=$file['sha256'];$assetFindings[]=$finding;}

@@ -6,20 +6,12 @@ require_once __DIR__.'/ConstructionContract.php';
 require_once __DIR__.'/ConstructionJournal.php';
 require_once __DIR__.'/ConstructionSourceAssessment.php';
 
-/** Development-only local journal. Not enabled by Plugin::boot or an S3 format. */
+/** Immutable local operation journal. Transfer confirmation is recorded separately. */
 final class ConstructionOperations {
-    public const KEY='ozeki_resilience_construction_experiment_v5';
+    public const KEY='ozeki_resilience_operation_writer';
     public const SCHEMA='owr-observed-construction-experiment-5';
-    private static function write(array $s): void {
-        if(ConstructionJournal::enabled()){ConstructionJournal::write($s);return;}
-        $raw=wp_json_encode($s,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        if($raw===false || strlen($raw)>8*1024*1024)throw new \RuntimeException('Construction journal limit; operation not confirmed');
-        if(get_option(self::KEY,null)!==$s&&!update_option(self::KEY,$s,false))throw new \RuntimeException('Construction journal write failed');
-    }
-    public static function read(): array {
-        if(ConstructionJournal::enabled())return ConstructionJournal::read();
-        return get_option(self::KEY,['schema'=>self::SCHEMA,'source'=>home_url(),'entries'=>[]]);
-    }
+    private static function write(array $s): void {ConstructionJournal::write($s);}
+    public static function read(): array {return ConstructionJournal::read();}
     private static function locked(callable $fn): mixed {
         if(!add_option(self::KEY.'_lock',wp_generate_uuid4(),'',false))throw new \RuntimeException('Construction journal busy; no inferred retry');
         try{return $fn();}finally{delete_option(self::KEY.'_lock');}

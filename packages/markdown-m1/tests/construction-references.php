@@ -1,6 +1,7 @@
 <?php
 require __DIR__.'/construction-plugin-contract.php';
 use OzekiResilience\M1\{ConstructionOperations as O,ConstructionContract as C,ConstructionFollow as F};
+require_once __DIR__.'/media-observation-fixture.php';
 function wpcf7_get_contact_form_by_hash($hash){if(!in_array($hash,['abc1234','1234567'],true))return null;return new class($hash){public function __construct(private string $h){}public function hash($n=7){return substr($this->h,0,$n);}public function id(){return 51;}};}
 $options=[];$start=microtime(true);$checks=0;
 $n=O::begin('rest',['route'=>'/wp/v2/media','body'=>[],'upload'=>['base64'=>base64_encode('synthetic'),'content_type'=>'image/png','content_disposition'=>'attachment; filename="diagram.png"']]);

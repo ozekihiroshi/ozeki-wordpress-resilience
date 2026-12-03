@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
-require_once __DIR__.'/ConstructionMode.php';
+require_once __DIR__.'/RecordingState.php';
 if(!defined('ABSPATH'))exit;
 
 /** Explicit registration material; never credentials, roles, or inferred account matches. */
@@ -39,7 +39,7 @@ final class ConstructionAuthors {
         return $data['users'];
     }
     public static function register(array $kit,?string $only=null): array {
-        if(!ConstructionMode::enabled()||!current_user_can('create_users'))throw new \RuntimeException('Isolated author registration only');
+        if(!current_user_can('create_users'))throw new \RuntimeException('Author registration permission required');
         $users=self::read($kit['files']);
         if($only!==null){if(!isset($users[$only]))throw new \RuntimeException('Unknown author material');$users=[$only=>$users[$only]];}
         $suffix=hash('sha256',wp_json_encode([$kit['anchor'],$users]));

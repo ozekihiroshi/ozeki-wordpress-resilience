@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
-require_once __DIR__.'/ConstructionMode.php';
+require_once __DIR__.'/RecordingState.php';
 if (!defined('ABSPATH')) exit;
-require_once __DIR__.'/ReceiptInputs.php';
+require_once __DIR__.'/ReceiptMaterials.php';
 
 /** Normal CF7 channel registration and Flamingo inbound add(); no private writes. */
 final class FlamingoReconstruction {
@@ -41,8 +41,17 @@ final class FlamingoReconstruction {
                     $seen[$mk]=true;$fields[$key]=$m[$mk];
                 }
                 $linked=[];foreach($d['tables']['term_relationships'] as $rel)if((int)$rel['object_id']===$id&&isset($tax[(int)$rel['term_taxonomy_id']]))$linked[]=$tax[(int)$rel['term_taxonomy_id']];
-                if(count($linked)!==1||count($channels[$linked[0]]??[])!==1||!isset($terms[$linked[0]]))throw new \RuntimeException('Initial receipt CF7 channel relationship missing or ambiguous');
-                $fid=$channels[$linked[0]][0];$timestamp=strtotime($p['post_date_gmt'].' UTC');
+                if(count($linked)!==1||!isset($terms[$linked[0]]))throw new \RuntimeException('Initial receipt channel missing or ambiguous');
+                $candidates=$channels[$linked[0]]??[];
+                $relations=$d['flamingo_relationships']??[];
+                if(array_key_exists((string)$id,$relations['receipts']??[])){
+                    $r=$relations['receipts'][(string)$id];
+                    if(($relations['schema']??'')!==ReceiptMaterials::RELATION_SCHEMA||!is_array($r)||($r['receipt_id']??null)!==$id||($r['channel_id']??null)!==$linked[0]||!is_int($r['form_id']??null)||($posts[$r['form_id']]['post_type']??'')!=='wpcf7_contact_form')throw new \RuntimeException('Invalid saved receipt relationship');
+                    if($candidates&&$candidates!==[$r['form_id']])throw new \RuntimeException('Conflicting saved receipt relationship');
+                    $candidates=[$r['form_id']];
+                }
+                if(count($candidates)!==1)throw new \RuntimeException('Initial receipt CF7 channel relationship missing or ambiguous');
+                $fid=$candidates[0];$timestamp=strtotime($p['post_date_gmt'].' UTC');
                 if($timestamp===false||gmdate('Y-m-d H:i:s',$timestamp)!==$p['post_date_gmt'])throw new \RuntimeException('Invalid saved receipt timestamp');
                 $a=['channel'=>$terms[$linked[0]],'status'=>$m['_submission_status'],'subject'=>$m['_subject'],'from'=>$m['_from'],'from_name'=>$m['_from_name'],'from_email'=>$m['_from_email'],'fields'=>$fields,'timestamp'=>$timestamp,'posted_data_hash'=>$m['_hash'],'spam'=>$p['post_status']==='flamingo-spam'];
                 foreach(['meta','akismet','recaptcha','spam_log','consent'] as $key)$a[$key]=$m['_'.$key];
@@ -83,7 +92,7 @@ final class FlamingoReconstruction {
                 if(!in_array($p['post_status'],['publish','flamingo-spam'],true))throw new \RuntimeException('Receipt lifecycle is not a new registration; held.');
                 $r=$d['flamingo_inputs'][(string)$id]??null;
                 if(!$r)throw new \RuntimeException('Legacy stored output only: original registration input is unavailable; not inferred.');
-                ReceiptInputs::validate($r);
+                ReceiptMaterials::validate($r);
                 if($r['receipt_origin_id']!==$id)throw new \RuntimeException('Input identity mismatch.');
                 if(($p['post_status']==='flamingo-spam')!==$r['result']['spam'])throw new \RuntimeException('Receipt status changed after registration; original input cannot reproduce that later operation.');
                 $frozen=[];foreach($r['items'] as $item)if((int)$item['post']['ID']===$id)foreach($item['meta'] as $m)$frozen[$m['meta_key']][]=$m['meta_value'];
@@ -114,7 +123,7 @@ final class FlamingoReconstruction {
                 $fid=(int)($formMap[(string)$item['form_origin_id']]??0);$form=$fid?wpcf7_contact_form($fid):null;
                 if(!$form){$s['held'][$old]='Prepared new CF7 form mapping missing';$record();continue;}
                 // Same channel choice as normal CF7 submission; do not write _flamingo ourselves.
-                foreach($item['dependencies'] as $plugin=>$version)FormHistory::checkDependency($plugin,$version);
+                foreach($item['dependencies'] as $plugin=>$version)FormMaterials::checkDependency($plugin,$version);
                 $pointer=get_post_meta($fid,'_flamingo',true);
                 $tid=isset($pointer['channel'])?(int)$pointer['channel']:wpcf7_flamingo_add_channel($form->name(),$form->title());
                 $term=$tid?get_term($tid,\Flamingo_Inbound_Message::channel_taxonomy):null;
@@ -130,19 +139,20 @@ final class FlamingoReconstruction {
                 else {
                     $s['attempting'][$old]=true;$record();
                     $capture=null;
-                    if(ConstructionMode::enabled()){
+                    if(RecordingState::recording()){
                         require_once __DIR__.'/ConstructionOperations.php';
                         $capture=ConstructionOperations::begin('flamingo-add',['form_id'=>$fid,'arguments'=>$a,'dependencies'=>$item['dependencies']]);
                     }
                     $message=\Flamingo_Inbound_Message::add($a);$new=$message->id();
-                    if($capture!==null&&$new)ConstructionOperations::finish($capture,['id'=>$new,'receipt'=>ReceiptInputs::result($new)]);
+                    if($capture!==null&&$new)ConstructionOperations::finish($capture,['id'=>$new,'receipt'=>ReceiptMaterials::result($new)]);
                 }
                 if(!$new)throw new \RuntimeException('Normal inbound registration failed');
                 $s['receipts'][$old]=$new;$s['channels'][(string)$item['form_origin_id']]=['form_id'=>$fid,'term_id'=>$term->term_id,'slug'=>$term->slug];$record();
-                $read=ReceiptInputs::result($new);$expected=$item['expected'];$expected['channel']=$term->slug;
+                $read=ReceiptMaterials::result($new);$expected=$item['expected'];$expected['channel']=$term->slug;
                 // When no timestamp was supplied, normal registration chooses now.
                 if(!isset($a['timestamp']))unset($read['received_gmt'],$expected['received_gmt']);
                 if($read!==$expected)throw new \RuntimeException('Normal registration result differs from source registration; no repair attempted');
+                ReceiptMaterials::relate($new,$fid,(int)$term->term_id);
                 unset($s['failed'][$old]);if(!in_array($old,$s['verified'],true))$s['verified'][]=$old;$record();
             }catch(\Throwable $e){$s['failed'][$old]=['created_id'=>$new,'reason'=>$e->getMessage()];$record();}
         }

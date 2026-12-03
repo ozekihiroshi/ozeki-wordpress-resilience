@@ -13,7 +13,7 @@ final class FileScope {
     private static function ordinary(string $p): bool {
         // Plugin-managed subdirectories are not ordinary public WordPress media.
         if(!preg_match('~^(?:[0-9]{4}/(?:0[1-9]|1[0-2])/)?[^/]+$~D',$p))return false;
-        try{return SiteSnapshot::isInformationFile('uploads/'.$p);}
+        try{return BaselineMaterials::isInformationFile('uploads/'.$p);}
         catch(\RuntimeException $e){return false;}
     }
     public static function paths(array $data,bool $registered=false): array {

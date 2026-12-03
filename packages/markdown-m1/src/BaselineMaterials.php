@@ -3,32 +3,30 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/AssetFormat.php';
-require_once __DIR__.'/AcfHistory.php';
-require_once __DIR__.'/FormHistory.php';
-require_once __DIR__.'/MemberHistory.php';
-require_once __DIR__.'/TableHistory.php';
-require_once __DIR__.'/GfsPolicy.php';
-require_once __DIR__.'/ReferenceContext.php';
+require_once __DIR__.'/AcfMaterials.php';
+require_once __DIR__.'/FormMaterials.php';
+require_once __DIR__.'/MemberMaterials.php';
+require_once __DIR__.'/TableMaterials.php';
+require_once __DIR__.'/ReferenceMaterials.php';
 require_once __DIR__.'/FileScope.php';
-require_once __DIR__.'/MediaAccess.php';
-require_once __DIR__.'/AttachmentHistory.php';
-require_once __DIR__.'/UpdateContract.php';
-require_once __DIR__.'/CoreStateHistory.php';
-require_once __DIR__.'/ReceiptInputs.php';
+require_once __DIR__.'/MediaMaterials.php';
+require_once __DIR__.'/AttachmentMaterials.php';
+require_once __DIR__.'/CoreMaterials.php';
+require_once __DIR__.'/ReceiptMaterials.php';
 
 /** Portable, complete content baseline. No SQL dump, credentials or source-host dependency. */
-class BaselineMaterials
+final class BaselineMaterials
 {
-    protected const TABLES=['posts','postmeta','terms','term_taxonomy','term_relationships','termmeta','comments','commentmeta'];
+    private const TABLES=['posts','postmeta','terms','term_taxonomy','term_relationships','termmeta','comments','commentmeta'];
     // Daily source settings share the update contract. Remaining entries retain their existing baseline/prepared-site policies.
-    protected const OPTIONS=[...UpdateContract::OPTIONS,'WPLANG','template','stylesheet','site_icon','sidebars_widgets'];
-    public function __construct(protected Store $store) {}
+    private const OPTIONS=[...CoreMaterials::OPTIONS,'WPLANG','template','stylesheet','site_icon','sidebars_widgets'];
+    public function __construct(private Store $store) {}
     public static function safePath(string $p): void {
         if ($p==='' || str_contains($p,'\\') || str_contains($p,"\0") || str_starts_with($p,'/') || preg_match('~(^|/)\.\.?(/|$)|:~',$p)) throw new \RuntimeException('Unsafe resource path.');
     }
-    protected function data(): array {
+    private function data(): array {
         global $wpdb;
-        $data=['tables'=>[],'options'=>[],'authors'=>[],'update_contract'=>UpdateContract::SCHEMA];
+        $data=['tables'=>[],'options'=>[],'authors'=>[],'update_contract'=>CoreMaterials::SCHEMA];
         foreach(self::TABLES as $t) {
             $data['tables'][$t]=$wpdb->get_results('SELECT * FROM `'.$wpdb->$t.'`',ARRAY_A);
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
@@ -36,18 +34,18 @@ class BaselineMaterials
         }
         $data['tables']['postmeta']=array_values(array_filter($data['tables']['postmeta'],fn($r)=>!in_array($r['meta_key'],['_edit_lock','_edit_last'],true)));
         foreach(self::OPTIONS as $k)$data['options'][$k]=get_option($k);
-        $data['options']=array_replace($data['options'],UpdateContract::options());
+        $data['options']=array_replace($data['options'],CoreMaterials::options());
         foreach($wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'widget_%' OR option_name LIKE 'theme_mods_%'") as $k)$data['options'][$k]=get_option($k);
-        foreach(array_unique(array_column($data['tables']['posts'],'post_author')) as $id){$author=UpdateContract::author((int)$id);if($author)$data['authors'][(string)$id]=$author;}
-        if(TableHistory::enabled())TableHistory::baseline($data);
-        if(MemberHistory::enabled())$data['membership']=MemberHistory::baseline();
-        AcfHistory::baseline($data);
-        ReceiptInputs::baseline($data);
-        $data['media_access']=MediaAccess::current($data);
-        $data['deleted_media']=AttachmentHistory::deletedPaths();
+        foreach(array_unique(array_column($data['tables']['posts'],'post_author')) as $id){$author=CoreMaterials::author((int)$id);if($author)$data['authors'][(string)$id]=$author;}
+        if(TableMaterials::enabled())TableMaterials::baseline($data);
+        if(MemberMaterials::enabled())$data['membership']=MemberMaterials::baseline();
+        AcfMaterials::baseline($data);
+        ReceiptMaterials::baseline($data);
+        $data['media_access']=MediaMaterials::current($data);
+        $data['deleted_media']=AttachmentMaterials::deletedPaths();
         return $data;
     }
-    protected function files(string $root,string $prefix,array &$out,array $allowed,array &$excluded): void {
+    private function files(string $root,string $prefix,array &$out,array $allowed,array &$excluded): void {
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
         if(!is_dir($root))throw new \RuntimeException('Missing resource root '.$prefix);
         foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root,\FilesystemIterator::SKIP_DOTS)) as $f){
@@ -84,11 +82,8 @@ class BaselineMaterials
     }
     public function capture(bool $trusted,array $plugins): array {
         if(!$trusted)throw new \RuntimeException('Administrator must trust the initial site and pause editing.');
-        if(get_option(CoreStateHistory::PENDING))throw new \RuntimeException('Resume pending core changes before the initial save.');
-        if(get_option('ozeki_resilience_m1_pending')||get_option('ozeki_resilience_m1_comment_pending'))throw new \RuntimeException('Resume pending history first.');
-        if(get_option(AttachmentHistory::PENDING))throw new \RuntimeException('Attachment preservation is incomplete. Restore missing source files and retry before creating a complete recovery point.');
         // Include active supported runtimes; native-only sites do not require Markdown Documents.
-        foreach(array_merge(FormHistory::DEPENDENCIES,['ozeki-markdown-documents/ozeki-markdown-documents.php',MemberHistory::PLUGIN,TableHistory::PLUGIN,AcfHistory::PLUGIN]) as $dependency)if(in_array($dependency,(array)get_option('active_plugins'),true)&&!in_array($dependency,$plugins,true))$plugins[]=$dependency;
+        foreach(array_merge(FormMaterials::DEPENDENCIES,['ozeki-markdown-documents/ozeki-markdown-documents.php',MemberMaterials::PLUGIN,TableMaterials::PLUGIN,AcfMaterials::PLUGIN]) as $dependency)if(in_array($dependency,(array)get_option('active_plugins'),true)&&!in_array($dependency,$plugins,true))$plugins[]=$dependency;
         $data=$this->data();$files=[];$software=['themes'=>[],'plugins'=>[]];
         $hasMarkdown=(bool)array_filter($data['tables']['posts'],fn($p)=>$p['post_type']==='ozmd_document')
             ||(bool)array_filter($data['tables']['postmeta'],fn($m)=>$m['meta_key']==='_ozmd_source');
@@ -104,45 +99,42 @@ class BaselineMaterials
         }
         $upload=wp_upload_dir();$excluded=[];$this->files($upload['basedir'],'uploads',$files,FileScope::paths($data,true),$excluded);
         foreach($data['media_access'] as $path=>$rule)if($rule['state']!=='public'){
-            $held=MediaAccess::heldBody($path);if($held!==null)$files[$path]=$held;
+            $held=MediaMaterials::heldBody($path);if($held!==null)$files[$path]=$held;
         }
         foreach($files as $path=>$body)if(!self::isInformationFile($path))unset($files[$path]);else self::validateUpload($path,$body);
-        AttachmentHistory::assertComplete($data,$files);
+        AttachmentMaterials::assertComplete($data,$files);
         foreach($data['tables']['postmeta'] as $r)if($r['meta_key']==='_ozmd_source')$files['markdown/'.$r['post_id'].'.md']=$r['meta_value'];
         if(Store::json($data)!==Store::json($this->data()))throw new \RuntimeException('Site changed during capture; retry while editing is paused.');
         $files['content.json']=Store::json($data);
-        $state=$this->store->latestState();
         $manifest=['schema'=>'owr-site-snapshot-1','origin'=>'administrator_initial','source_url'=>home_url(),'source_upload_url'=>$upload['baseurl'],
-            'wordpress'=>$GLOBALS['wp_version'],'php'=>PHP_VERSION,'through'=>$state['through'],'plugins'=>$plugins,
+            'wordpress'=>$GLOBALS['wp_version'],'php'=>PHP_VERSION,'through'=>0,'plugins'=>$plugins,
             'excluded_files'=>$excluded,'software_inventory'=>$software,'recovery_mode'=>'information-assets-only','excluded_plugins'=>array_values(array_diff((array)get_option('active_plugins'),$plugins)),
             'excluded'=>'Administrator credentials, sessions, reset tokens, cron queues, mail transport and unsupported plugin settings are excluded; WP-Members subscriber password hashes and configured member fields are included when active.'];
-        $origins=ReferenceContext::capture();
-        if($origins)$manifest['reference_origins']=ReferenceContext::merge($origins,[['site'=>home_url(),'uploads'=>$upload['baseurl']]]);
+        $origins=ReferenceMaterials::capture();
+        if($origins)$manifest['reference_origins']=ReferenceMaterials::merge($origins,[['site'=>home_url(),'uploads'=>$upload['baseurl']]]);
         $result=$this->save($files,$manifest);
-        // Only a verified, unchanged complete baseline can seed daily media completion.
-        if(Store::json($data)===Store::json($this->data()))MediaAccess::baselineComplete($data['media_access'],$this->store->mediaScope());
         return $result;
     }
-    public function save(array $files,array $manifest,?array $slot=null): array {
+    public function save(array $files,array $manifest): array {
         // The same lossless partition is used for normal structured originals and full baselines.
         $content=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
-        $content['media_access']=MediaAccess::effective($content['media_access']??[],$files);
-        AttachmentHistory::assertComplete($content,$files);
+        $content['media_access']=MediaMaterials::effective($content['media_access']??[],$files);
+        AttachmentMaterials::assertComplete($content,$files);
         $layout=AssetFormat::split($content);
         foreach($layout['files'] as $path=>$body)$files['assets/'.$path]=$body;
         unset($layout['files'],$files['content.json']);
         $files['assets/metadata.json']=Store::json($layout);
         // Older readers must reject independent-definition checkpoints, not use stale embedded definitions.
-        $manifest['asset_format']=isset($content['acf']['definitions_schema'])?AcfHistory::SNAPSHOT_FORMAT:AssetFormat::SCHEMA;
+        $manifest['asset_format']=isset($content['acf']['definitions_schema'])?AcfMaterials::SNAPSHOT_FORMAT:AssetFormat::SCHEMA;
         if(isset($manifest['reference_origins'])){
-            $manifest['reference_origins']=ReferenceContext::merge($manifest['reference_origins']);
+            $manifest['reference_origins']=ReferenceMaterials::merge($manifest['reference_origins']);
             if(!$manifest['reference_origins'])throw new \RuntimeException('Empty required snapshot reference context.');
-            $manifest['asset_format']=ReferenceContext::SNAPSHOT_FORMAT;
+            $manifest['asset_format']=ReferenceMaterials::SNAPSHOT_FORMAT;
             $manifest['requires_reference_context']=true;
         }
-        $manifest['asset_format']=AttachmentHistory::SNAPSHOT_FORMAT;
-        if(($content['update_contract']??'')===UpdateContract::SCHEMA)$manifest['asset_format']=UpdateContract::SNAPSHOT_FORMAT;
-        if(!empty($content['flamingo_inputs']))$manifest['asset_format']=ReceiptInputs::SNAPSHOT_FORMAT;
+        $manifest['asset_format']=AttachmentMaterials::SNAPSHOT_FORMAT;
+        if(($content['update_contract']??'')===CoreMaterials::SCHEMA)$manifest['asset_format']=CoreMaterials::SNAPSHOT_FORMAT;
+        if(!empty($content['flamingo_inputs']))$manifest['asset_format']=ReceiptMaterials::SNAPSHOT_FORMAT;
         ksort($files);$identity=[];foreach($files as $p=>$body){self::safePath($p);$identity[$p]=hash('sha256',$body);}
         unset($manifest['resources'],$manifest['created_at'],$manifest['gfs'],$manifest['scheduled_at'],$manifest['gfs_timezone']);
         // A new recovery point owns a complete copy even when its content is unchanged.
@@ -160,10 +152,6 @@ class BaselineMaterials
         $manifest['resources']=$refs;
         $this->store->assertRetentionWindow($until);
         $manifest['created_at']=gmdate('c');
-        if($slot!==null){
-            $manifest['scheduled_at']=gmdate('c',$slot['at']);$manifest['gfs_timezone']=$slot['timezone'];
-            $manifest['gfs']=GfsPolicy::labels($slot['rules'],time(),new \DateTimeZone($slot['timezone']));
-        }
         $ref=$this->store->put($base.'manifest.json',Store::json($manifest),'application/json',$until);
         return ['manifest'=>$ref,'files'=>count($files),'through'=>$manifest['through'],'excluded_files'=>$manifest['excluded_files']??[]];
     }
@@ -173,23 +161,23 @@ class BaselineMaterials
         $base=dirname($ref['key']).'/resources/';$files=[];
         foreach($m['resources'] as $p=>$r){self::safePath($p);if($r['key']!==$base.$p)throw new \RuntimeException('Site snapshot depends on another snapshot.');if($informationOnly&&($p==='software.zip'||str_starts_with($p,'themes/')||str_starts_with($p,'plugins/')))continue;$files[$p]=$this->store->get($r);}
         if(isset($m['asset_format'])){
-            if(!in_array($m['asset_format'],[AssetFormat::SCHEMA,AcfHistory::SNAPSHOT_FORMAT,ReferenceContext::SNAPSHOT_FORMAT,MediaAccess::SNAPSHOT_FORMAT,AttachmentHistory::SNAPSHOT_FORMAT,UpdateContract::SNAPSHOT_FORMAT,ReceiptInputs::SNAPSHOT_FORMAT],true)||isset($files['content.json'])||!isset($files['assets/metadata.json']))throw new \RuntimeException('Invalid separated site resources.');
-            if(($m['asset_format']===ReferenceContext::SNAPSHOT_FORMAT||!empty($m['requires_reference_context']))&&empty($m['reference_origins']))throw new \RuntimeException('Missing required reference context.');
-            if(isset($m['reference_origins']))$m['reference_origins']=ReferenceContext::merge($m['reference_origins']);
+            if(!in_array($m['asset_format'],[AssetFormat::SCHEMA,AcfMaterials::SNAPSHOT_FORMAT,ReferenceMaterials::SNAPSHOT_FORMAT,MediaMaterials::SNAPSHOT_FORMAT,AttachmentMaterials::SNAPSHOT_FORMAT,CoreMaterials::SNAPSHOT_FORMAT,ReceiptMaterials::SNAPSHOT_FORMAT],true)||isset($files['content.json'])||!isset($files['assets/metadata.json']))throw new \RuntimeException('Invalid separated site resources.');
+            if(($m['asset_format']===ReferenceMaterials::SNAPSHOT_FORMAT||!empty($m['requires_reference_context']))&&empty($m['reference_origins']))throw new \RuntimeException('Missing required reference context.');
+            if(isset($m['reference_origins']))$m['reference_origins']=ReferenceMaterials::merge($m['reference_origins']);
             $layout=json_decode($files['assets/metadata.json'],true,512,JSON_THROW_ON_ERROR);$data=[];
             foreach(array_keys($files) as $path)if(str_starts_with($path,'assets/data/')){$data[substr($path,7)]=$files[$path];unset($files[$path]);}
             $files['content.json']=Store::json(AssetFormat::join($layout,$data));unset($files['assets/metadata.json']);
         }
-        if(in_array($m['asset_format']??'',[MediaAccess::SNAPSHOT_FORMAT,AttachmentHistory::SNAPSHOT_FORMAT,UpdateContract::SNAPSHOT_FORMAT,ReceiptInputs::SNAPSHOT_FORMAT],true)){
+        if(in_array($m['asset_format']??'',[MediaMaterials::SNAPSHOT_FORMAT,AttachmentMaterials::SNAPSHOT_FORMAT,CoreMaterials::SNAPSHOT_FORMAT,ReceiptMaterials::SNAPSHOT_FORMAT],true)){
             $content=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
-            if(in_array($m['asset_format'],[UpdateContract::SNAPSHOT_FORMAT,ReceiptInputs::SNAPSHOT_FORMAT],true)&&($content['update_contract']??'')!==UpdateContract::SCHEMA)throw new \RuntimeException('Missing core update snapshot contract.');
-            if($m['asset_format']===ReceiptInputs::SNAPSHOT_FORMAT){
+            if(in_array($m['asset_format'],[CoreMaterials::SNAPSHOT_FORMAT,ReceiptMaterials::SNAPSHOT_FORMAT],true)&&($content['update_contract']??'')!==CoreMaterials::SCHEMA)throw new \RuntimeException('Missing core update snapshot contract.');
+            if($m['asset_format']===ReceiptMaterials::SNAPSHOT_FORMAT){
                 if(empty($content['flamingo_inputs'])||!is_array($content['flamingo_inputs']))throw new \RuntimeException('Missing receipt inputs in snapshot.');
-                foreach($content['flamingo_inputs'] as $receipt)ReceiptInputs::validate($receipt);
+                foreach($content['flamingo_inputs'] as $receipt)ReceiptMaterials::validate($receipt);
             }
             if(!is_array($content['media_access']??null))throw new \RuntimeException('Missing mandatory media access contract.');
-            MediaAccess::validate($content['media_access']);
-            if(in_array($m['asset_format'],[AttachmentHistory::SNAPSHOT_FORMAT,UpdateContract::SNAPSHOT_FORMAT,ReceiptInputs::SNAPSHOT_FORMAT],true))AttachmentHistory::assertComplete($content,$files);
+            MediaMaterials::validate($content['media_access']);
+            if(in_array($m['asset_format'],[AttachmentMaterials::SNAPSHOT_FORMAT,CoreMaterials::SNAPSHOT_FORMAT,ReceiptMaterials::SNAPSHOT_FORMAT],true))AttachmentMaterials::assertComplete($content,$files);
         }
         ksort($files);
         return [$m,$files];

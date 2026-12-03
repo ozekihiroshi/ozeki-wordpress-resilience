@@ -5,7 +5,7 @@ function wp_unslash($v){return $v;}
 function sanitize_key($v){return strtolower(preg_replace('/[^a-zA-Z0-9_-]/','',$v));}
 function sanitize_file_name($v){return preg_replace('/[^a-zA-Z0-9_.-]/','',$v);}
 function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
-$options=[];$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/admin-post.php'];
+$options=[];recording_fixture();$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/admin-post.php'];
 $_POST=['action'=>'ozmd_import_document','unexpected_secret'=>'must-not-persist'];$_GET=['page'=>'other','extra'=>'must-not-persist'];$_FILES=[];
 $c=new Capture();$c->adminBefore();
 check(O::read()['entries']===[],'Unauthenticated request persisted');
@@ -33,7 +33,7 @@ check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>"ba
 check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>new stdClass()],['content'])),'Object accepted');
 $member=OzekiResilience\M1\ConstructionInput::admin(['email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'user-new.php','',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
 check($member===['email'=>'member@example.test','department'=>'Power'],'Member password recorded or ordinary field lost');
-$options=[];$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
+$options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
 (new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Core nonce authorized invalid metabox nonce');
 $_POST=['action'=>'editpost','post_ID'=>[]];(new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Malformed route captured');
 echo "PASS owner/metabox nonce boundary, minimal input, raw source/access password, category input, malformed input, unknown outcome, exact commit reference\n";

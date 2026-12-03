@@ -5,7 +5,7 @@ require __DIR__.'/construction-persistence.php';
 function get_users($args){return [];}
 define('OWR_CONSTRUCTION_ISOLATED',true);
 require_once __DIR__.'/../src/Store.php';
-require_once __DIR__.'/../src/SiteSnapshot.php';
+require_once __DIR__.'/../src/BaselineMaterials.php';
 require_once __DIR__.'/../src/ConstructionAdmin.php';
 use OzekiResilience\M1\{ConstructionPreservation as P,ConstructionJournal as J,ConstructionOperations as O,ConstructionCapture,ConstructionAdmin,Store};
 class ConstructionMemory {
@@ -22,7 +22,7 @@ check(rejects(fn()=>$s->initial(fn()=>[$manifest,$files])),'Baseline replaced');
 $n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts','body'=>['title'=>'New']]);O::finish($n,['response'=>['id'=>19]]);
 check($s->status()['transfer']==='pending','Unsaved operation called confirmed');
 $memory->fail=true;check(rejects(fn()=>$s->flush()),'Outage accepted');
-check(get_option(P::KEY)===$first,'Outage advanced confirmed boundary');
+check(get_option(P::key())===$first,'Outage advanced confirmed boundary');
 $memory->fail=false;$second=$s->flush();$after=$memory->objects;$again=$s->flush();
 check($again['commit']===$second['commit']&&$memory->objects===$after,'Retry duplicated or changed objects');
 foreach($originals as $key=>$body)check($memory->objects[$key]===$body,'Original overwritten');
@@ -39,7 +39,7 @@ function wp_schedule_single_event($when,$name){global $scheduled;$scheduled[$nam
 function determine_locale(){return $GLOBALS['test_locale']??'en_US';}
 update_option('ozeki_resilience_m1_config',['protect'=>false,'setup_role'=>'source']);ConstructionAdmin::scheduleTransfer();
 check($scheduled===[],'Protection-off scheduled a transfer');
-update_option('ozeki_resilience_m1_config',['protect'=>true,'setup_role'=>'source']);ConstructionAdmin::scheduleTransfer();$once=$scheduled;ConstructionAdmin::scheduleTransfer();
+recording_fixture();ConstructionAdmin::scheduleTransfer();$once=$scheduled;ConstructionAdmin::scheduleTransfer();
 check(count($scheduled)===1&&$once===$scheduled,'Duplicate transfer scheduled');
 $scheduled=[];update_option('ozeki_resilience_m1_config',['protect'=>true,'setup_role'=>'recovery']);ConstructionAdmin::scheduleTransfer();
 check($scheduled===[],'Recovery reader scheduled a write');
