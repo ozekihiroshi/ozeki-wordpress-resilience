@@ -54,11 +54,11 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.6 is submitted to WordPress.org and awaiting the review team's response. Publication has not been approved.**
+**0.3.7 is the next submission candidate. It has not been submitted, and publication has not been approved.**
 
-The input-boundary corrections passed focused checks, normal authenticated HTTP operations and isolated installation/update checks. The retry was accepted on December 1, 2026, and the original review email was replied to. [Checks and submission status](docs/releases/wordpress-org-036.md). Earlier submitted packages remain preserved.
+See [candidate verification and preparation status](docs/releases/wordpress-org-037.md). The [submitted 0.3.6 record](docs/releases/wordpress-org-036.md) and earlier artifacts remain preserved.
 
-1. Obtain the [candidate plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6), not GitHub's source archive.
+1. Use the verified candidate plugin ZIP and its matching worker identified in the candidate record, not GitHub's source archive.
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).
 3. Configure preservation, create an initial Baseline and confirm protection. Activation alone does not protect a site.
 4. Check recorded operations and results during ordinary use. Prepare and exercise reconstruction before you need it in an emergency.

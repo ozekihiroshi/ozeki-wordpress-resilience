@@ -207,5 +207,13 @@
   [
     "php",
     "pure-url-boundary.php"
+  ],
+  [
+    "php",
+    "protection-settings.php"
+  ],
+  [
+    "php",
+    "admin-controls.php"
   ]
 ]

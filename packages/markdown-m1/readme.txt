@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.6
+Stable tag: 0.3.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 = Current availability and compatibility =
 
-0.3.6 is prepared for the existing WordPress.org review; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. Earlier submission artifacts remain preserved separately.
+0.3.7 is a new candidate for the existing WordPress.org review and has not yet been submitted; publication has not been approved. Use the plugin ZIP and matching worker linked from the README. Earlier submission artifacts remain preserved separately.
 
 Use Tools > Resilience to configure the source or recovery role. Pause editing, create and confirm the source initial save in Construction preservation, then explicitly start protection in Resilience. Activation or update alone does not start protection. No recording-mode switch or replacement-recovery entry exists.
 
@@ -105,6 +105,13 @@ The matching Python/PHP/WP-CLI worker is required for normal-registration recons
 Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
+
+= 0.3.7 =
+* Use one baseline-and-recorded-operations reconstruction path with explicit protection start and a separately prepared private worker.
+* Evaluate historical references from recorded state, without mixing in current live values.
+* Preserve active protection when settings validation, S3 connection checks or settings writes fail.
+* Tighten URL and fixed administrative input boundaries without altering original text or structured material.
+* Align English/Japanese setup, privacy, interruption and worker guidance.
 
 = 0.3.6 =
 * Record supported administrative inputs after standard nonce and capability checks, and REST inputs after permission checks.

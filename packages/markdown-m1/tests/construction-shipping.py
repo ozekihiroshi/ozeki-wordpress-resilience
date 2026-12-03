@@ -1,5 +1,5 @@
 """Fast regression guard; static checks are not proof of runtime safety."""
-import ast, importlib.util, pathlib, re, unittest
+import ast, importlib.util, pathlib, re, unittest, tempfile, subprocess, sys, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 class Shipping(unittest.TestCase):
     def test_worker_no_shell_or_installer(self):
@@ -23,11 +23,21 @@ class Shipping(unittest.TestCase):
         with self.assertRaises(ValueError):m.import_input(unsafe)
         self.assertEqual(unsafe['options']['datatables_custom_commands'],'alert(1)')
     def test_shared_policy_is_packaged(self):
-        self.assertIn("files.append(root/'src'/'construction-policy.json')",ROOT.joinpath('tools/build.py').read_text())
         import json
         p=json.loads(ROOT.joinpath('src/construction-policy.json').read_text())
         self.assertEqual(p['schema'],'owr-construction-policy-1')
         self.assertTrue(all('comparison' in v and 'output_type' in v and 'completion' in v for v in p['endpoints'].values()))
+        with tempfile.TemporaryDirectory() as directory:
+            base=pathlib.Path(directory);vendor=base/'vendor';vendor.mkdir();(vendor/'autoload.php').write_text('<?php\n')
+            archive=base/'candidate.zip'
+            subprocess.run([sys.executable,str(ROOT/'tools/build.py'),str(vendor),str(archive)],check=True,capture_output=True)
+            with zipfile.ZipFile(archive) as z:
+                runtime={p.relative_to(ROOT).as_posix():p.read_bytes() for p in (ROOT/'src').rglob('*') if p.is_file() and p.suffix in ['.php','.json']}
+                for name,raw in runtime.items():self.assertEqual(z.read('ozeki-resilience/'+name),raw,name)
+                z.extractall(base/'installed')
+            # Run the actual contract from the packaged tree, not repository src.
+            code="define('ABSPATH',__DIR__); require $argv[1]; if(OzekiResilience\\M1\\ConstructionCf7Settings::issues('skip_mail: on','[text your-name]')!==[])exit(1);"
+            subprocess.run(['php','-r',code,str(base/'installed/ozeki-resilience/src/ConstructionCf7Settings.php')],check=True,capture_output=True)
     def test_existing_review_guards_remain_in_ci(self):
         text=ROOT.joinpath('tests/current-contracts.json').read_text()
         for name in ['no-software-install.php','single-path-boundary.php','test_worker_workspace.py','recording-state.php','construction-input-boundary.php','construction-recording-boundary.php','construction-readback.py']:

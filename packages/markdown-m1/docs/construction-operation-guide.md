@@ -26,7 +26,7 @@ Contain mail in a test sink and disable or redirect live integrations. The plugi
 
 ## Prepare private working storage
 
-The default is **/var/lib/ozeki-resilience/work/**. The server administrator creates it, assigns it to the executing user and restricts it to mode **0700**. Provide a separate suitable directory per runtime identity if PHP and the worker cannot use the same owner; do not make it world-writable. Configure each process's visible absolute path through **OWR_PRIVATE_WORK_ROOT**, or the worker's **--private-work-parent** argument.
+The default is **/var/lib/ozeki-resilience/work/**. The server administrator creates it, assigns it to the executing user and restricts it to mode **0700**. This is the external reconstruction worker's workspace; the WordPress PHP plugin does not read this environment variable or require its own workspace setting. Set the path visible to the external worker through **OWR_PRIVATE_WORK_ROOT**, or its **--private-work-parent** argument. Do not make the directory world-writable.
 
 Keep it outside every DocumentRoot, public alias and static-file mount. For example, WordPress may be at /var/www/html while work is at /var/lib/ozeki-resilience/work. In containers, expose the work volume only to processes that require it; if PHP shares a web-serving container, ensure it is not served. Server deployment must establish privacy. Filesystem checks and .htaccess do not prove that every virtual host or proxy excludes the directory.
 

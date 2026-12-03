@@ -203,20 +203,24 @@ final class ReferenceState {
     public function isLocalUrl(string $url): bool {
         $a = self::parseUrl($url);
         $b = self::parseUrl($this->sourceUrl);
-        if (!$a || !$b) {
+        if (!$a || !$b || empty($a['host']) || empty($b['host'])) {
             return false;
         }
-        $portA = $a['port'] ?? (($a['scheme'] ?? '') === 'https' ? 443 : 80);
-        $portB = $b['port'] ?? (($b['scheme'] ?? '') === 'https' ? 443 : 80);
-        return strtolower($a['host'] ?? '') === strtolower($b['host'] ?? '') && $portA === $portB;
+        $schemeA = strtolower($a['scheme'] ?? '');
+        $schemeB = strtolower($b['scheme'] ?? '');
+        if (!in_array($schemeA, ['http', 'https'], true) || $schemeA !== $schemeB) return false;
+        $portA = $a['port'] ?? ($schemeA === 'https' ? 443 : 80);
+        $portB = $b['port'] ?? ($schemeB === 'https' ? 443 : 80);
+        return strtolower($a['host']) === strtolower($b['host']) && $portA === $portB;
     }
 
     public function absoluteUrl(string $url): ?string {
-        if (preg_match('~^https?://~', $url)) {
-            return $url;
+        if (preg_match('~^https?://~i', $url)) {
+            $parsed = self::parseUrl($url);
+            return $parsed && !empty($parsed['host']) ? $url : null;
         }
         $base = self::parseUrl($this->sourceUrl);
-        if (!$base || empty($base['scheme']) || empty($base['host'])) {
+        if (!$base || !in_array(strtolower($base['scheme'] ?? ''), ['http', 'https'], true) || empty($base['host'])) {
             return null;
         }
         if (str_starts_with($url, '//')) {
