@@ -1,8 +1,7 @@
 <?php
 use OzekiResilience\M1\{ConstructionTransfer,ConstructionAuthors,ConstructionBundle,FlamingoReconstruction,ConstructionFollow};
 // Prepared local CLI bridge; use the same explicit mode as the job entry point.
-if(!class_exists(OzekiResilience\M1\ConstructionMode::class))require_once __DIR__.'/../src/ConstructionMode.php';
-if(!defined('WP_CLI')||!WP_CLI||!OzekiResilience\M1\ConstructionMode::enabled())throw new RuntimeException('Enabled construction mode and local CLI required');
+if(!defined('WP_CLI')||!WP_CLI)throw new RuntimeException('Local CLI required');
 if(!current_user_can('manage_options'))throw new RuntimeException('Select a prepared destination administrator with WP-CLI --user');
 $input=json_decode(file_get_contents($args[0]),true,512,JSON_THROW_ON_ERROR);
 switch($input['operation']){

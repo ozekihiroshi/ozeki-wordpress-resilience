@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) exit;
 final class ContactFormReconstruction {
     public static function plan(array $manifest,array $files): array {
         $data=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
-        if(($data['update_contract']??'')!==UpdateContract::SCHEMA||!empty($manifest['legacy_incomplete_article_conditions']))throw new \RuntimeException('Complete publication conditions required');
+        if(($data['update_contract']??'')!==CoreMaterials::SCHEMA||!empty($manifest['legacy_incomplete_article_conditions']))throw new \RuntimeException('Complete publication conditions required');
         $out=['schema'=>'owr-normal-cf7-registration-1','source_url'=>$manifest['source_url'],'through'=>$manifest['through'],'forms'=>[],'pages'=>[],'held'=>[],'excluded'=>[]];
         $meta=[];foreach($data['tables']['postmeta'] as $m)$meta[(int)$m['post_id']][$m['meta_key']]=$m['meta_value'];
         foreach($data['tables']['posts'] as $p){

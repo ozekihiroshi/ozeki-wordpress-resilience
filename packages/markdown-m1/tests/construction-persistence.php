@@ -3,20 +3,20 @@
 require __DIR__.'/construction-operations.php';
 define('OWR_CONSTRUCTION_PERSISTENT',true);
 use OzekiResilience\M1\{ConstructionJournal as J,ConstructionOperations as O};
-$legacy=$options;check(rejects(fn()=>O::read()),'Legacy journal was silently converted');
-$options=[];
+$legacy=$options;check(O::read()['entries']!==[],'Persistent journal unavailable');
+$options=[];recording_fixture();
 $n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts','body'=>['title'=>'Original']]);
-$input=$options[J::KEY.'_input_1'];
+$input=$options[J::key().'_input_1'];
 check(O::read()['entries'][0]['state']==='attempting','Pending input missing');
 O::finish($n,['response'=>['id'=>31]]);
-check($options[J::KEY.'_input_1']===$input,'Completion rewrote original input');
+check($options[J::key().'_input_1']===$input,'Completion rewrote original input');
 check(J::status()['state']==='transfer_pending','Local registration called protected');
 $first=O::read();$n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts/31','body'=>['title'=>'Edited']]);
 O::finish($n,['response'=>['id'=>31]]);
 check(O::read()['entries'][0]===$first['entries'][0],'Later operation changed earlier input/result');
-$clean=$options;J::gap('unrecorded_change',['type'=>'post','id'=>31]);$gap=get_option(J::KEY.'_gap');
+$clean=$options;J::gap('unrecorded_change',['type'=>'post','id'=>31]);$gap=get_option(J::key().'_gap');
 J::gap('another_change',['type'=>'post','id'=>32]);
-check(get_option(J::KEY.'_gap')===$gap,'First interruption lost');
+check(get_option(J::key().'_gap')===$gap,'First interruption lost');
 check(rejects(fn()=>O::stable()),'Gap allowed a complete baseline');
 check(J::status()['state']==='gap','Gap hidden after read/restart');
 $options=$clean;add_option(O::KEY.'_lock','other-owner');
@@ -33,13 +33,13 @@ $request=new class {
     function get_json_params(){return ['title'=>'Normal handler must run'];}
 };
 check($guard(null,null,$request)===null,'Recorder rejected the normal handler');
-check(get_option(J::KEY.'_gap')['reason']==='recording_failed','Recording failure hidden');
+check(get_option(J::key().'_gap')['reason']==='recording_failed','Recording failure hidden');
 $options=$clean;
-$options[J::KEY.'_input_3']=['orphan'=>'uncertain write'];
+$options[J::key().'_input_3']=['orphan'=>'uncertain write'];
 check(rejects(fn()=>O::read()),'Interrupted head update silently ignored');
-$options=$clean;unset($options[J::KEY.'_input_1']);
+$options=$clean;unset($options[J::key().'_input_1']);
 check(rejects(fn()=>O::read()),'Missing input silently ignored');
-$options=$clean;$options[J::KEY.'_result_1']['result']['response']['id']=999;
+$options=$clean;$options[J::key().'_result_1']['result']['response']['id']=999;
 check(rejects(fn()=>O::read()),'Changed completion accepted');
 $options=$clean;
 

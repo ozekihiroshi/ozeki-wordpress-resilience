@@ -1,6 +1,6 @@
 <?php
 // Synthetic isolated checks of the real read-only WordPress bridge.
-if(!defined('OWR_CONSTRUCTION_ISOLATED')||!OWR_CONSTRUCTION_ISOLATED||!defined('WP_CLI'))throw new RuntimeException('Isolated fixture only');
+if(!defined('WP_CLI')||(get_option('ozeki_resilience_m1_config',[])['bucket']??'')!=='synthetic')throw new RuntimeException('Synthetic fixture only');
 function checked_read(array $input): mixed {
     $path=tempnam(sys_get_temp_dir(),'native-readback-');
     try{

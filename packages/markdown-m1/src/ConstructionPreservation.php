@@ -10,15 +10,16 @@ require_once __DIR__.'/ConstructionTransferAttempts.php';
 
 /** Confirmed construction stream. Original snapshots and old history stay untouched. */
 final class ConstructionPreservation {
-    public const KEY='ozeki_resilience_construction_preservation_v1';
+    public const KEY='ozeki_resilience_construction_preservation_v2';
+    public static function key(): string {return ConstructionStream::key(self::KEY);}
     public function __construct(private Store $store,private string $binding){}
     private function state(): ?array {
-        $s=get_option(self::KEY,null);
+        $s=get_option(self::key(),null);
         if($s!==null&&($s['binding']??'')!==$this->binding)throw new \RuntimeException('Construction storage destination changed');
         return $s;
     }
     private function locked(callable $fn): mixed {
-        $key=self::KEY.'_lock';$owner=wp_generate_uuid4();
+        $key=self::key().'_lock';$owner=wp_generate_uuid4();
         if(!add_option($key,$owner,'',false))throw new \RuntimeException('Construction transfer already running; inspect unresolved work');
         try{return $fn();}finally{if(get_option($key)===$owner)delete_option($key);}
     }
@@ -29,15 +30,15 @@ final class ConstructionPreservation {
         $s['reference_review']=$review??['state'=>'unassessed'];
         if($review!==null)$s['operation_contracts_complete']=$review['state']==='complete';
         $s['unknown_operations']=array_values(array_map(static fn($e)=>$e['sequence'],array_filter($journal['entries'],static fn($e)=>$e['state']==='attempting')));
-        if($s['unknown_operations']||get_option(ConstructionJournal::KEY.'_gap',null)!==null)$s['operation_contracts_complete']=false;
-        if(get_option(self::KEY)!==$s&&!update_option(self::KEY,$s,false))throw new \RuntimeException('Cannot persist transfer acknowledgment');
-        if(get_option(self::KEY)!==$s)throw new \RuntimeException('Transfer acknowledgment read-back differs');
+        if($s['unknown_operations']||get_option(ConstructionJournal::key().'_gap',null)!==null)$s['operation_contracts_complete']=false;
+        if(get_option(self::key())!==$s&&!update_option(self::key(),$s,false))throw new \RuntimeException('Cannot persist transfer acknowledgment');
+        if(get_option(self::key())!==$s)throw new \RuntimeException('Transfer acknowledgment read-back differs');
         return $s;
     }
     public function initial(callable $capture): array {
         return $this->locked(function()use($capture){
             if($this->state()!==null)throw new \RuntimeException('Initial construction save already exists; do not replace its history');
-            $owner=wp_generate_uuid4();$key=self::KEY.'_capture';
+            $owner=wp_generate_uuid4();$key=self::key().'_capture';
             if(!add_option($key,$owner,'',false))throw new \RuntimeException('Initial capture already active or interrupted');
             try {
                 $packet=ConstructionOperations::initialSaveWithAuthors($capture);
@@ -50,9 +51,9 @@ final class ConstructionPreservation {
         });
     }
     public function flush(string $trigger='service'): array {
-        $saved=get_option(self::KEY,[]);$head=get_option(ConstructionJournal::KEY,[]);
+        $saved=get_option(self::key(),[]);$head=get_option(ConstructionJournal::key(),[]);
         $attempt=ConstructionTransferAttempts::begin($trigger,(int)($saved['through']??0),(int)($head['count']??0));
-        $key=self::KEY.'_lock';$acquired=false;$stage='lock';
+        $key=self::key().'_lock';$acquired=false;$stage='lock';
         try {
             if(!add_option($key,$attempt,'',false))throw new \RuntimeException('Construction transfer already running; inspect unresolved work');
             $acquired=true;$stage='preparation';

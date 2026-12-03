@@ -25,14 +25,14 @@ final class ConstructionTransferAttempts {
         foreach($keys as $key){
             $start=get_option($key);if(!is_array($start)||empty($start['id']))continue;
             $end=get_option(self::KEY.'_end_'.$start['id'],null);
-            $running=get_option(ConstructionPreservation::KEY.'_lock',null)===$start['id'];
+            $running=get_option(ConstructionPreservation::key().'_lock',null)===$start['id'];
             $out[]=$start+(is_array($end)?$end:['state'=>$running?'running':'result_unknown','stage'=>'unknown','reason'=>$running?'transfer_running':'inspect_attempt']);
         }
         return $out;
     }
     public static function current(): array {
-        if(get_option(ConstructionPreservation::KEY.'_lock',null)!==null)return ['state'=>'running'];
-        $saved=get_option(ConstructionPreservation::KEY,null);
+        if(get_option(ConstructionPreservation::key().'_lock',null)!==null)return ['state'=>'running'];
+        $saved=get_option(ConstructionPreservation::key(),null);
         if($saved===null)return ['state'=>'initial_required'];
         try{
             $journal=ConstructionOperations::read();

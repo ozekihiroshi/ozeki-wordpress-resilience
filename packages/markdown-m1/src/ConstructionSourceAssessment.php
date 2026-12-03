@@ -33,7 +33,7 @@ final class ConstructionSourceAssessment {
         foreach($available as $id=>$p){
             if($p['post_type']==='attachment'){
                 $path='uploads/'.($meta[$id]['_wp_attached_file']??'');
-                $supported=SiteSnapshot::isInformationFile($path);
+                $supported=BaselineMaterials::isInformationFile($path);
                 $items['attachment:'.$id]=['state'=>$supported?(isset($files[$path])?'supported':'missing'):'excluded','reason'=>$supported?(isset($files[$path])?'original_present':'original_file_missing'):'file_type_not_automatically_applied','path'=>$path];
             }
             if(in_array($p['post_type'],['post','page','ozmd_document'],true)){

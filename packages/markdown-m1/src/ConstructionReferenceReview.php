@@ -4,6 +4,8 @@ namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionInitialReferences.php';
 require_once __DIR__.'/ConstructionSourceAssessment.php';
+require_once __DIR__.'/ReferenceState.php';
+require_once __DIR__.'/PureReferenceClassifier.php';
 
 /** Preservation-time enrichment. All inputs are saved facts, never destination
  * state. Originals stay immutable; reviewed contracts are separately bound. */
@@ -86,10 +88,22 @@ final class ConstructionReferenceReview {
         return array_values(array_unique($why));
     }
     private static function extend(array $c,array $context): array {
+        $sourceUrl=is_string($context['source_url']??null)&&$context['source_url']!==''?$context['source_url']:(function_exists('home_url')?(string)home_url():'');
+        $state=(new ReferenceState(
+            sourceUrl:$sourceUrl,
+            media:is_array($context['media']??null)?$context['media']:[],
+            links:is_array($context['links']??null)?$context['links']:[],
+            navigation:is_array($context['navigation']??null)?$context['navigation']:[],
+            formHashes:is_array($context['form_hashes']??null)?$context['form_hashes']:[],
+        ))->applyOperations(is_array($context['recorded_operations']??null)?$context['recorded_operations']:[]);
+        return self::extendWithState($c,$state);
+    }
+    /** Pure re-evaluation against an explicit immutable point-in-time ReferenceState. */
+    public static function extendWithState(array $c,ReferenceState $state): array {
         // Only known input languages have an acquisition rule. Other adapters
         // retain their contract and still receive the dependency check.
         $texts=[];$endpoint=$c['endpoint']??'';
-        if($endpoint==='members.settings'&&($c['arguments']['body']['wpmem_admin_a']??'')==='update_settings')return ConstructionPluginContract::memberPageUrls($c,$context['links']??[]);
+        if($endpoint==='members.settings'&&($c['arguments']['body']['wpmem_admin_a']??'')==='update_settings')return ConstructionPluginContract::memberPageUrls($c,$state->links);
         if($endpoint==='members.profile'&&ConstructionPluginContract::emptyApplicationPasswordControl($c['arguments']['body']??[])){
             $c['reasons']=array_values(array_filter($c['reasons']??[],static fn($why)=>$why!=='Unclassified input field: new_application_password_name'));
             $c['coverage']=$c['reasons']?'incomplete':'complete';return $c;
@@ -113,6 +127,7 @@ final class ConstructionReferenceReview {
         // A later operation can contain observed references absent from an older
         // initial inventory. Reuse that evidence only at its exact input span;
         // missing target materials are still checked separately by missing().
+        $localLinks=$state->links;$localHashes=$state->formHashes;
         foreach($c['spans']??[] as $span){
             if(($span['type']??'')!=='post-url')continue;
             $text=null;foreach($texts as [$value,$path,$format])if(($span['path']??null)===$path){$text=$value;break;}
@@ -120,39 +135,65 @@ final class ConstructionReferenceReview {
             if(!is_string($text)||!is_string($literal)||$literal===''||!is_int($offset)||$offset<0||!is_int($length)||$length!==strlen($literal)||!is_int($id)||$id<1||substr($text,$offset,$length)!==$literal){
                 $c['reasons'][]='reference_evidence_conflict';continue;
             }
-            // Root-relative literals resolve against the recorded source origin,
-            // just as they did at capture. No lookup of destination state.
-            $url=html_entity_decode($literal,ENT_QUOTES|ENT_HTML5,'UTF-8');
-            if(str_starts_with($url,'//'))$url=wp_parse_url(home_url(),PHP_URL_SCHEME).':'.$url;
-            elseif(str_starts_with($url,'/')){
-                $home=wp_parse_url(home_url());$url=$home['scheme'].'://'.$home['host'].(isset($home['port'])?':'.$home['port']:'').$url;
-            }
-            $ref=['type'=>'post-url','id'=>$id]+array_intersect_key($span,array_flip(['url_query']));$known=$context['links'][$url]??null;
+            // Root-relative literals resolve against the recorded source origin
+            // from ReferenceState::$sourceUrl, never live home_url().
+            $url=$state->absoluteUrl(html_entity_decode($literal,ENT_QUOTES|ENT_HTML5,'UTF-8'))??html_entity_decode($literal,ENT_QUOTES|ENT_HTML5,'UTF-8');
+            $ref=['type'=>'post-url','id'=>$id]+array_intersect_key($span,array_flip(['url_query']));$known=$localLinks[$url]??null;
             if($known!==null&&(($known['type']??null)!=='post-url'||($known['id']??null)!==$id)){
                 $c['reasons'][]='reference_evidence_conflict';continue;
             }
-            $context['links'][$url]=$ref;
+            $localLinks[$url]=$ref;
         }
-        foreach($c['spans']??[] as $span)if(($span['type']??'')==='cf7-hash'&&isset($span['source_hash']))$context['form_hashes'][$span['source_hash']]=$span['id'];
+        foreach($c['spans']??[] as $span)if(($span['type']??'')==='cf7-hash'&&isset($span['source_hash']))$localHashes[$span['source_hash']]=(int)$span['id'];
+        $localState=$state->withLinks($localLinks)->withFormHashes($localHashes);
         $found=['spans'=>[],'references'=>[],'reasons'=>[]];
-        ConstructionEmbeds::withSourceContext($context,function()use($texts,&$found){foreach($texts as [$text,$path,$format])ConstructionEmbeds::capture($text,$path,$found,$format);});
+        // Strictly pure classification: $liveLookup is null (zero DB/HTTP/journal reads).
+        foreach($texts as [$text,$path,$format])$found=PureReferenceClassifier::classify($text,$path,$localState,$format,null,$found);
         foreach(['spans','json_spans'] as $field)foreach($found[$field]??[] as $new){
             $same=array_filter($c[$field]??[],static fn($old)=>$old['path']===$new['path']&&$old['offset']===$new['offset']);
             if($same){
                 $old=reset($same);
-                foreach(['literal','length','type','id','references','value','url_query'] as $key)if(($old[$key]??null)!==($new[$key]??null)){$c['reasons'][]='reference_evidence_conflict';break;}
+                if(!self::sameRecordedSpan($old,$new)){$c['reasons'][]='reference_evidence_conflict';}
             }else $c[$field][]=$new;
         }
-        $c['reasons']=array_values(array_filter($c['reasons']??[],static fn($why)=>!self::syntaxReason($why)));
+        $coveredUrls=[];
+        foreach($found['spans']??[] as $span){
+            $lit=(string)($span['literal']??'');if($lit==='')continue;
+            $coveredUrls[]=$lit;$abs=$localState->absoluteUrl($lit);if($abs!==null)$coveredUrls[]=$abs;
+        }
+        $c['reasons']=array_values(array_filter($c['reasons']??[],static function($why)use($coveredUrls){
+            if(str_starts_with($why,'Unclassified local URL context: ')){
+                $u=substr($why,strlen('Unclassified local URL context: '));
+                $base=explode('#',$u,2)[0];
+                return !in_array($u,$coveredUrls,true)&&!in_array($base,$coveredUrls,true);
+            }
+            return !self::syntaxReason($why);
+        }));
         $c['reasons']=array_values(array_unique(array_merge($c['reasons'],$found['reasons'])));
         $c['coverage']=$c['reasons']?'incomplete':'complete';
         return $c;
+    }
+    private static function sameRecordedSpan(array $old,array $new): bool {
+        $normRef=static function(array $ref): array {
+            if((($ref['type']??'')==='post'||str_starts_with((string)($ref['type']??''),'image-url:'))&&!array_key_exists('source_state',$ref))$ref['source_state']='live';
+            return $ref;
+        };
+        foreach(['literal','length','type','id','value','url_query'] as $key)if(($old[$key]??null)!==($new[$key]??null))return false;
+        if(array_key_exists('references',$old)||array_key_exists('references',$new)){
+            $a=array_map($normRef,$old['references']??[]);$b=array_map($normRef,$new['references']??[]);
+            if($a!==$b)return false;
+        }
+        return true;
     }
     public static function run(array $packet,array $journal,?array $sourceObservation=null): array {
         $files=$packet['files'];$d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
         $initial=ConstructionInitialReferences::read($files);$available=[];
         foreach($d['tables']['posts']??[] as $post)if(!isset($post['post_status'])||in_array($post['post_status'],['publish','private','inherit'],true))$available['post:'.$post['ID']]=true;
         foreach($d['tables']['users']??[] as $user)$available['user:'.$user['ID']]=true;
+        foreach($d['membership']['users']??[] as $id=>$member){
+            $user=$member['user']??[];
+            if((int)$id>0&&(string)($user['ID']??'')===(string)$id)$available['user:'.$id]=true;
+        }
         if(isset($files['construction/authors.json'])){
             $authors=json_decode($files['construction/authors.json'],true);
             foreach($authors['users']??[] as $id=>$user)$available['user:'.$id]=true;
@@ -161,11 +202,12 @@ final class ConstructionReferenceReview {
         $tables=json_decode($d['options']['tablepress_tables']??'{}',true);
         foreach($tables['table_post']??[] as $id=>$post)if(isset($available['post:'.$post]))$available['table:'.$id]=true;
         $navigation=$initial['navigation']??[];
+        $sourceUrl=(string)($packet['manifest']['source_url']??'');
         // Source-side acquisition only. Loading a kit never runs this review.
-        if(($packet['manifest']['source_url']??'')===home_url())$navigation+=ConstructionEmbeds::navigation();
-        $context=['media'=>$initial['media'],'links'=>$initial['links']??[],'navigation'=>$navigation,'offline'=>true,'recorded_operations'=>[]];
+        if(function_exists('home_url')&&$sourceUrl===home_url())$navigation+=ConstructionEmbeds::navigation();
+        $links=$initial['links']??[];
         $sourceObservation??=self::observeSource($packet);
-        if(($sourceObservation['source']??null)!==($packet['manifest']['source_url']??'')||($sourceObservation['initial_sha256']??'')!==hash('sha256',$files[ConstructionInitialReferences::PATH]??''))throw new \RuntimeException('Source observation binding differs');
+        if(($sourceObservation['source']??null)!==$sourceUrl||($sourceObservation['initial_sha256']??'')!==hash('sha256',$files[ConstructionInitialReferences::PATH]??''))throw new \RuntimeException('Source observation binding differs');
         foreach($sourceObservation['links']??[] as $url=>$ref){
             $material=$initial['contents'][(string)($ref['id']??'')]??null;
             if(!$material||($ref['type']??'')!=='post-url'||($ref['source_input_sha256']??null)!==$material['input_sha256'])throw new \RuntimeException('Source observation material differs');
@@ -175,16 +217,16 @@ final class ConstructionReferenceReview {
                 if(!in_array($redirect['status']??null,[301,308],true)||!$target||$target['id']!==$ref['id']||isset($target['source_redirect']))throw new \RuntimeException('Source redirect observation differs');
                 $value['source_redirect']=$redirect;
             }
-            if(isset($context['links'][$url])&&$context['links'][$url]!==$value)throw new \RuntimeException('Source reference inventory conflicts');
-            $context['links'][$url]=$value;
+            if(isset($links[$url])&&$links[$url]!==$value)throw new \RuntimeException('Source reference inventory conflicts');
+            $links[$url]=$value;
         }
-        // Redirects are observed only on the actual saving site, never on load
-        // or when replaying a frozen observation in an isolated check.
-        $context['observe_redirects']=false;
+        // Build the immutable initial timeline state. All subsequent evaluations
+        // are strictly pure and advance via $state = $state->applyOperation($e).
+        $state=ReferenceState::fromInitial($sourceUrl,$initial,$links,$navigation);
         $r=['schema'=>self::SCHEMA,'binding'=>self::binding($packet,$journal),'before'=>[],'additions'=>[],'after'=>[],'initial'=>[],'operations'=>[],'scope'=>'known content syntax and recorded reference identities; not a guarantee of normal registration'];
         $r['source_observation']=$sourceObservation;
-        $review=function(string $key,array $c)use(&$r,&$available,&$context){
-            $r['before'][$key]=self::missing($c,$available);$next=self::extend($c,$context);
+        $review=function(string $key,array $c)use(&$r,&$available,&$state){
+            $r['before'][$key]=self::missing($c,$available);$next=self::extendWithState($c,$state);
             $r['after'][$key]=self::missing($next,$available);
             if($next!==$c){
                 $oldRefs=array_map([ConstructionContract::class,'hash'],self::refs($c));
@@ -229,12 +271,9 @@ final class ConstructionReferenceReview {
             if(count($outputs)!==(($contract['output_type']??null)===null?0:1))$r['after'][$key][]='registration_identity_not_recorded';
             if($patch)$r['operations'][(string)$e['sequence']]=$patch;
             foreach($outputs as $out)$available[self::key($out)]=true;
-            foreach($e['result']['reference_values']??[] as $type=>$value){
-                $postOutputs=array_values(array_filter($outputs,static fn($o)=>$o['type']==='post'));
-                $id=$e['result']['response']['id']??(count($postOutputs)===1?$postOutputs[0]['id']:null);
-                if($id&&$type==='post-url')$context['links'][$value]=['type'=>'post-url','id'=>$id];
-            }
-            $context['recorded_operations'][]=$e;
+            // Advance the immutable timeline state AFTER evaluating operation $e
+            // (passing $outputs if supplemented by this review).
+            $state=$state->applyOperation($outputs&&empty($e['outputs'])?(['outputs'=>$outputs]+$e):$e);
             if(($e['contract']['endpoint']??'')==='wordpress.media-delete'&&!empty($e['result']['response']['deleted']))unset($available['post:'.$e['contract']['target']['id']]);
         }
         $r['state']=array_filter($r['after'])?'incomplete':'complete';

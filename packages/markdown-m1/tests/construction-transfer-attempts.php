@@ -14,17 +14,18 @@ $wpdb=new class {
  function prepare($q,...$args){return $q;}
  function get_col($q){global $options;return array_slice(array_reverse(array_values(array_filter(array_keys($options),fn($k)=>str_starts_with($k,T::KEY.'_start_')))),0,20);}
 };
-$options=[];$memory=new ConstructionMemory();$config=['bucket'=>'isolated','region'=>'ap-northeast-1','prefix'=>'attempts/','protect'=>true,'setup_role'=>'source'];
+$options=[];$memory=new ConstructionMemory();$config=['bucket'=>'isolated','region'=>'ap-northeast-1','prefix'=>'attempts/','protect'=>true,'setup_role'=>'source','terms_version'=>'2026-10-28'];
 update_option('ozeki_resilience_m1_config',$config);$store=new Store($memory,$config);$s=new P($store,SetupReadiness::identity($config));
 $s->initial(fn()=>[['source_url'=>home_url()],['content.json'=>json_encode(['tables'=>['posts'=>[]]])]]);A::boot($store);
+OzekiResilience\M1\RecordingState::start($config);
 $n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['title'=>'Ordinary save']]);O::finish($n,['response'=>['id'=>21]]);
 $originals=$memory->objects;
-update_option(P::KEY.'_lock','other-worker');A::flushPending();
+update_option(P::key().'_lock','other-worker');A::flushPending();
 $busy=T::recent()[0];check($busy['state']==='busy'&&$busy['reason']==='transfer_running','Busy was treated as failure');
-check(get_option(P::KEY.'_lock')==='other-worker','Other transfer unlocked');
+check(get_option(P::key().'_lock')==='other-worker','Other transfer unlocked');
 // Recording later ordinary requests is independent of the transfer lock.
 $next=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['title'=>'Later save']]);O::finish($next,['response'=>['id'=>22]]);
-delete_option(P::KEY.'_lock');$memory->fail=true;A::flushPending();
+delete_option(P::key().'_lock');$memory->fail=true;A::flushPending();
 $failed=T::recent()[0];check($failed['state']==='failed'&&$failed['stage']==='transfer','Failure stage missing');
 check(!str_contains(json_encode($failed),'offline'),'Raw exception leaked');
 $memory->fail=false;A::flushPending();
@@ -64,9 +65,9 @@ check(T::recent()[0]['state']==='busy'&&T::recent()[1]['state']==='succeeded','A
 $unfinished=T::begin('scheduled',3,3);check(T::recent()[0]['state']==='result_unknown','Missing end hidden');
 check(T::current()['state']==='confirmed','Historical missing end downgraded confirmed range');
 $n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['title'=>'Read-back case']]);O::finish($n,['response'=>['id'=>24]]);
-$previous=get_option(P::KEY);$nested->corrupt=true;A::flushPending();$difference=T::recent()[0];
+$previous=get_option(P::key());$nested->corrupt=true;A::flushPending();$difference=T::recent()[0];
 check($difference['state']==='failed'&&$difference['reason']==='readback_mismatch','Read-back mismatch not distinguished');
-check(get_option(P::KEY)===$previous,'Mismatching bytes advanced confirmation');
+check(get_option(P::key())===$previous,'Mismatching bytes advanced confirmation');
 $nested->corrupt=false;A::flushPending();check(T::current()['state']==='confirmed','Retry did not confirm');
 check(in_array($difference,T::recent(),true),'Retry erased read-back cause');
 echo "PASS transfer busy/failure/success history, stale notice, continued ordinary saves, immutable originals, bilingual labels\n";

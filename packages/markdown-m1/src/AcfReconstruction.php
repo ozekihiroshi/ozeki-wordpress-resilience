@@ -8,7 +8,7 @@ final class AcfReconstruction {
     public static function plan(array $manifest,array $files): array {
         $data=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
         $acf=$data['acf']??null;
-        if(!is_array($acf)||!AcfHistory::enabled()||acf_get_setting('version')!==($acf['version']??null))throw new \RuntimeException('Prepare the recorded ACF free version to export saved definitions.');
+        if(!is_array($acf)||!AcfMaterials::enabled()||acf_get_setting('version')!==($acf['version']??null))throw new \RuntimeException('Prepare the recorded ACF free version to export saved definitions.');
         $out=['schema'=>'owr-normal-acf-registration-1','source_url'=>$manifest['source_url'],'through'=>$manifest['through'],'version'=>$acf['version'],'groups'=>[],'posts'=>[],'held'=>[]];
         $fields=[];
         foreach($acf['acf_definitions'] as $g){
@@ -18,7 +18,7 @@ final class AcfReconstruction {
                 if(empty($g['location']))throw new \RuntimeException('Missing location');
                 foreach($g['location'] as $and)foreach($and as $rule)if(($rule['param']??'')!=='post_type'||!in_array($rule['operator']??'',['==','!='],true)||!in_array($rule['value']??'',['post','page'],true))throw new \RuntimeException('Location requires an unverified registration operation');
                 foreach($g['fields']??[] as $f){
-                    if(!in_array($f['type']??'',AcfHistory::TYPES,true)||!empty($f['sub_fields']))throw new \RuntimeException('Unsupported field type');
+                    if(!in_array($f['type']??'',AcfMaterials::TYPES,true)||!empty($f['sub_fields']))throw new \RuntimeException('Unsupported field type');
                     if(!preg_match('/^field_[A-Za-z0-9_-]+$/D',$f['key']??'')||!preg_match('/^[A-Za-z0-9_-]+$/D',$f['name']??''))throw new \RuntimeException('Invalid field identity');
                     if(isset($fields[$f['key']]))throw new \RuntimeException('Duplicate field key');
                 }

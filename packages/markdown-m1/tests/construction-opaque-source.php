@@ -2,7 +2,7 @@
 require __DIR__.'/construction-operations.php';
 use OzekiResilience\M1\{ConstructionOperations as O,ConstructionInitialReferences as I,ConstructionContract as K,ConstructionReferenceReview as R,ConstructionCapture as Capture};
 require_once __DIR__.'/../src/ConstructionReferenceReview.php';
-$options=[];
+$options=[];recording_fixture();
 foreach(['[download id="121" template="button"]','[dlm_no_access]','[another_plugin url="https://fixture.invalid/private-object/" id="123"]','[future]Text[/future]'] as $raw){
  foreach(['page','ozmd_document'] as $type){
   $p=['post_type'=>$type,'post_content'=>$raw,'post_excerpt'=>''];
@@ -25,7 +25,7 @@ check(rejects(fn()=>O::afterInitialSave($packet['construction_anchor'],$packet['
 function get_post_type($id){return 'ozmd_document';}
 function get_permalink($id){return home_url().'/document/'.$id.'/';}
 function get_post_meta($id,$key,$single){return $GLOBALS['storedMarkdown'];}
-$storedMarkdown='Accepted before attempt';$options=[];
+$storedMarkdown='Accepted before attempt';$options=[];recording_fixture();
 $observer=new Capture();$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/post.php'];$_GET=[];$_FILES=[];
 if(!function_exists('wp_unslash')){function wp_unslash($v){return $v;}}
 function sanitize_key($v){return $v;}
@@ -35,11 +35,11 @@ $observer->adminBefore('update-post_77',1);
 foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
 $observer->shutdown();
 check(O::read()['entries'][0]['state']==='attempting'&&!isset(O::read()['entries'][0]['completion_sha256']),'Rejected Markdown declared successful');
-$options=[];$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore('update-post_77',1);
+$options=[];recording_fixture();$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore('update-post_77',1);
 foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
 $observer->shutdown();check(O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
 foreach(['rest','admin'] as $kind){
- $options=[];$observer=new Capture();$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'unchanged']]);
+ $options=[];recording_fixture();$observer=new Capture();$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'unchanged']]);
  foreach(['active'=>$n,'kind'=>$kind] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
  $observer->beforeSaveRejected();$observer->shutdown();
  check(O::read()['entries'][0]['state']==='rejected','Pre-write rejection left unknown');
@@ -49,7 +49,7 @@ foreach(['rest','admin'] as $kind){
  check(O::read()['entries'][1]['state']==='attempting','Partial write incorrectly rejected');
 }
 foreach([true,false] as $matches){
- $options=[];$observer=new Capture();$n=O::begin('admin',['path'=>'options-general.php','query'=>['page'=>'wpmem-settings'],'body'=>['wpmem_admin_a'=>'update_settings']]);
+ $options=[];recording_fixture();$observer=new Capture();$n=O::begin('admin',['path'=>'options-general.php','query'=>['page'=>'wpmem-settings'],'body'=>['wpmem_admin_a'=>'update_settings']]);
  foreach(['active'=>$n,'kind'=>'admin'] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
  $value=['block'=>['page'=>0]];$options['wpmembers_settings']=$matches?$value:['block'=>['page'=>1]];
  check($observer->optionBefore($value,'wpmembers_settings',$value)===$value,'Observer changed option');

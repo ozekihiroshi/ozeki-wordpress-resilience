@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 namespace OzekiResilience\M1;
-require_once __DIR__.'/ConstructionMode.php';
+require_once __DIR__.'/RecordingState.php';
 if (!defined('ABSPATH')) exit;
 require_once __DIR__.'/ConstructionOperations.php';
-require_once __DIR__.'/ReceiptInputs.php';
+require_once __DIR__.'/ReceiptMaterials.php';
 require_once __DIR__.'/ConstructionResultReferences.php';
 require_once __DIR__.'/ConstructionInput.php';
 
-/** Opt-in isolated observer of actual requests; never invoked by a test driver per operation. */
+/** Observer of authenticated normal operations; protection controls capture. */
 final class ConstructionCapture {
     private static bool $booted=false;
     private ?int $active=null;
@@ -28,14 +28,13 @@ final class ConstructionCapture {
                 $this->active=null;$this->kind=null;
                 try{
                     ConstructionJournal::gap('recording_failed',['handler'=>$method]);
-                    update_option('ozeki_resilience_construction_preservation_v1_notice','incomplete',false);
+                    update_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_notice','incomplete',false);
                 }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
                 return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
             }
         };
     }
     public function boot(): void {
-        if(!ConstructionMode::enabled())throw new \RuntimeException('Isolated construction experiment only');
         if(self::$booted)return;self::$booted=true;
         // WordPress calls this only AFTER the endpoint's permission callback.
         add_filter('rest_dispatch_request',$this->guarded('restDispatch'),PHP_INT_MAX,4);
@@ -110,7 +109,7 @@ final class ConstructionCapture {
         // A prepared recovery destination is not yet a protected source. Its
         // normal preparation is covered by a NEW baseline before source use.
         $config=(array)get_option('ozeki_resilience_m1_config',[]);
-        $protected=get_option('ozeki_resilience_construction_preservation_v1',null)!==null||get_option('ozeki_resilience_construction_preservation_v1_capture',null)!==null;
+        $protected=get_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2'),null)!==null||get_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_capture',null)!==null;
         if(ConstructionJournal::enabled()&&$protected&&($config['setup_role']??'source')==='source'){
             try{ConstructionJournal::gap('unrecorded_change',['type'=>$type]+$data);}
             catch(\Throwable $e){error_log('Ozeki Resilience: unrecorded-change notice could not be persisted');}
@@ -134,7 +133,7 @@ final class ConstructionCapture {
         return $this->restBefore($result,$handler,$request);
     }
     public function restBefore($response,$handler,$request) {
-        if($this->active!==null || $response!==null || !current_user_can('manage_options') || !in_array($request->get_method(),['POST','PUT','PATCH','DELETE'],true))return $response;
+        if(!RecordingState::recording() || $this->active!==null || $response!==null || !current_user_can('manage_options') || !in_array($request->get_method(),['POST','PUT','PATCH','DELETE'],true))return $response;
         $route=$request->get_route();
         if(!preg_match('~^/(wp/v2/(posts|pages|media|categories)(/\d+)?|wp/v2/media/\d+/edit|contact-form-7/v1/contact-forms(/\d+)?)$~D',$route))return $response;
         $this->kind='rest';$this->restRequest=spl_object_id($request);$this->effects=[];$p=$request->get_json_params()??$request->get_body_params();
@@ -143,7 +142,7 @@ final class ConstructionCapture {
         if($request->get_method()==='DELETE')$input['query']=ConstructionInput::select($request->get_query_params(),['force']);
         if($route==='/wp/v2/media'){
             $raw=$request->get_body();$disposition=$request->get_header('content-disposition');
-            if(strlen($raw)>5*1024*1024)throw new \RuntimeException('Isolated media capture limit');
+            if(strlen($raw)>5*1024*1024)throw new \RuntimeException('Media capture limit');
             $input['upload']=['base64'=>base64_encode($raw),'content_type'=>$request->get_header('content-type'),'content_disposition'=>$disposition];
         }
         $this->active=ConstructionOperations::begin('rest',$input);return $response;
@@ -169,7 +168,7 @@ final class ConstructionCapture {
         $this->active=null;$this->kind=null;return $response;
     }
     public function adminBefore($verifiedAction=null,$verified=false): void {
-        if($this->active!==null||!in_array($verified,[true,1,2],true)||!is_string($verifiedAction)||(($_SERVER['REQUEST_METHOD']??'')!=='POST')||!current_user_can('manage_options'))return;
+        if(!RecordingState::recording()||$this->active!==null||!in_array($verified,[true,1,2],true)||!is_string($verifiedAction)||(($_SERVER['REQUEST_METHOD']??'')!=='POST')||!current_user_can('manage_options'))return;
         // Read routing controls only after the owner's verification notification.
         $action=isset($_POST['action'])&&is_string($_POST['action'])?sanitize_key(wp_unslash($_POST['action'])):'';
         $path=basename(is_string($_SERVER['SCRIPT_NAME']??null)?$_SERVER['SCRIPT_NAME']:'');
@@ -195,7 +194,7 @@ final class ConstructionCapture {
         $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($p['ozmd_source'])?['id'=>(int)$postId,'source'=>$p['ozmd_source']]:null;
         $fileKeys=$action==='ozmd_import_document'?['ozmd_file']:($page==='acf-tools'?['acf_import_file']:[]);
         $files=[];foreach(array_intersect_key($_FILES,array_flip($fileKeys)) as $key=>$f){if(is_array($f)&&is_string($f['name']??null)&&is_string($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
-            if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds development limit');
+            if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds supported limit');
             $name=sanitize_file_name(wp_basename($f['name']));
             if($name===''||!preg_match($key==='ozmd_file'?'/\.(md|markdown)$/iD':'/\.json$/iD',$name))throw new \RuntimeException('Invalid import filename');
             $bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \RuntimeException('Cannot read captured upload');
@@ -230,6 +229,7 @@ final class ConstructionCapture {
         }
     }
     public function receiptBefore(array $input): array {
+        if(!RecordingState::recording())return $input;
         if($this->active!==null)throw new \RuntimeException('Nested construction receipt');
         $form=\WPCF7_ContactForm::get_current();if(!$form)throw new \RuntimeException('Missing form identity');
         $dependencies=[];foreach(['contact-form-7/wp-contact-form-7.php','flamingo/flamingo.php'] as $file)$dependencies[$file]=get_file_data(WP_PLUGIN_DIR.'/'.$file,['Version'=>'Version'])['Version'];
@@ -238,6 +238,6 @@ final class ConstructionCapture {
     public function receiptAfter(array $result): void {
         if($this->kind!=='receipt'||$this->active===null)return;
         $id=(int)($result['flamingo_inbound_id']??0);if(!$id)return;
-        ConstructionOperations::finish($this->active,['id'=>$id,'receipt'=>ReceiptInputs::result($id)]);$this->active=null;
+        ConstructionOperations::finish($this->active,['id'=>$id,'receipt'=>ReceiptMaterials::result($id)]);$this->active=null;
     }
 }

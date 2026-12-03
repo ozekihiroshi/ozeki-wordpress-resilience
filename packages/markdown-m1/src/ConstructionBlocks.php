@@ -3,10 +3,17 @@ declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
 require_once __DIR__.'/ConstructionSafety.php';
+require_once __DIR__.'/ReferenceState.php';
+require_once __DIR__.'/PureReferenceClassifier.php';
 
 /** Classify only declared core attributes at capture time, never infer numeric IDs. */
 final class ConstructionBlocks {
     public static function capture(string $text,array $path,array &$c): string {
+        [$state,$liveLookup]=ConstructionEmbeds::currentEvaluationContext();
+        return self::captureWithState($text,$path,$c,$state,$liveLookup);
+    }
+    /** Pure block classifier against an explicit immutable point-in-time ReferenceState. */
+    public static function captureWithState(string $text,array $path,array &$c,ReferenceState $state,?callable $liveLookup=null): string {
         $rest=$text;
         $schemas=[
             'image'=>['id','url','alt','caption','sizeSlug','linkDestination','align','width','height','aspectRatio','scale','className','anchor','style'],
@@ -43,12 +50,13 @@ final class ConstructionBlocks {
             foreach($attrs as $key=>$value){
                 if(!in_array($key,array_merge($schemas[$name],$presentation),true)){$c['reasons'][]='No source attribute contract: '.$name.'.'.$key;continue;}
                 if($name==='image'&&$key==='id'){
-                    if(!is_int($value)||$value<1)$c['reasons'][]='Invalid image block identity';else $refs[]=['path'=>['id'],'type'=>'post','id'=>$value,'source_state'=>ConstructionEmbeds::imageState($value)];
+                    if(!is_int($value)||$value<1)$c['reasons'][]='Invalid image block identity';else $refs[]=['path'=>['id'],'type'=>'post','id'=>$value,'source_state'=>$state->imageState($value)];
                 }elseif($name==='gallery'&&$key==='ids'){
                     if(!is_array($value)){$c['reasons'][]='Invalid gallery identities';continue;}
-                    foreach($value as $i=>$id)if(!is_int($id)||$id<1)$c['reasons'][]='Invalid gallery identity';else $refs[]=['path'=>['ids',$i],'type'=>'post','id'=>$id,'source_state'=>ConstructionEmbeds::imageState($id)];
+                    foreach($value as $i=>$id)if(!is_int($id)||$id<1)$c['reasons'][]='Invalid gallery identity';else $refs[]=['path'=>['ids',$i],'type'=>'post','id'=>$id,'source_state'=>$state->imageState($id)];
                 }elseif($name==='image'&&$key==='url'){
-                    $ref=is_string($value)?ConstructionEmbeds::imageReference($value):null;
+                    $absolute=is_string($value)?$state->absoluteUrl($value):null;
+                    $ref=$absolute!==null?PureReferenceClassifier::resolveImage($absolute,$state,$liveLookup):null;
                     if(!$ref||isset($attrs['id'])&&(int)$attrs['id']!==(int)$ref['id'])$c['reasons'][]='Unresolved/disagreeing block image URL';else $refs[]=['path'=>['url']]+$ref;
                 }elseif($name==='image'&&$key==='style'){
                     $radius=is_array($value)?($value['border']['radius']??null):null;

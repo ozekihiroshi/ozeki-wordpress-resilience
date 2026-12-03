@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness, codex/community-standard-upgrade-20261129]
+    branches: [main, codex/single-reconstruction-path, codex/native-wordpress-reconstruction, codex/reconstruction-operational-readiness, codex/community-standard-upgrade-20261129]
   pull_request:
 
 permissions:
@@ -35,111 +35,8 @@ jobs:
           /tmp/owr-ci-venv/bin/pip install -r requirements-dev.txt
       - name: Lightweight simulation launcher checks (no Docker or S3)
         run: python3 -B packages/markdown-m1/tests/construction-simulation-cli.py
-      - name: Independent M1 package contracts
-        run: |
-          php packages/markdown-m1/tests/construction-initial-content.php
-          php packages/markdown-m1/tests/construction-source-patterns.php
-          python3 packages/markdown-m1/tests/cf7-settings-parity.py
-          php packages/markdown-m1/tests/construction-reference-review.php
-          php packages/markdown-m1/tests/construction-recorded-reference-review.php
-          php packages/markdown-m1/tests/construction-initial-recheck.php
-          php packages/markdown-m1/tests/construction-opaque-source.php
-          php packages/markdown-m1/tests/construction-input-boundary.php
-          php packages/markdown-m1/tests/construction-author-key.php
-          php packages/markdown-m1/tests/construction-initial-authors.php
-          php packages/markdown-m1/tests/article-media-identity.php
-          php packages/markdown-m1/tests/flamingo-initial-contract.php
-          php packages/markdown-m1/tests/construction-mode.php
-          php packages/markdown-m1/tests/construction-transfer-attempts.php
-          php packages/markdown-m1/tests/construction-receipt-boundary.php
-          php packages/markdown-m1/tests/construction-core-post.php
-          python3 packages/markdown-m1/tests/construction-api-mode.py
-          python3 packages/markdown-m1/tests/construction-acf-notices.py
-          php packages/markdown-m1/tests/construction-management.php
-          php packages/markdown-m1/tests/construction-preparation.php
-          php packages/markdown-m1/tests/construction-preflight.php
-          php packages/markdown-m1/tests/construction-continuation.php
-          python3 -B packages/markdown-m1/tests/construction-continuation.py
-          python3 -B packages/markdown-m1/tests/construction-stop-boundaries.py
-          php packages/markdown-m1/tests/construction-bootstrap.php
-          php packages/markdown-m1/tests/construction-recording-boundary.php
-          php packages/markdown-m1/tests/construction-safety.php
-          php packages/markdown-m1/tests/construction-ordinary-content.php
-          php packages/markdown-m1/tests/construction-rounded-style.php
-          python3 -B packages/markdown-m1/tests/construction-partial.py
-          php packages/markdown-m1/tests/construction-partial-targets.php
-          php packages/markdown-m1/tests/construction-dependencies.php
-          python3 -B packages/markdown-m1/tests/construction-shipping.py
-          python3 packages/markdown-m1/tests/construction-normal-dispatch.py
-          python3 -B packages/markdown-m1/tests/construction-results.py
-          python3 -B packages/markdown-m1/tests/construction-readback.py
-          php packages/markdown-m1/tests/construction-results.php
-          python3 packages/markdown-m1/tests/construction-record-test.py
-          php packages/markdown-m1/tests/prepared-settings.php
-          find packages/markdown-m1/src -name '*.php' -exec php -l {} \;
-          php -l packages/markdown-m1/ozeki-wordpress-resilience.php
-          php packages/markdown-m1/tests/checkpoint.php packages/markdown-m1
-          php packages/markdown-m1/tests/separated-assets.php packages/markdown-m1
-          php packages/markdown-m1/tests/acf.php packages/markdown-m1
-          php packages/markdown-m1/tests/acf-definitions.php packages/markdown-m1
-          php packages/markdown-m1/tests/acf-readiness.php packages/markdown-m1
-          php packages/markdown-m1/tests/acf-readiness.php packages/markdown-m1 pro
-          php packages/markdown-m1/tests/site-checkpoint-verification.php packages/markdown-m1
-          php packages/markdown-m1/tests/retention-extension.php packages/markdown-m1
-          php packages/markdown-m1/tests/checkpoint-lifecycle.php packages/markdown-m1
-          php packages/markdown-m1/tests/gfs.php packages/markdown-m1
-          php packages/markdown-m1/tests/gfs-admin.php packages/markdown-m1
-          php packages/markdown-m1/tests/site-checkpoint-admin-failure.php packages/markdown-m1
-          php packages/markdown-m1/tests/application-rules.php packages/markdown-m1
-          php packages/markdown-m1/tests/reference-context.php packages/markdown-m1
-          php packages/markdown-m1/tests/reference-format.php packages/markdown-m1
-          php tools/testing/member-contract-test.php packages/markdown-m1
-          php -l tools/testing/MemberContractReadback.php
-          php -l tools/testing/member-contract-check.php
-          php packages/markdown-m1/tests/capture-failure.php packages/markdown-m1
-          php packages/markdown-m1/tests/commit-verification.php packages/markdown-m1
-          php packages/markdown-m1/tests/recovery-result.php packages/markdown-m1
-          php packages/markdown-m1/tests/site-point-time.php packages/markdown-m1
-          php packages/markdown-m1/tests/recovery-errors.php packages/markdown-m1
-          php packages/markdown-m1/tests/save-status.php packages/markdown-m1
-          php packages/markdown-m1/tests/editor-save.php packages/markdown-m1
-          php packages/markdown-m1/tests/core-update-contract.php
-          php packages/markdown-m1/tests/completed-state.php
-          php packages/markdown-m1/tests/navigation-state.php
-          php packages/markdown-m1/tests/basic-settings.php
-          php packages/markdown-m1/tests/reference-settings.php
-          php packages/markdown-m1/tests/scheduled-capture.php
-          php packages/markdown-m1/tests/protected-identity.php packages/markdown-m1
-          php packages/markdown-m1/tests/attachment-deletion-state.php packages/markdown-m1
-          php packages/markdown-m1/tests/core-update-format.php packages/markdown-m1
-          php packages/markdown-m1/tests/editor-nonce.php packages/markdown-m1
-          php tools/testing/site-recovery-post-diff-test.php
-          php packages/markdown-m1/tests/comments.php packages/markdown-m1
-          php packages/markdown-m1/tests/forms.php packages/markdown-m1
-          php packages/markdown-m1/tests/tablepress.php
-          php packages/markdown-m1/tests/member-prepared-settings.php
-          php packages/markdown-m1/tests/no-software-install.php
-          php packages/markdown-m1/tests/review-workspace.php
-          php packages/markdown-m1/tests/workspace-boundary.php
-          python3 -B packages/markdown-m1/tests/test_worker_workspace.py
-          php packages/markdown-m1/tests/startup-boundary.php
-          php packages/markdown-m1/tests/review-backup-write.php
-          php packages/markdown-m1/tests/review-media-cost.php
-          php packages/markdown-m1/tests/tablepress-capture.php
-          php packages/markdown-m1/tests/upload-guard.php
-          php packages/markdown-m1/tests/file-scope.php
-          php packages/markdown-m1/tests/media-access.php
-          php packages/markdown-m1/tests/media-autosave.php
-          php packages/markdown-m1/tests/attachment-contract.php
-          php packages/markdown-m1/tests/attachment-pending.php
-          php packages/markdown-m1/tests/media-access-format.php packages/markdown-m1 packages/markdown-m1/tests/fixtures/media-access-legacy.json /tmp/media-access-format.json
-          php packages/markdown-m1/tests/native-details.php packages/markdown-m1
-          php packages/markdown-m1/tests/native-queue.php packages/markdown-m1
-          php packages/markdown-m1/tests/members.php
-          php -d auto_prepend_file=vendor/autoload.php packages/markdown-m1/tests/unset-object-lock.php packages/markdown-m1
-          php packages/markdown-m1/tests/cleanup.php packages/markdown-m1
-          php packages/markdown-m1/tests/site-retention.php packages/markdown-m1
-          php packages/markdown-m1/tests/site-retention-fallback.php packages/markdown-m1
+      - name: Current single-path package contracts
+        run: python3 -B packages/markdown-m1/tests/run-current-contracts.py
       - name: Verify contracts without private fixtures or cloud access
         run: |
           test ! -e .local

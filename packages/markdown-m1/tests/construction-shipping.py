@@ -12,7 +12,7 @@ class Shipping(unittest.TestCase):
     def test_admin_capability_and_nonce(self):
         text=ROOT.joinpath('src/ConstructionAdmin.php').read_text()
         self.assertIn("current_user_can('manage_options')",text)
-        self.assertIn("check_admin_referer('ozeki_construction')",text)
+        self.assertIn("check_admin_referer('ozeki_resilience_construction')",text)
         self.assertNotRegex(text,r'\b(?:shell_exec|exec|system|passthru|eval)\s*\(')
     def test_normal_table_validation_never_mutates_input(self):
         p=ROOT/'tools/reconstruct-tablepress.py';s=importlib.util.spec_from_file_location('shipping_table',p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
@@ -29,7 +29,7 @@ class Shipping(unittest.TestCase):
         self.assertEqual(p['schema'],'owr-construction-policy-1')
         self.assertTrue(all('comparison' in v and 'output_type' in v and 'completion' in v for v in p['endpoints'].values()))
     def test_existing_review_guards_remain_in_ci(self):
-        text=ROOT.parents[1].joinpath('.github/workflows/contracts.yml').read_text()
-        for name in ['no-software-install.php','workspace-boundary.php','startup-boundary.php','review-backup-write.php','review-media-cost.php','editor-nonce.php','prepared-settings.php']:
+        text=ROOT.joinpath('tests/current-contracts.json').read_text()
+        for name in ['no-software-install.php','single-path-boundary.php','test_worker_workspace.py','recording-state.php','construction-input-boundary.php','construction-recording-boundary.php','construction-readback.py']:
             self.assertIn(name,text)
 if __name__=='__main__':unittest.main()
