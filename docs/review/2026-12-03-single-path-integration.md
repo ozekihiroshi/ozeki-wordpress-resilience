@@ -22,3 +22,9 @@ The optional `flamingo_relationships` material field uses schema `owr-flamingo-r
 This is a development integration, not a new WordPress.org release. Product version text is unchanged. No new release ZIP/tag, production deployment, submission, or review-email reply is part of this work. Release documentation/packaging and Plugin Check are future candidate work. The recorded HTTP/REST integration tests do not claim exhaustive JavaScript-browser coverage or a universal performance bound.
 
 The research working tree is left untouched. Experimental proposals and previous result records retain their historical wording; later result sections identify what subsequently completed. The original pure-reference sample branch is preserved.
+
+## Integration gate
+
+Code commit `d5a32336a5ab1441dfe300140212c7b31f3353a0` passed [GitHub Actions run 47029168052](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/actions/runs/47029168052) on the working branch: PHP 8.1 and 8.3 both succeeded, including the current package contracts and the unchanged root research suite. Distribution building was skipped. This evidence update does not alter runtime code. The subsequent main push runs the same checks again.
+
+Before the merge, the research working tree's status and tracked binary diff were compared with the pre-integration snapshots and were unchanged. No existing release ZIP or tag is part of the integration diff.
