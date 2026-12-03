@@ -261,7 +261,9 @@ final class ReferenceState {
     }
 
     private static function parseUrl(string $url): array {
-        $parts = function_exists('wp_parse_url') ? wp_parse_url($url) : parse_url($url);
+        // PHP 8.1+ is required. Decompose preserved URLs without loading WordPress or consulting runtime policy.
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Pure recorded-state evaluation; native parsing is tested for relative, query, fragment and protocol-relative references.
+        $parts = parse_url($url);
         return is_array($parts) ? $parts : [];
     }
 }

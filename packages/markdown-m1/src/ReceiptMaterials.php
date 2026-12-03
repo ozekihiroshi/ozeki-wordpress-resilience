@@ -26,6 +26,7 @@ final class ReceiptMaterials {
 
     public static function all(): array {
         global $wpdb;$out=[];
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
         $keys=$wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",$wpdb->esc_like(self::PREFIX).'%'));
         foreach($keys as $k){$r=get_option($k);if(is_array($r))$out[]=$r;}return $out;
     }

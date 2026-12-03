@@ -203,5 +203,9 @@
   [
     "python3",
     "cf7-settings-parity.py"
+  ],
+  [
+    "php",
+    "pure-url-boundary.php"
   ]
 ]

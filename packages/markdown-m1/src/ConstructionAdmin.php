@@ -80,6 +80,7 @@ final class ConstructionAdmin {
     public static function action(): void {
         if(!self::enabled()||!current_user_can('manage_options'))wp_die(esc_html(SetupReadiness::text('Not authorized.','権限がありません。')),'',['response'=>403]);
         self::authorize();check_admin_referer('ozeki_resilience_construction');
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
         $op=isset($_POST['operation'])&&is_string($_POST['operation'])?wp_unslash($_POST['operation']):'';
         if($op==='flush'){
             self::transfer('manual');wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));return;
@@ -91,6 +92,7 @@ final class ConstructionAdmin {
                 $p=new Plugin();$c=$p->config();
                 if(($c['setup_role']??'')!=='recovery')throw new \RuntimeException('Prepare a separate recovery destination');
                 if(!is_string($_POST['commit']??null))throw new \RuntimeException('Commit reference missing');
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve JSON bytes for bounded decode and ConstructionTransfer::reference exact key/type/format validation before queueing.
                 $json=wp_unslash($_POST['commit']);
                 if(strlen($json)>4096)throw new \RuntimeException('Commit reference exceeds limit');
                 $ref=ConstructionTransfer::reference(json_decode($json,true,8,JSON_THROW_ON_ERROR));
@@ -100,10 +102,12 @@ final class ConstructionAdmin {
                     wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));exit;
                 }
             }elseif($op==='new_stream'){
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
                 if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm editing is paused');
                 ConstructionStream::restart();
             }elseif($op==='initial'){
                 $s=self::service();
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized action: check_admin_referer above, then exact operation/checkbox comparison; invalid values cannot select a handler.
                 if(($_POST['trust_initial']??'')!=='1')throw new \RuntimeException('Confirm the initial site and pause editing');
                 $s->initial(static function(){ $snapshot=new BaselineMaterials(self::store());$ref=$snapshot->capture(true,[]);return $snapshot->load($ref['manifest'],true); });
             }

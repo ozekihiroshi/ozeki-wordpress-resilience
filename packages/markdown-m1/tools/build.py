@@ -4,7 +4,7 @@ import hashlib,json,sys,zipfile
 root=Path(__file__).resolve().parents[1];vendor=Path(sys.argv[1]).resolve();output=Path(sys.argv[2]).resolve()
 assert (vendor/'autoload.php').is_file()
 assert not output.exists(), 'Use a new output filename; preserve earlier evidence'
-files=[root/x for x in ['ozeki-wordpress-resilience.php','README.md','RAADME-jp.md','readme.txt','LICENSE','composer.json','composer.lock']]
+files=[root/x for x in ['ozeki-wordpress-resilience.php','README.md','readme.txt','LICENSE','composer.json','composer.lock']]
 files+=list((root/'src').glob('*.php'))
 files.append(root/'src'/'construction-policy.json') # Executable shared contract, not development documentation.
 # Only maintained user instructions belong in the installable package.

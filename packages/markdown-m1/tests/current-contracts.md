@@ -22,6 +22,8 @@ The 39 existing construction checks remain in the manifest. The additions cover 
 
 ## Integration evidence
 
+`pure-url-boundary.php` also checks that recorded-state URL evaluation never calls a loaded WordPress URL helper. It covers absolute/root-relative/protocol-relative URLs, query and fragment preservation, ports and invalid ports. Live redirect observation continues to use the WordPress URL API.
+
 - `docs/proposals/pure-reference-dm-evaluation-20261203.md`: isolated Docker management roundtrip, 40/40 then 37/37, including member use and resave.
 - `docs/proposals/single-path-fixed-sites-s3-20261203.md`: existing test-web → actual S3 → existing backup-web, 20 confirmed source operations, 24/24 registrations and comparisons, normal member use/admin resave.
 

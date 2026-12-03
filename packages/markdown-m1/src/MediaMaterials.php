@@ -42,6 +42,7 @@ final class MediaMaterials {
         global $wpdb;
         clearstatcache();
         if($data===null){
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
             $data=['tables'=>['posts'=>$wpdb->get_results("SELECT * FROM {$wpdb->posts}",ARRAY_A),'postmeta'=>$wpdb->get_results("SELECT * FROM {$wpdb->postmeta}",ARRAY_A)]];
             if($wpdb->last_error)throw new \RuntimeException('Cannot inspect media access conditions.');
         }

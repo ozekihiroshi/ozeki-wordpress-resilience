@@ -24,6 +24,7 @@ final class AcfMaterials {
         if(!$post||!in_array($post->post_type,['post','page'],true))throw new \RuntimeException('Invalid ACF owner.');
         $groups=[];
         foreach(acf_get_field_groups() as $g){$g['fields']=acf_get_fields($g)?:[];$groups[]=$g;}
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
         $rows=$wpdb->get_results($wpdb->prepare("SELECT meta_key,meta_value FROM {$wpdb->postmeta} WHERE post_id=%d ORDER BY meta_id",$id),ARRAY_A);
         if($wpdb->last_error)throw new \RuntimeException('Cannot freeze ACF values.');
         $raw=[];$references=[];$values=[];

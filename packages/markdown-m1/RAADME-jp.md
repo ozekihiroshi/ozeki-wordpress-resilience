@@ -54,9 +54,9 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**0.3.6はWordPress.orgの既存申請更新用として準備した版です。公開承認済みではありません。**
+**今回の開発候補はWordPress.org公開承認済みではありません。**
 
-1. [申請用プラグインZIPと対応実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6)を取得します。GitHubのソースアーカイブは使用しません。
+1. 今回の候補manifestに示されたプラグインZIPと対応実行器を使います。以前の提出ZIPは別の配布物です。
 2. [導入・復旧ガイド](docs/user-guide-ja.md)と[AWSの準備](docs/aws-setup-ja.md)に従って環境を整えます。
 3. 保存設定、初回保存、保護状態の確認を行います。有効化だけでは保護は始まりません。
 4. 通常利用の記録と結果を確認します。緊急時に必要になる前に、再構築の準備と利用確認を行ってください。

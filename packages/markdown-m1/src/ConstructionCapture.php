@@ -29,6 +29,7 @@ final class ConstructionCapture {
                 try{
                     ConstructionJournal::gap('recording_failed',['handler'=>$method]);
                     update_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_notice','incomplete',false);
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
                 }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
                 return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
             }
@@ -64,6 +65,7 @@ final class ConstructionCapture {
         // The admin import tool has already consumed/verified its nonce here.
         // This public ACF filter precedes its normal database registration.
         add_filter('acf/prepare_field_group_for_import',function($group){
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ACF consumes its verified nonce to boolean false before this import hook; boolean sentinel only, never persisted as input or used without action/capability checks.
             if(($_POST['_acf_nonce']??null)===false)$this->guarded('adminBefore')('acf.import.validated',true);
             return $group;
         },PHP_INT_MAX);
@@ -112,6 +114,7 @@ final class ConstructionCapture {
         $protected=get_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2'),null)!==null||get_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_capture',null)!==null;
         if(ConstructionJournal::enabled()&&$protected&&($config['setup_role']??'source')==='source'){
             try{ConstructionJournal::gap('unrecorded_change',['type'=>$type]+$data);}
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
             catch(\Throwable $e){error_log('Ozeki Resilience: unrecorded-change notice could not be persisted');}
         }
     }
@@ -168,12 +171,15 @@ final class ConstructionCapture {
         $this->active=null;$this->kind=null;return $response;
     }
     public function adminBefore($verifiedAction=null,$verified=false): void {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         if(!RecordingState::recording()||$this->active!==null||!in_array($verified,[true,1,2],true)||!is_string($verifiedAction)||(($_SERVER['REQUEST_METHOD']??'')!=='POST')||!current_user_can('manage_options'))return;
         // Read routing controls only after the owner's verification notification.
         $action=isset($_POST['action'])&&is_string($_POST['action'])?sanitize_key(wp_unslash($_POST['action'])):'';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         $path=basename(is_string($_SERVER['SCRIPT_NAME']??null)?$_SERVER['SCRIPT_NAME']:'');
         $page=isset($_GET['page'])&&is_string($_GET['page'])?sanitize_key(wp_unslash($_GET['page'])):'';
         $expected=null;$capability=null;$object=null;
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         $postId=$_POST['post_ID']??null;$userId=$_POST['user_id']??null;
         if($path==='post.php'&&$action==='editpost'&&(is_string($postId)||is_int($postId))&&ctype_digit((string)$postId)){$object=(int)$postId;$expected='update-post_'.$object;$capability='edit_post';}
         elseif($path==='admin-post.php'&&$action==='ozmd_import_document'){$expected='ozmd_import_document';$capability='edit_posts';}
@@ -181,12 +187,15 @@ final class ConstructionCapture {
         elseif($path==='user-new.php'&&$action==='createuser'){$expected='create-user';$capability='create_users';}
         elseif($path==='user-edit.php'&&$action==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
         elseif($path==='admin-post.php'&&$action==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=$_POST['tablepress']['id'];$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         elseif($page==='acf-tools'&&($_POST['import_type']??null)==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
         if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;
         // Core's post nonce does not authorize another plugin's metabox input.
         // Use WordPress's verifier, without calling/consuming the plugin helper.
         foreach(['ozmd_source'=>['ozmd_source_nonce','ozmd_save_markdown_source'],'acf'=>['_acf_nonce','post'],'wpmem_block'=>['wpmem_block_meta_nonce','wpmem_block_meta_nonce']] as $field=>[$nonce,$nonceAction]){
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- String-checked and unslashed token is passed directly to the standard nonce verifier; never recorded.
             if($path==='post.php'&&isset($_POST[$field])&&(!is_string($_POST[$nonce]??null)||!wp_verify_nonce(wp_unslash($_POST[$nonce]),$nonceAction)))return;
         }
         $p=wp_unslash($_POST);

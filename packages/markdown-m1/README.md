@@ -2,7 +2,7 @@
 
 Keep your information assets—and a way to rebuild—even when the original system is lost.
 
-English | [日本語](RAADME-jp.md)
+English | [日本語](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/packages/markdown-m1/RAADME-jp.md)
 
 <a id="keep-a-path-to-recovery-after-an-attack"></a>
 
@@ -42,7 +42,7 @@ Initial capture and subsequent operation recording serve different purposes. Rec
 
 The normal-registration path handles supported materials and operations for WordPress posts, pages and media, Markdown Documents, TablePress, Contact Form 7, Flamingo, WP-Members and ACF. Each integration has a defined recording and registration contract; this does not cover every feature of those plugins. Unsupported plugins' presence does not make all other information unsupported. Missing references and unsupported operations are reported rather than guessed.
 
-Passwords are not reconstructed. Use the destination's password-reset process. Prepare WordPress, the theme, required plugins and compatible versions separately. Do not assume every operation handled by an earlier recovery path is covered by the current recording mode.
+Passwords are not reconstructed. Use the destination's password-reset process. Prepare WordPress, the theme, required plugins and compatible versions separately. Do not assume every operation handled by an earlier recovery path is covered by the current implementation.
 
 Prepare a private destination, operator access, S3 access and a deployment-owned working directory outside every web-served path. The current reconstruction path requires the **matching external worker** as well as the WordPress plugin. Installing the ZIP alone does not complete server preparation.
 
@@ -54,9 +54,9 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.6 is prepared for the existing WordPress.org review. Publication has not been approved.**
+**This development candidate is not an approved WordPress.org release.**
 
-1. Obtain the [review candidate plugin ZIP and matching worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/wporg-0.3.6), not GitHub's source archive.
+1. Use the plugin ZIP and matching worker identified by the current candidate manifest; older submitted ZIPs are separate artifacts.
 2. Follow the [setup and recovery guide](docs/user-guide.md) and [AWS preparation](docs/aws-setup.md).
 3. Configure preservation, create an initial Baseline and confirm protection. Activation alone does not protect a site.
 4. Check recorded operations and results during ordinary use. Prepare and exercise reconstruction before you need it in an emergency.

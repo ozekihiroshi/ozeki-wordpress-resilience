@@ -172,8 +172,8 @@ final class ConstructionEmbeds {
         if (!function_exists('wp_safe_remote_head')) {
             return null;
         }
-        $home = function_exists('wp_parse_url') ? wp_parse_url($state->sourceUrl) : parse_url($state->sourceUrl);
-        $parts = function_exists('wp_parse_url') ? wp_parse_url($url) : parse_url($url);
+        $home = wp_parse_url($state->sourceUrl);
+        $parts = wp_parse_url($url);
         $path = rawurldecode($parts['path'] ?? '/');
         if (
             !$state->isLocalUrl($url)
@@ -200,7 +200,7 @@ final class ConstructionEmbeds {
                 return null;
             }
             $target = $state->absoluteUrl($location);
-            $targetScheme = function_exists('wp_parse_url') ? wp_parse_url($target ?? '', PHP_URL_SCHEME) : parse_url($target ?? '', PHP_URL_SCHEME);
+            $targetScheme = wp_parse_url($target ?? '', PHP_URL_SCHEME);
             if ($target === null || !$state->isLocalUrl($target) || $targetScheme !== ($home['scheme'] ?? '') || str_contains($target, '?') || str_contains($target, '#')) {
                 return null;
             }
