@@ -1,6 +1,6 @@
 # Ozeki Resilience 0.3.7 — submission candidate
 
-2026-12-03 (JST). **Candidate verification completed; NOT submitted and NOT approved for publication.** The submitted 0.3.6 ZIP and all earlier tags/artifacts remain unchanged.
+2026-12-03 (JST). **Submitted; awaiting the reviewers' response. NOT approved for publication.** The submitted 0.3.6 ZIP and all earlier tags/artifacts remain unchanged.
 
 This candidate consolidates baseline-and-recorded-operation reconstruction into one normal-registration path. Historical reference evaluation uses recorded state, while live observation remains outside that evaluation. The prepared external worker uses a non-web workspace; WordPress does not install or initialize third-party software during reconstruction.
 
@@ -27,4 +27,11 @@ Private staging directory: `D:/workspace/wp-rescue/release-readiness/wordpress-o
 
 The private destination remains access-controlled. Publication requires a separate administrator decision after checking reconstructed content and access conditions. A passed test is not WordPress.org approval.
 
-日本語：0.3.7の最終候補を別ZIPとして作成し、導入更新・Plugin Check・既存dmの実S3一巡と利用確認を完了しました。本番・既存原本と履歴・提出済みZIP・タグは保全し、申請と審査メール返信は未実施です。
+## Submission receipt — December 3, 2026
+
+- Updated the existing WordPress.org application for `ozeki-resilience` with the exact plugin ZIP and hash above. The application displayed “New version of Ozeki Resilience uploaded for review” and listed version 0.3.7, file `ozeki-resilience-0.3.7.zip`, dated December 3, 2026.
+- Replied to the original `Re: [WordPress Plugin Directory] Review in Progress: Ozeki Resilience` review email at `plugins@wordpress.org`. Gmail displayed its message-sent confirmation. The reply describes the normal-registration path, recorded-state evaluation, protection-state preservation, private workspace, unchanged Markdown originals, and verification scope/limitations.
+- README links and English/Japanese status now point to this record. Actions [#287](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/actions/runs/47055830183) verified the merged product and [#288](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/actions/runs/47056666798) passed after the README link correction.
+- This records receipt and sending, not approval. No production deployment, S3 original/history modification, or replacement of existing archives/tags was performed. The submitted ZIP remains the verified immutable artifact; status updates are in repository documents.
+
+日本語：0.3.7の導入更新・Plugin Check・既存dmの実S3一巡と利用確認を完了し、2026年12月3日に既存申請のZIP更新受付と元の審査メールへの返信送信を確認しました。現在は審査担当者の回答待ちで、公開承認済みではありません。本番・既存原本と履歴・提出済みZIP・タグは保全しています。

@@ -54,7 +54,7 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.7 is the next submission candidate. It has not been submitted, and publication has not been approved.**
+**0.3.7 was submitted on December 3, 2026. The updated ZIP was accepted and the original review email was replied to. We are awaiting the reviewers' response; publication has not been approved.**
 
 See [candidate verification and preparation status](docs/releases/wordpress-org-037.md). The [submitted 0.3.6 record](docs/releases/wordpress-org-036.md) and earlier artifacts remain preserved.
 
