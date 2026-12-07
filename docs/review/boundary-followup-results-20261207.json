@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-07",
+  "source_base": "1474d9865559630b6511f8393464991027cebbec",
+  "source_state": "uncommitted follow-up; see diff and boundary ledger",
+  "test_count": 61,
+  "command_seconds_sum": 44.101,
+  "passed": true,
+  "php_lint_passed": true,
+  "log_sha256": "a295edd6ee7aaf98d6a84d1366512f92e0eb7ae859d10512a1af8954c783b903",
+  "results": [
+    {
+      "test": "construction-acf-notices.py",
+      "exit": 0,
+      "seconds": 0.265
+    },
+    {
+      "test": "construction-api-mode.py",
+      "exit": 0,
+      "seconds": 0.331
+    },
+    {
+      "test": "construction-author-key.php",
+      "exit": 0,
+      "seconds": 1.657
+    },
+    {
+      "test": "construction-bootstrap.php",
+      "exit": 0,
+      "seconds": 0.223
+    },
+    {
+      "test": "construction-continuation.php",
+      "exit": 0,
+      "seconds": 0.265
+    },
+    {
+      "test": "construction-continuation.py",
+      "exit": 0,
+      "seconds": 16.586
+    },
+    {
+      "test": "construction-core-post.php",
+      "exit": 0,
+      "seconds": 0.113
+    },
+    {
+      "test": "construction-dependencies.php",
+      "exit": 0,
+      "seconds": 0.171
+    },
+    {
+      "test": "construction-follow.php",
+      "exit": 0,
+      "seconds": 0.243
+    },
+    {
+      "test": "construction-initial-authors.php",
+      "exit": 0,
+      "seconds": 0.089
+    },
+    {
+      "test": "construction-initial-content.php",
+      "exit": 0,
+      "seconds": 0.476
+    },
+    {
+      "test": "construction-initial-recheck.php",
+      "exit": 0,
+      "seconds": 0.229
+    },
+    {
+      "test": "construction-input-boundary.php",
+      "exit": 0,
+      "seconds": 0.553
+    },
+    {
+      "test": "construction-management.php",
+      "exit": 0,
+      "seconds": 0.34
+    },
+    {
+      "test": "construction-media.php",
+      "exit": 0,
+      "seconds": 0.286
+    },
+    {
+      "test": "construction-normal-dispatch.py",
+      "exit": 0,
+      "seconds": 0.275
+    },
+    {
+      "test": "construction-opaque-source.php",
+      "exit": 0,
+      "seconds": 0.411
+    },
+    {
+      "test": "construction-operations.php",
+      "exit": 0,
+      "seconds": 0.253
+    },
+    {
+      "test": "construction-ordinary-content.php",
+      "exit": 0,
+      "seconds": 0.219
+    },
+    {
+      "test": "construction-partial-targets.php",
+      "exit": 0,
+      "seconds": 0.1
+    },
+    {
+      "test": "construction-partial.py",
+      "exit": 0,
+      "seconds": 2.855
+    },
+    {
+      "test": "construction-persistence.php",
+      "exit": 0,
+      "seconds": 0.161
+    },
+    {
+      "test": "construction-plugin-contract.php",
+      "exit": 0,
+      "seconds": 0.373
+    },
+    {
+      "test": "construction-preflight.php",
+      "exit": 0,
+      "seconds": 0.569
+    },
+    {
+      "test": "construction-preparation.php",
+      "exit": 0,
+      "seconds": 0.487
+    },
+    {
+      "test": "construction-readback.py",
+      "exit": 0,
+      "seconds": 1.188
+    },
+    {
+      "test": "construction-receipt-boundary.php",
+      "exit": 0,
+      "seconds": 0.487
+    },
+    {
+      "test": "construction-record-test.py",
+      "exit": 0,
+      "seconds": 1.545
+    },
+    {
+      "test": "construction-recorded-reference-review.php",
+      "exit": 0,
+      "seconds": 0.127
+    },
+    {
+      "test": "construction-recording-boundary.php",
+      "exit": 0,
+      "seconds": 0.307
+    },
+    {
+      "test": "construction-reference-review.php",
+      "exit": 0,
+      "seconds": 0.314
+    },
+    {
+      "test": "construction-references.php",
+      "exit": 0,
+      "seconds": 0.236
+    },
+    {
+      "test": "construction-results.php",
+      "exit": 0,
+      "seconds": 0.107
+    },
+    {
+      "test": "construction-results.py",
+      "exit": 0,
+      "seconds": 0.446
+    },
+    {
+      "test": "construction-rounded-style.php",
+      "exit": 0,
+      "seconds": 0.17
+    },
+    {
+      "test": "construction-safety.php",
+      "exit": 0,
+      "seconds": 0.09
+    },
+    {
+      "test": "construction-source-patterns.php",
+      "exit": 0,
+      "seconds": 0.232
+    },
+    {
+      "test": "construction-stop-boundaries.py",
+      "exit": 0,
+      "seconds": 0.213
+    },
+    {
+      "test": "construction-transfer-attempts.php",
+      "exit": 0,
+      "seconds": 0.446
+    },
+    {
+      "test": "recording-state.php",
+      "exit": 0,
+      "seconds": 0.334
+    },
+    {
+      "test": "pure-reference-evaluation.php",
+      "exit": 0,
+      "seconds": 0.341
+    },
+    {
+      "test": "member-reference-contract.php",
+      "exit": 0,
+      "seconds": 0.331
+    },
+    {
+      "test": "receipt-reference-contract.php",
+      "exit": 0,
+      "seconds": 0.167
+    },
+    {
+      "test": "current-reference-contract.php",
+      "exit": 0,
+      "seconds": 0.363
+    },
+    {
+      "test": "no-software-install.php",
+      "exit": 0,
+      "seconds": 0.408
+    },
+    {
+      "test": "single-path-boundary.php",
+      "exit": 0,
+      "seconds": 0.563
+    },
+    {
+      "test": "construction-shipping.py",
+      "exit": 0,
+      "seconds": 2.076
+    },
+    {
+      "test": "construction-simulation-cli.py",
+      "exit": 0,
+      "seconds": 1.054
+    },
+    {
+      "test": "test_worker_workspace.py",
+      "exit": 0,
+      "seconds": 0.62
+    },
+    {
+      "test": "baseline-materials.php",
+      "exit": 0,
+      "seconds": 0.193
+    },
+    {
+      "test": "cf7-settings-parity.py",
+      "exit": 0,
+      "seconds": 0.687
+    },
+    {
+      "test": "pure-url-boundary.php",
+      "exit": 0,
+      "seconds": 0.116
+    },
+    {
+      "test": "protection-settings.php",
+      "exit": 0,
+      "seconds": 0.341
+    },
+    {
+      "test": "admin-controls.php",
+      "exit": 0,
+      "seconds": 0.076
+    },
+    {
+      "test": "review-037-boundary.php",
+      "exit": 0,
+      "seconds": 0.506
+    },
+    {
+      "test": "construction-plan-preparation.php",
+      "exit": 0,
+      "seconds": 0.543
+    },
+    {
+      "test": "construction-plan-preparation.php",
+      "exit": 0,
+      "seconds": 0.384
+    },
+    {
+      "test": "construction-plan-preparation.php",
+      "exit": 0,
+      "seconds": 0.458
+    },
+    {
+      "test": "store-boundary-followup.php",
+      "exit": 0,
+      "seconds": 0.319
+    },
+    {
+      "test": "capture-completion-followup.php",
+      "exit": 0,
+      "seconds": 0.387
+    },
+    {
+      "test": "material-boundary-followup.php",
+      "exit": 0,
+      "seconds": 0.396
+    }
+  ],
+  "checker_selftests": 21,
+  "inventory_errors": 0,
+  "unanswered_review_items": 16,
+  "release_review_complete": false,
+  "live_wordpress_rerun": false,
+  "s3_rerun": false
+}

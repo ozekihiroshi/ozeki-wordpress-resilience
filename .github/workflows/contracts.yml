@@ -35,6 +35,15 @@ jobs:
           /tmp/owr-ci-venv/bin/pip install -r requirements-dev.txt
       - name: Lightweight simulation launcher checks (no Docker or S3)
         run: python3 -B packages/markdown-m1/tests/construction-simulation-cli.py
+      - name: Review-boundary checker regression examples
+        run: python3 -B tests/test_review_boundaries.py
+      - name: Review-boundary inventory (not release approval)
+        run: |
+          python3 -B tools/review-boundaries/check.py --inventory-only --output /tmp/review-boundaries.json --summary "$GITHUB_STEP_SUMMARY"
+      - name: Report all boundary findings, including unanswered reviews
+        if: always()
+        run: |
+          if test -f /tmp/review-boundaries.json; then cat /tmp/review-boundaries.json; fi
       - name: Current single-path package contracts
         run: python3 -B packages/markdown-m1/tests/run-current-contracts.py
       - name: Verify contracts without private fixtures or cloud access

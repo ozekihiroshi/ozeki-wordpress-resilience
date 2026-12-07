@@ -34,7 +34,17 @@ final class ConstructionPartial {
         foreach(['tables'=>'table:','forms'=>'form:'] as $kind=>$prefix)foreach($plan[$kind]['held']??[] as $key=>$why)if(str_starts_with((string)$key,$prefix))$add((string)$key,$why);
         // Adapter plans already separate applicable records from held material.
         // Keep the findings, without vetoing every other group/member.
-        if($plan['acf']['held']??[])$add('acf-material',$plan['acf']['held']);
+        if(isset($plan['acf']['held']['preparation'])){
+            $reason=$plan['acf']['held']['preparation'];
+            $add('acf',$reason);
+            foreach($plan['tail'] as $entry){
+                if($entry['state']!=='registered')continue;
+                $contract=$entry['contract'];
+                if(($contract['endpoint']??'')==='acf.import'||(($contract['endpoint']??'')==='wordpress.edit'&&!empty($contract['arguments']['body']['acf'])))
+                    $add('operation:'.$entry['sequence'],$reason);
+            }
+        }
+        elseif($plan['acf']['held']??[])$add('acf-material',$plan['acf']['held']);
         if($plan['members']['held']??[])$add('member-material',$plan['members']['held']);
         foreach($pending as $label=>$why)if(!isset($plan['result_targets'][$label]))$plan['result_targets'][$label]=['comparison'=>'not-yet-connected','skip'=>false];
         $plan['deferred']=$pending;

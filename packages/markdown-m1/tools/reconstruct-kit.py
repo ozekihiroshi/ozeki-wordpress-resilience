@@ -116,6 +116,9 @@ class Reconstruction:
             row=self.s['result_ledger']['items'][label];row.update(reason=json.dumps(reasons,ensure_ascii=False)[:1200],next_action='review_material')
             self.s['held'][label]={'reason':row['reason'],'next_action':row['next_action']}
         self.source=p['source'];core=self.c['markdown'];posts={str(x['ID']):x for x in p['posts']};meta=p['meta']
+        # PHP encodes an empty associative array as []. Preserve emptiness;
+        # do not invent authors or metadata, or coerce nonempty invalid lists.
+        if meta==[]:meta={}
         self.s['urls'][self.source.rstrip('/')+'/wp-admin/']=core.url.rstrip('/')+'/wp-admin/'
         try:
             # Destination collisions are checked before the worker claims work.
@@ -126,7 +129,8 @@ class Reconstruction:
                     self.s['authors']=self.call('authors',register_authors);self.record()
                     self.verify('authors',lambda:self.api({'operation':'verify-authors','expected':p['authors'],'map':self.s['authors']}))
             else:
-                for old,author in p['authors'].items():
+                authors={} if p['authors']==[] else p['authors']
+                for old,author in authors.items():
                     label='author:'+str(old)
                     with self.unit([label]):
                         self.ready([label])

@@ -1,10 +1,19 @@
 """Run the coordinator, not just its exception-catching context manager."""
-import importlib.util,json,pathlib,tempfile,unittest
+import importlib.util,json,pathlib,tempfile,subprocess,unittest
 from types import SimpleNamespace
 root=pathlib.Path(__file__).parents[1]
 spec=importlib.util.spec_from_file_location('kit',root/'tools/reconstruct-kit.py');kit=importlib.util.module_from_spec(spec);spec.loader.exec_module(kit)
 
 class Continuation(unittest.TestCase):
+ def test_actual_php_plan_with_missing_acf_continues_independent_page(self):
+  result=subprocess.run(['php',str(root/'tests/construction-plan-preparation.php'),'missing','--plan'],capture_output=True,text=True,check=True)
+  p=json.loads(next(line[5:] for line in result.stdout.splitlines() if line.startswith('PLAN ')))
+  with tempfile.TemporaryDirectory() as d:
+   r,unused,calls,stored,api=self.scenario(d,None)
+   out=r.run(p,lambda:{})
+   self.assertTrue(out['execution_completed'],out);self.assertEqual(calls,['independent'])
+   self.assertEqual(out['result_ledger']['items']['publish:10']['verification'],'matched')
+   self.assertIn('acf',out['held']);self.assertEqual(out['state'],'partial')
  def scenario(self,d,fail):
   calls=[];stored={}
   class Client:

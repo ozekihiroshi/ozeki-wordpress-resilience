@@ -59,3 +59,9 @@ This is an unsubmitted 0.3.8 candidate, not an approved directory release. Origi
 - 本番・既存S3原本と履歴・ZIP・タグ・研究側の変更は保全。申請・メール送信は未実施。candidate.2の変更はまだmainへ取り込んでいない。
 
 For the next review: candidate.2 makes the capture class's AdminControl dependency explicit, removes an obsolete suppression comment and aligns the Japanese documentation link. Original content handling, the reference format and normal-registration behavior are unchanged. Related contracts pass against the actual candidate.2 ZIP, and Plugin Check reports no findings. This does not constitute directory approval or a general claim that no vulnerabilities exist.
+
+## Candidate.3 の提出準備
+
+0.3.8 candidate.3 は未提出。提出用ファイル名は ozeki-resilience-0.3.8.zip。candidate.3とバイト一致し、SHA-256 は e41963884c7fec372360495885b15b56d9d87b703767c5b12088f49cdfed71bd。別配布の対応実行器は 8f02be2eef35bf65447d1fd37103b47a7b91c350bef0d7930e42c8c437b2ca75。既存ZIPは保持した。
+
+ACF未準備の通知・保留を初回と後続のACF依存操作に限定し、独立したページ登録を継続する。PHPの空一覧の受け渡しと日英の再開案内を修正した。軽量契約61件合格。dmの既存環境でcandidate.3 ZIPにPlugin Checkを実施しエラーなし。今回の最終ZIPで実S3往復を繰り返したものではない。残る確認範囲は[追跡記録](../review/boundary-followup-results-20261207.md)を参照。

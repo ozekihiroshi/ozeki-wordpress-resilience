@@ -1,0 +1,963 @@
+{
+  "date": "2026-12-07",
+  "source_head": "1474d9865559630b6511f8393464991027cebbec",
+  "scope": "59 previously unanswered code units plus 6 field groups",
+  "counts": {
+    "対応済み": 42,
+    "確認不足": 20,
+    "実際の問題": 3
+  },
+  "items": [
+    {
+      "id": "U01",
+      "unit": "packages/markdown-m1/src/AcfMaterials.php::capture",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "固定テーブルへのprepare済みIDで読取る。unserializeはallowed_classes=false、非plain値は元バイトを維持。SQL抑制は読取りに限定。",
+      "limitation": "ACF任意型全般の受入れ保証ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 21,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U02",
+      "unit": "packages/markdown-m1/src/AcfMaterials.php::replay",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "schema・owner ID・配列を確認して素材へ投影する。通常登録やHTML出力は行わない。",
+      "limitation": "ACF専用2形式の不正schema/owner/versionを現行クラスへ直接渡す既存結果は確認できない。旧acf.phpはAcfHistory依存。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 60,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U03",
+      "unit": "packages/markdown-m1/src/AcfReconstruction.php::plan",
+      "date": "2026-12-07",
+      "category": "実際の問題",
+      "reason": "B02：冒頭で復旧先ACFの有効化・版一致を要求し、未準備なら例外。Bundleから呼ばれる時点では集約準備確認前。",
+      "limitation": "通常のACF exporter利用は維持すべきだが、未準備の影響をACF対象へ限定する境界が不足。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-preflight.php",
+        "packages/markdown-m1/tests/construction-stop-boundaries.py"
+      ],
+      "result_records": "E1",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U04",
+      "unit": "packages/markdown-m1/src/AssetFormat.php::split",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "原文をスロットへ分離するcodec。_fields復号はクラス生成禁止、非正規serializeも別記して保持。HTML安全化に流用しない。",
+      "limitation": "本文・表・問い合わせ・Markdownのバイト保持の代表確認。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 11,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U05",
+      "unit": "packages/markdown-m1/src/AssetFormat.php::join",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "schema、スロットパス、重複、対象null、ファイル数、encodingを検証。JSONは配列、serialize元バイトは復号結果との一致を要求。",
+      "limitation": "任意スキーマの業務意味論の検査ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 51,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U06",
+      "unit": "packages/markdown-m1/src/AttachmentMaterials.php::assertComplete",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "認識済みファイルパスと閲覧条件を照合。例外文字列はデータであり、管理画面はesc_htmlで出力する。",
+      "limitation": "ファイル不足の判定そのものと、実行中の対象別継続は別責任。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php",
+        "packages/markdown-m1/tests/construction-management.php"
+      ],
+      "result_records": "E1",
+      "source_line": 23,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U07",
+      "unit": "packages/markdown-m1/src/BaselineMaterials.php::data",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "テーブル名は固定定数とwpdbプロパティ。option検索も固定SQL。DB読取り抑制で入力連結を隠していない。",
+      "limitation": "この判定はSQL入力境界と原文投影。全未対応プラグインmetaの機密性を保証しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 27,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U08",
+      "unit": "packages/markdown-m1/src/BaselineMaterials.php::files",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "登録済みallowlist・safePath・リンク拒否・32MiB制限あり。非公開出力は別実行器の責任。",
+      "limitation": "file_get_contents失敗、ファイル競合、symlinkの現行経路を直接確認した結果が不足。baseline-materials試験はfiles/captureを実行しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 50,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U09",
+      "unit": "packages/markdown-m1/src/BaselineMaterials.php::capture",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "管理者の初回確認、固定依存候補、safePath、二重取得比較、素材照合後に保存。ソフト本体は保存しない。",
+      "limitation": "成功初回保存はE3。編集競合全条件や任意のプラグイン選択を保証しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/no-software-install.php",
+        "packages/markdown-m1/tests/single-path-boundary.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 85,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U10",
+      "unit": "packages/markdown-m1/src/BaselineMaterials.php::save",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "分離原文を別キー・固定version・hashで保存し、全資源の読戻し後にmanifestを作成。過去キーは上書きしない。",
+      "limitation": "Object Lock異常系は別項目Store::ensureRetentionで未確認。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 120,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U11",
+      "unit": "packages/markdown-m1/src/BaselineMaterials.php::load",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "Store::getのversion/hash確認、同snapshotパス、asset format、codec、media契約を検証して素材を返す。コード実行なし。",
+      "limitation": "代表破損・往復の範囲。全JSON破損形状を試したという意味ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 160,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U12",
+      "unit": "packages/markdown-m1/src/ConstructionAdmin.php::page",
+      "date": "2026-12-07",
+      "category": "実際の問題",
+      "reason": "B01：各動的出力はesc_html/esc_attr/esc_urlを使用するが、状態別--resume案内と一律新規復旧先案内が矛盾。",
+      "limitation": "XSS発見ではなく再開手順の具体的不整合。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-preparation.php",
+        "packages/markdown-m1/tests/construction-continuation.py"
+      ],
+      "result_records": "E1",
+      "source_line": 129,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U13",
+      "unit": "packages/markdown-m1/src/ConstructionAuthors.php::capture",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "4つの登録素材だけを明示取得。パスワード・rolesは含めずlogin/email検証。空サイトの将来投稿者と投稿者0も区別。",
+      "limitation": "存在する作者の通常登録素材の範囲。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-initial-authors.php"
+      ],
+      "result_records": "E1",
+      "source_line": 12,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U14",
+      "unit": "packages/markdown-m1/src/ConstructionAuthors.php::read",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "schema/users型、正の旧ID、厳密4項目とlogin/emailをvalidate。旧IDは登録参照識別に限る。",
+      "limitation": "旧データの推測補完なし。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-initial-authors.php",
+        "packages/markdown-m1/tests/construction-author-key.php"
+      ],
+      "result_records": "E1",
+      "source_line": 34,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U15",
+      "unit": "packages/markdown-m1/src/ConstructionAuthors.php::register",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "create_users権限、既存アカウント競合、開始状態・対応表を確認。通常wp_insert_user、ランダム新パスワード、role空。過去の結果不明は重複登録しない。",
+      "limitation": "単体試験は移行/重複防止中心、実登録と利用はE3/E4の代表一巡。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-author-key.php",
+        "packages/markdown-m1/tests/construction-initial-authors.php"
+      ],
+      "result_records": "E1/E3/E4",
+      "source_line": 41,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U16",
+      "unit": "packages/markdown-m1/src/ConstructionBlocks.php::captureWithState",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "JSON属性はブロック別schemaと型で分類。ID/URLは明示stateへ照合、原文ではなく参照契約を生成。未知属性は理由を残す。",
+      "limitation": "既知ブロック契約内。将来ブロック全般への対応宣言ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-media.php",
+        "packages/markdown-m1/tests/construction-rounded-style.php",
+        "packages/markdown-m1/tests/pure-reference-evaluation.php"
+      ],
+      "result_records": "E1",
+      "source_line": 16,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U17",
+      "unit": "packages/markdown-m1/src/ConstructionBundle.php::plan",
+      "date": "2026-12-07",
+      "category": "実際の問題",
+      "reason": "B02：各planの結果を合成する前にACF planがthrowすると、Partial::annotateと後段preflightへ到達しない。",
+      "limitation": "取得済み素材の破損全般とは分ける。正常なACF素材＋未準備の復旧先で成立する経路。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-partial-targets.php",
+        "packages/markdown-m1/tests/construction-preflight.php"
+      ],
+      "result_records": "E1",
+      "source_line": 19,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U18",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "RESTはpermission後のdispatch、管理操作はnonce成功通知。ACF boolean sentinelは文字列入力扱いせず追加のaction/権限確認に接続。",
+      "limitation": "ACF importの中断・部分成功は別項目importCompletedに残す。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-recording-boundary.php",
+        "packages/markdown-m1/tests/construction-input-boundary.php"
+      ],
+      "result_records": "E1/E2",
+      "source_line": 39,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U19",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::effect",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "未観測の正式変更はgapへ記録。派生キャッシュ/未公開と準備中の復旧先を区別。ログは固定文字列で入力を出さない。",
+      "limitation": "gapを後続記録の全体停止へ使わないことはmanagement/継続試験に接続。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-recording-boundary.php",
+        "packages/markdown-m1/tests/construction-receipt-boundary.php"
+      ],
+      "result_records": "E1",
+      "source_line": 110,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U20",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::importCompleted",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "保存済みACFアップロードのgroup key集合と実際importイベント集合を比較し、単なるHTTP200で確定しない。",
+      "limitation": "既存試験は実行器のnoticeと正常一巡。PHP observerの複数group途中失敗・内容差・重複keyの確定判定を直接裏付けない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-acf-notices.py"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 127,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U21",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::restBefore",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "permission後・manage_options・method/route許可・項目抽出あり。mediaのraw body上限は5MiB。",
+      "limitation": "実REST拒否は確認済み。raw uploadヘッダー/不正UTF-8/サイズ境界と、所有側が変形した値の記録→再登録一致までは既存結果で確定できない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-input-boundary.php",
+        "packages/markdown-m1/tests/construction-live-input-boundary.php"
+      ],
+      "result_records": "E1/E2/E3",
+      "source_line": 139,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U22",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "owner/metabox nonceと対象権限、ルート一致、先抽出、upload origin/拡張子/サイズ、ACF lookup前key確認あり。",
+      "limitation": "主要修正は裏付けあり。実アップロード名/エラー/複数groupと全制御項目の所有側契約は今回結果に含まれず。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-live-input-boundary.php"
+      ],
+      "result_records": "E1/E2",
+      "source_line": 174,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U23",
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::receiptBefore",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "CF7が生成したFlamingo引数をそのままbeginへ渡す。POST全体のコピーではなく、正常受信の入力と結果を別記録。",
+      "limitation": "正常CF7→Flamingoは確認済み。拡張filter追加キー・機密値・入れ子の制限をこの入口では指定しておらず、その許容責任の記録が不足。脆弱性成立は未確認。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-receipt-boundary.php",
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1/E3/E4",
+      "source_line": 238,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U24",
+      "unit": "packages/markdown-m1/src/ConstructionCf7Settings.php::issues",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "配布済み固定JSON契約から設定行を判定。値は削らず通知、PHPとHTTP実行器が同じ規則を使用。",
+      "limitation": "動的ユーザーregexを実行する経路ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/cf7-settings-parity.py",
+        "packages/markdown-m1/tests/construction-shipping.py"
+      ],
+      "result_records": "E1",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U25",
+      "unit": "packages/markdown-m1/src/ConstructionCorePost.php::register",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "準備済み未公開post/pageとedit_post権限、許可引数を確認。wp_slashして通常wp_update_post、返却IDとサムネイル確認。",
+      "limitation": "個別フィールドの所有側意味論はWordPress API、独自DB補正なし。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-core-post.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 9,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U26",
+      "unit": "packages/markdown-m1/src/ConstructionInitialReferences.php::capture",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "初回保存のpost/metaと通常APIから画像URL/リンク/登録方法を明示取得。後続順次評価の初期状態として保存する。",
+      "limitation": "任意の独自埋込みは含まない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-initial-content.php",
+        "packages/markdown-m1/tests/construction-initial-recheck.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 24,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U27",
+      "unit": "packages/markdown-m1/src/ConstructionInitialReferences.php::read",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "schemaとmedia配列は確認、contents等の詳細は下流のhash/評価へ委譲。直接DB/HTMLへの適用なし。",
+      "limitation": "欠落・旧formatは一部試験あり。contents/links/navigationの型崩れを通した統合エラー報告の根拠不足。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-initial-recheck.php"
+      ],
+      "result_records": "E1",
+      "source_line": 53,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U28",
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::admin",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
+      "limitation": "post_type/status/role/email/url等と項目定義の担当境界は下の6群に分解。全値サニタイズ済みとは言えない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-input-boundary.php"
+      ],
+      "result_records": "E1/E2",
+      "source_line": 37,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U29",
+      "unit": "packages/markdown-m1/src/ConstructionPluginContract.php::describe",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "操作別endpoint・許可引数・明示参照・通常登録結果を定義。テーブルセルとACF通常値を数値らしさでIDへ変換しない。",
+      "limitation": "入力全体の脆弱性検査ではなく、登録と参照契約への投影に限定。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-plugin-contract.php",
+        "packages/markdown-m1/tests/construction-media.php",
+        "packages/markdown-m1/tests/construction-ordinary-content.php"
+      ],
+      "result_records": "E1",
+      "source_line": 11,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U30",
+      "unit": "packages/markdown-m1/src/ConstructionPolicy.php::all",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "JSONは__DIR__配下の同梱固定ファイルのみ、schema確認後cache。入力によるファイル選択/コード実行なし。",
+      "limitation": "JSON内容の変更は製品変更としてレビュー対象。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-results.php",
+        "packages/markdown-m1/tests/construction-shipping.py"
+      ],
+      "result_records": "E1",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U31",
+      "unit": "packages/markdown-m1/src/ConstructionReadiness.php::inspect",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "保存kitだけから作者・添付・参照の不足を集約し、結果を返す。新しい有効参照補足を使い、旧判定を再利用しない。",
+      "limitation": "戻り値blockingという名前だけで全体停止と判断しない。Bundleより前の責任範囲。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-reference-review.php",
+        "packages/markdown-m1/tests/construction-source-patterns.php"
+      ],
+      "result_records": "E1",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U32",
+      "unit": "packages/markdown-m1/src/ConstructionReferenceReview.php::observeSource",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "保存時のみ現在ソースを観測し、URL/日時/slug/原文が保存値と同じものに限定。redirectは安全APIで限定取得。",
+      "limitation": "復旧先での推測補足なし。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-initial-recheck.php",
+        "packages/markdown-m1/tests/construction-source-patterns.php"
+      ],
+      "result_records": "E1",
+      "source_line": 32,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U33",
+      "unit": "packages/markdown-m1/src/ConstructionReferenceReview.php::run",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "初回＋先行登録の不変stateで順次評価。補足は別hash付き記録、原文不変・現在値と履歴分離・会員参照を検証。",
+      "limitation": "全ての未知syntaxを自動取得する保証ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/pure-reference-evaluation.php",
+        "packages/markdown-m1/tests/member-reference-contract.php",
+        "packages/markdown-m1/tests/current-reference-contract.php",
+        "packages/markdown-m1/tests/construction-reference-review.php"
+      ],
+      "result_records": "E1/E4",
+      "source_line": 188,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U34",
+      "unit": "packages/markdown-m1/src/ConstructionSourceAssessment.php::inspect",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "decodeした素材を分類し、素材/型/参照の不足を返す。原文・通常登録入力を改変せず、影響範囲を追う。",
+      "limitation": "構築成功の証明と保存時評価を区別。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-source-patterns.php",
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1",
+      "source_line": 27,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U35",
+      "unit": "packages/markdown-m1/src/ConstructionTransfer.php::load",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "入口参照の厳密形式、固定version/hash、schema、順序/source/anchorを確認。利用不能資源は別結果にし原本は変えない。",
+      "limitation": "hashは元データが無害である証明ではない。ここでは記録結合の整合性。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-management.php",
+        "packages/markdown-m1/tests/construction-continuation.php",
+        "packages/markdown-m1/tests/construction-reference-review.php"
+      ],
+      "result_records": "E1",
+      "source_line": 51,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U36",
+      "unit": "packages/markdown-m1/src/ConstructionTransferAttempts.php::retain",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "独自optionへadd-only記録、失敗時は固定ログ。過去原因を最新状態で上書きしない。",
+      "limitation": "診断保存自体失敗時の固定ログは機密値を出さない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
+      ],
+      "result_records": "E1",
+      "source_line": 9,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U37",
+      "unit": "packages/markdown-m1/src/ConstructionTransferAttempts.php::recent",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "固定prefixをesc_like/prepareし20件読取る。実行中と終了結果を分離、結果なしを成功扱いしない。",
+      "limitation": "SQL抑制はfresh readのため。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
+      ],
+      "result_records": "E1",
+      "source_line": 23,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U38",
+      "unit": "packages/markdown-m1/src/ConstructionTransferAttempts.php::render",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "ID/期間/理由/工程/日時を組み立ててesc_html。日英と過去失敗が成功後も見える既存試験あり。",
+      "limitation": "任意Throwable原文をHTMLに挿入していない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
+      ],
+      "result_records": "E1",
+      "source_line": 83,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U39",
+      "unit": "packages/markdown-m1/src/ContactFormReconstruction.php::plan",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "固定CF7素材を選び、serialized値はクラス生成禁止。formだけHTML非変形比較、mail/messages等構造にHTML変換をしない。",
+      "limitation": "PHP planの全malformed型試験ではなく正常経路＋コード境界の評価。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/cf7-settings-parity.py"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U40",
+      "unit": "packages/markdown-m1/src/FileScope.php::value",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "保存エンコーディングの復号はallowed_classes=false。公開ファイル選定はpaths内の型/パス/既知metaで別判定。",
+      "limitation": "旧file-scope.phpを現行55件の実行結果として流用しない。評価はオブジェクト生成禁止の局所境界。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 9,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U41",
+      "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::initialPlan",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "初回保存と操作入力を明確に分離。field名衝突/必須素材/日時/CF7-channel関係を検証。allowed_classes=falseとplainで復号。",
+      "limitation": "元データを推測補正しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1/E4",
+      "source_line": 12,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U42",
+      "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::recordedInputPlan",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "hash/素材一致/後続変更を照合する独立reader。現行src/tools内に呼出しは検索で確認できない。",
+      "limitation": "歴史的形式の読取り関数。現行通常経路の試験合格をこの未呼出し経路の確認済みに流用しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1",
+      "source_line": 85,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U43",
+      "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::run",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "権限・隔離・依存を確認。private journalをlockして通常add、通常slashingは初回のみ。結果照合・個別failed/held記録・次受信へ継続。",
+      "limitation": "Flamingo単体の全中断ケースはこの2試験だけでは証明しない。正常登録と再保存・再再構築はE4。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php",
+        "packages/markdown-m1/tests/construction-stop-boundaries.py"
+      ],
+      "result_records": "E3/E4",
+      "source_line": 107,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U44",
+      "unit": "packages/markdown-m1/src/FormMaterials.php::receiptFieldRules",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "allowed_classes=falseとsanitize_key衝突検出は存在。通常src/toolsに呼出しが見当たらない。",
+      "limitation": "未呼出し経路の残存目的と専用結果を確認する。現行initialPlanの別実装の合格で代用しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1",
+      "source_line": 14,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U45",
+      "unit": "packages/markdown-m1/src/FormMaterials.php::checkDependency",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "依存先はCF7/Flamingoの固定2パスのみ。ヘッダー版比較だけで導入・初期化しない。例外はデータとして扱う。",
+      "limitation": "直接全異常経路ではなく固定allowlistと通常一巡の根拠。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/no-software-install.php",
+        "packages/markdown-m1/tests/construction-dependencies.php"
+      ],
+      "result_records": "E1/E4",
+      "source_line": 34,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U46",
+      "unit": "packages/markdown-m1/src/MediaMaterials.php::current",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "固定テーブル読取、guardファイル/symlinkと継承閲覧状態で分類。SQL入力なし。",
+      "limitation": "成功一巡はあるが、現行currentのhtaccess/web.config/symlink/継承状態を組み合わせた直接結果不足。旧media-access.phpは旧クラス依存。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 41,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U47",
+      "unit": "packages/markdown-m1/src/MemberReconstruction.php::plan",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "保存会員ID/login/email/metaを照合しhashパスワードは通常登録へ渡さない。閲覧条件は許可値で明示。",
+      "limitation": "パスワードは新規再設定。全カスタム項目の入力意味論は下の群に残す。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/member-reference-contract.php"
+      ],
+      "result_records": "E1/E3/E4",
+      "source_line": 7,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U48",
+      "unit": "packages/markdown-m1/src/Plugin.php::form",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "action URLはesc_url、operationはesc_attr、標準nonce field。固定呼出元からのみ利用。",
+      "limitation": "コード上のHTML出力境界の確認。試験は制御値側であり専用XSS試験実施とはしない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/admin-controls.php"
+      ],
+      "result_records": "E1",
+      "source_line": 65,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U49",
+      "unit": "packages/markdown-m1/src/Plugin.php::page",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "manage_optionsで表示制限、設定はesc_attr、本文esc_html、リンクesc_url、日数int。生例外を画面へ渡さない。",
+      "limitation": "保存失敗後の保護維持と固定案内に接続。ブラウザ全組合せではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/protection-settings.php",
+        "packages/markdown-m1/tests/admin-controls.php"
+      ],
+      "result_records": "E1",
+      "source_line": 70,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U50",
+      "unit": "packages/markdown-m1/src/ReceiptMaterials.php::all",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "固定prefixのoption一覧をprepare+esc_likeで読む。配列のみ素材へ渡し、任意SQL/HTML出力なし。",
+      "limitation": "新方式受信は操作記録側。ここは既存入力素材の読取り境界。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E3/E4",
+      "source_line": 27,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U51",
+      "unit": "packages/markdown-m1/src/ReceiptMaterials.php::validate",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "schema/ID/配列/原入力hash/登録JSON hashは確認。registration_jsonの内部schemaまでは確認しない。",
+      "limitation": "旧入力素材の負のケースに対する現行validateの直接結果が不足。改ざん可能性や悪用成立を断定しない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/receipt-reference-contract.php"
+      ],
+      "result_records": "E1",
+      "source_line": 57,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U52",
+      "unit": "packages/markdown-m1/src/ReferenceState.php::parseUrl",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "保存URLをPHP標準parse_urlで分解し失敗は空配列。純粋層なのでWordPress環境関数を呼ばない理由が明示。",
+      "limitation": "URLへのHTTPアクセスや出力ではない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/pure-url-boundary.php",
+        "packages/markdown-m1/tests/pure-reference-evaluation.php"
+      ],
+      "result_records": "E1",
+      "source_line": 267,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U53",
+      "unit": "packages/markdown-m1/src/SetupReadiness.php::render",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "状態、保存先確認、日英案内はesc_html。固定guide URLはesc_url、状態はRecordingState::phaseの固定集合。",
+      "limitation": "HTML sinkはコード確認。これら試験で全表示を自動攻撃したとはしない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/recording-state.php",
+        "packages/markdown-m1/tests/protection-settings.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 12,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U54",
+      "unit": "packages/markdown-m1/src/Store.php::requireWriter",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "recovery設定で書込み拒否する固定ガード。通常保存を阻害する任意の過去失敗フラグではない。例外はescape済み画面へ。",
+      "limitation": "読取り専用権限は運用/IAMでも維持する。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-management.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 13,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U55",
+      "unit": "packages/markdown-m1/src/Store.php::checkSetupStorage",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "version/listだけ読取り、SDK例外を固定日英案内へ置換。コード上probe/deleteなし。",
+      "limitation": "protection-settingsはcheck callbackの失敗を模擬し、Store自身のSDK例外/Versioning無効を実行していない。専用結果不足。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/protection-settings.php"
+      ],
+      "result_records": "E1",
+      "source_line": 26,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U56",
+      "unit": "packages/markdown-m1/src/Store.php::ensureRetention",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "固定versionの保持期限を短縮せず延長して読み戻す。SDK理由は内部例外に連結される。",
+      "limitation": "現行55件のbaselineはretention=0。旧retention-extension.phpは消えたSiteSnapshot/prepare/commit依存で現行試験結果にできない。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1",
+      "source_line": 56,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U57",
+      "unit": "packages/markdown-m1/src/Store.php::put",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "IfNoneMatch、checksum、固定version、衝突時同一bodyのみ再利用。通常転送失敗は確定境界を進めず次回へ。",
+      "limitation": "保持延長分岐はensureRetentionとして未確認を残す。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php",
+        "packages/markdown-m1/tests/construction-management.php",
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
+      ],
+      "result_records": "E1",
+      "source_line": 78,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U58",
+      "unit": "packages/markdown-m1/src/TableMaterials.php::object",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "JSON_THROW_ON_ERRORと配列検査。初回保存optionの構造読取りだけでHTML変換/ソフト実行なし。",
+      "limitation": "正常TablePress初回保存はE3。全内部オプションの意味論は別。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/baseline-materials.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 18,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "U59",
+      "unit": "packages/markdown-m1/src/TableReconstruction.php::object",
+      "date": "2026-12-07",
+      "category": "対応済み",
+      "reason": "通常取込み用データへのJSON復号は例外と配列検査。plan内では表単位のheld、セル原文は変更しない。",
+      "limitation": "malformed値全般の保証ではなくJSON→表素材境界と代表通常登録の評価。",
+      "existing_tests": [
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E3",
+      "source_line": 8,
+      "method": "code-and-existing-records; no new test execution"
+    },
+    {
+      "id": "F01",
+      "unit": "POST/control",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "post_IDはroute/nonceで照合、親/作者IDはPluginContractのtyped reference。post_type/status/comment_status/ping_status/日時は所有WordPress処理へ渡すが、配列/不正enum/正常な正規化の責任分担を網羅した結果はない。",
+      "limitation": "最小の項目群別契約表と、通常所有側の受理・拒否後の記録状態を少数例で確認する。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    },
+    {
+      "id": "F02",
+      "unit": "POST/structured",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "ACF keyは検索前検証、field_contractsに型を記録。現行試験はtext/画像参照と生の構造保持を確認するが、全対応field型の値schema/所有側拒否の結果は確認できない。",
+      "limitation": "既存対応型に絞り、配列/文字列形状とownerが拒否した場合の確定を確認する。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    },
+    {
+      "id": "F03",
+      "unit": "USER/control",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "roleはsubscriber契約、user_idは参照。email/url/login/locale等は所有WordPress登録へ委譲。正常会員一巡はあり、不正型/通常の正規化が履歴と再登録へ与える影響の証拠が不足。",
+      "limitation": "WordPressの既存検証を重複実装せず、担当表と最小の異常入力確認で補う。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    },
+    {
+      "id": "F04",
+      "unit": "USER/original",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "原文としてselect/unslashし汎用HTML変換なし。会員textarea試験はカスタムdepartmentでありfirst_name/display_name/descriptionの全経路の確認とは異なる。",
+      "limitation": "プロフィール文字列の通常入力型と再登録結果の同一性を少数例で確認する。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    },
+    {
+      "id": "F05",
+      "unit": "FIELD/control",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "WP-Members add_typeはshared policy、edit fieldはキー一致を確認。rows/cols/order/各チェック値などは許可キーと汎用構造検査のみ。",
+      "limitation": "所有側の型/範囲/既定値処理を対応付け、通常操作で送られる境界値を絞って確認する。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    },
+    {
+      "id": "F06",
+      "unit": "FIELD/structured",
+      "date": "2026-12-07",
+      "category": "確認不足",
+      "reason": "ラベル・選択肢・pattern・hrefを原文保持。型名選択と通常設定再実行はあるが、値ごとの検証/出力担当の根拠が未記録。",
+      "limitation": "pattern/URL/複数選択肢を通常機能が扱う契約に照合する。一律text sanitizerは追加しない。",
+      "method": "code-and-existing-records; no new test execution",
+      "existing_tests": [
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/construction-plugin-contract.php"
+      ],
+      "result_records": "E1/E2/E3/E4",
+      "source_line": null
+    }
+  ]
+}

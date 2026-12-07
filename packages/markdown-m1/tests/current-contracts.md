@@ -20,6 +20,10 @@ The old tests still present in this directory are historical fixtures, not addit
 
 The 39 existing construction checks remain in the manifest. The additions cover recording state, pure evaluation, the three discovered regressions, the single-entry boundary, software lifecycle prohibition and the external workspace. Root research tests retain their separate CI step unchanged.
 
+## Review-boundary follow-up (2026-12-07)
+
+The current manifest now runs 61 commands. Six added invocations cover the actual transfer/queue/plan/preflight connection (including missing and PRO ACF), current Store failure/retention branches, multi-group capture completion, and material readers/files. `construction-continuation.py` also passes a real PHP-produced plan into the coordinator to check empty associative arrays and independent page registration while ACF is deferred. These isolated fixtures do not replace real owner-plugin upload/normalization checks; remaining evidence gaps are listed in `docs/review/boundary-followup-results-20261207.md` at the repository root.
+
 ## Integration evidence
 
 `pure-url-boundary.php` also checks that recorded-state URL evaluation never calls a loaded WordPress URL helper. It covers absolute/root-relative/protocol-relative URLs, query and fragment preservation, ports and invalid ports. Live redirect observation continues to use the WordPress URL API.

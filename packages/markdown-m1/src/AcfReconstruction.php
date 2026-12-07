@@ -2,14 +2,22 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 if (!defined('ABSPATH')) exit;
+require_once __DIR__.'/AcfMaterials.php';
 
 /** Read-only selection; portable definitions are produced by ACF's own exporter. */
 final class AcfReconstruction {
     public static function plan(array $manifest,array $files): array {
         $data=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
         $acf=$data['acf']??null;
-        if(!is_array($acf)||!AcfMaterials::enabled()||acf_get_setting('version')!==($acf['version']??null))throw new \RuntimeException('Prepare the recorded ACF free version to export saved definitions.');
+        if(!is_array($acf)||!is_string($acf['version']??null))throw new \RuntimeException('Invalid saved ACF material.');
         $out=['schema'=>'owr-normal-acf-registration-1','source_url'=>$manifest['source_url'],'through'=>$manifest['through'],'version'=>$acf['version'],'groups'=>[],'posts'=>[],'held'=>[]];
+        // Export is owned by the prepared plugin. A missing prerequisite is an
+        // ACF-local hold, not a veto on unrelated normal registrations.
+        if(!AcfMaterials::enabled()||!function_exists('acf_get_setting')||!function_exists('acf_prepare_internal_post_type_for_export')||acf_get_setting('version')!==$acf['version']){
+            $out['held']['preparation']='Prepare and activate the recorded ACF free version, then check again.';
+            $out['requires_resolution']=true;
+            return $out;
+        }
         $fields=[];
         foreach($acf['acf_definitions'] as $g){
             $key=$g['key']??'?';
