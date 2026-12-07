@@ -174,7 +174,7 @@ final class ConstructionCapture {
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         if(!RecordingState::recording()||$this->active!==null||!in_array($verified,[true,1,2],true)||!is_string($verifiedAction)||(($_SERVER['REQUEST_METHOD']??'')!=='POST')||!current_user_can('manage_options'))return;
         // Read routing controls only after the owner's verification notification.
-        $action=isset($_POST['action'])&&is_string($_POST['action'])?sanitize_key(wp_unslash($_POST['action'])):'';
+        $action=AdminControl::read('action','');
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         $path=basename(is_string($_SERVER['SCRIPT_NAME']??null)?$_SERVER['SCRIPT_NAME']:'');
         $page=isset($_GET['page'])&&is_string($_GET['page'])?sanitize_key(wp_unslash($_GET['page'])):'';
@@ -183,24 +183,24 @@ final class ConstructionCapture {
         $postId=$_POST['post_ID']??null;$userId=$_POST['user_id']??null;
         if($path==='post.php'&&$action==='editpost'&&(is_string($postId)||is_int($postId))&&ctype_digit((string)$postId)){$object=(int)$postId;$expected='update-post_'.$object;$capability='edit_post';}
         elseif($path==='admin-post.php'&&$action==='ozmd_import_document'){$expected='ozmd_import_document';$capability='edit_posts';}
-        elseif($page==='wpmem-settings'&&is_string($_POST['wpmem_admin_a']??null))$expected=match($_POST['wpmem_admin_a']){'update_settings'=>'wpmem-update-settings','add_field','edit_field'=>'wpmem_add_field',default=>null};
+        elseif($page==='wpmem-settings')$expected=match(AdminControl::read('wpmem_admin_a')){'update_settings'=>'wpmem-update-settings','add_field','edit_field'=>'wpmem_add_field',default=>null};
         elseif($path==='user-new.php'&&$action==='createuser'){$expected='create-user';$capability='create_users';}
         elseif($path==='user-edit.php'&&$action==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
         elseif($path==='admin-post.php'&&$action==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
-        elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=wp_unslash($_POST['tablepress']['id']);$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
+        elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=ConstructionInput::tableId(wp_unslash($_POST['tablepress']['id']));$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
-        elseif($page==='acf-tools'&&($_POST['import_type']??null)==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
+        elseif($page==='acf-tools'&&AdminControl::read('import_type')==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
         if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;
         // Core's post nonce does not authorize another plugin's metabox input.
         // Use WordPress's verifier, without calling/consuming the plugin helper.
         foreach(['ozmd_source'=>['ozmd_source_nonce','ozmd_save_markdown_source'],'acf'=>['_acf_nonce','post'],'wpmem_block'=>['wpmem_block_meta_nonce','wpmem_block_meta_nonce']] as $field=>[$nonce,$nonceAction]){
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- String-checked and unslashed token is passed directly to the standard nonce verifier; never recorded.
-            if($path==='post.php'&&isset($_POST[$field])&&(!is_string($_POST[$nonce]??null)||!wp_verify_nonce(wp_unslash($_POST[$nonce]),$nonceAction)))return;
+            if($path==='post.php'&&isset($_POST[$field])&&(!is_string($_POST[$nonce]??null)||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST[$nonce])),$nonceAction)))return;
         }
-        $p=wp_unslash($_POST);
-        if(isset($p['ozmd_source'])&&!is_string($p['ozmd_source']))throw new \RuntimeException('Invalid Markdown source type');
-        $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($p['ozmd_source'])?['id'=>(int)$postId,'source'=>$p['ozmd_source']]:null;
+        $memberFields=[];if(in_array($path,['user-new.php','user-edit.php'],true))foreach((array)get_option('wpmembers_fields',[]) as $f)if(is_array($f)&&isset($f[2],$f[3])&&array_key_exists($f[2],$_POST))$memberFields[$f[2]]=['type'=>$f[3]];
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- admin selects allowed route fields BEFORE unslashing, validates controls and original-material structure without changing original text.
+        $body=ConstructionInput::admin($_POST,$path,$page,$memberFields,true);
+        $this->markdownExpected=$path==='post.php'&&$action==='editpost'&&isset($body['ozmd_source'])?['id'=>(int)$postId,'source'=>$body['ozmd_source']]:null;
         $fileKeys=$action==='ozmd_import_document'?['ozmd_file']:($page==='acf-tools'?['acf_import_file']:[]);
         $files=[];foreach(array_intersect_key($_FILES,array_flip($fileKeys)) as $key=>$f){if(is_array($f)&&is_string($f['name']??null)&&is_string($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
             if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds supported limit');
@@ -209,10 +209,8 @@ final class ConstructionCapture {
             $bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \RuntimeException('Cannot read captured upload');
             $files[$key]=['name'=>$name,'base64'=>base64_encode($bytes)];
         }}
-        $fields=[];if(isset($p['acf'])&&is_array($p['acf'])&&function_exists('acf_get_field'))foreach($p['acf'] as $key=>$unused){$field=acf_get_field($key);if($field)$fields[$key]=['key'=>$field['key'],'type'=>$field['type']];}
-        $nonceFields=array_values(array_intersect(['_wpnonce','_ajax_nonce','_wpnonce_create-user','_acf_nonce','ozmd_source_nonce','wpmem_block_meta_nonce'],array_keys($p)));
-        $memberFields=[];if(in_array($path,['user-new.php','user-edit.php'],true))foreach((array)get_option('wpmembers_fields',[]) as $f)if(is_array($f)&&isset($f[2],$f[3])&&array_key_exists($f[2],$p))$memberFields[$f[2]]=['type'=>$f[3]];
-        $body=ConstructionInput::admin($p,$path,$page,$memberFields);
+        $fields=[];if(isset($body['acf'])&&function_exists('acf_get_field'))foreach($body['acf'] as $key=>$unused){if(!ConstructionInput::fieldKey($key))throw new \RuntimeException('Invalid ACF field key');$field=acf_get_field($key);if($field)$fields[$key]=['key'=>$field['key'],'type'=>$field['type']];}
+        $nonceFields=[];foreach(['_wpnonce','_ajax_nonce','_wpnonce_create-user','_acf_nonce','ozmd_source_nonce','wpmem_block_meta_nonce'] as $key)if(array_key_exists($key,$_POST))$nonceFields[]=$key;
         $query=in_array($page,['wpmem-settings','acf-tools'],true)?['page'=>$page]:[];
         $this->kind='admin';$this->active=ConstructionOperations::begin('admin',['actor'=>get_current_user_id(),'path'=>$path,'query'=>$query,'body'=>$body,'files'=>$files,'field_contracts'=>$fields,'member_fields'=>$memberFields,'nonce_fields'=>$nonceFields]);
     }

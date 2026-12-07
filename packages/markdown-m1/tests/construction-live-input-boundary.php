@@ -14,6 +14,21 @@ $before=$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts}");
 try{
  $admins=get_users(['role'=>'administrator','number'=>1]);if(!$admins)throw new RuntimeException('Prepared administrator missing');wp_set_current_user($admins[0]->ID);
  require getenv('OWR_REVIEW_SOURCE').'/src/Plugin.php';
+ // Real WordPress sanitizer, plus the installed owner's ID implementation.
+ $reference=['key'=>'construction-experiment/'.str_repeat('a',64).'/commits/'.str_repeat('b',64).'.json','version'=>'v+/_=.-1','sha256'=>str_repeat('c',64)];
+ $json=wp_json_encode($reference,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
+ if(OzekiResilience\M1\AdminControl::commitReference($json)!==$reference)throw new RuntimeException('Pretty reference changed');
+ foreach(['<b>'.$json.'</b>',str_replace('v+','v%41+',$json),str_replace('v+','v  +',$json),str_replace('v+',"v\xFF+",$json)] as $bad){
+  $rejected=false;try{OzekiResilience\M1\AdminControl::commitReference($bad);}catch(Throwable $e){$rejected=true;}
+  if(!$rejected)throw new RuntimeException('Invalid reference normalized into acceptance');
+ }
+ if(!class_exists('TablePress')||TablePress::version!=='3.4.1')throw new RuntimeException('Expected TablePress 3.4.1');
+ $table=TablePress::$model_table->get_table_template();$table['name']='Transactional ID contract';$table['data']=[['<strong>Value & \\ path</strong>']];
+ $tid=TablePress::$model_table->add($table);if(is_wp_error($tid))throw new RuntimeException('Owner table registration failed');
+ $longId='Review037_'.str_repeat('A',100).'-9';
+ $changed=TablePress::$model_table->change_table_id($tid,$longId);if(is_wp_error($changed)||OzekiResilience\M1\ConstructionInput::tableId($longId)!==$longId)throw new RuntimeException('Owner long ID mismatch');
+ foreach(['0',"table'quoted",'a.b'] as $bad)if(!is_wp_error(TablePress::$model_table->change_table_id($longId,$bad)))throw new RuntimeException('Owner invalid ID expectation differs');
+ echo "PASS real sanitizer JSON boundary and TablePress 3.4.1 long/invalid ID contract\n";
  if(!OzekiResilience\M1\RecordingState::recording())throw new RuntimeException('Use an already prepared, explicitly protected isolated source');
  $class='OzekiResilience\\M1\\ConstructionOperations';
  $post=wp_insert_post(['post_type'=>'post','post_status'=>'publish','post_title'=>'Transactional boundary fixture','post_content'=>'Before']);if(is_wp_error($post)||!$post)throw new RuntimeException('Fixture failed');

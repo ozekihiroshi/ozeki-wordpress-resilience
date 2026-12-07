@@ -92,10 +92,9 @@ final class ConstructionAdmin {
                 $p=new Plugin();$c=$p->config();
                 if(($c['setup_role']??'')!=='recovery')throw new \RuntimeException('Prepare a separate recovery destination');
                 if(!is_string($_POST['commit']??null))throw new \RuntimeException('Commit reference missing');
-                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve JSON bytes for bounded decode and ConstructionTransfer::reference exact key/type/format validation before queueing.
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- commitReference applies the standard sanitizer with normalization rejection, then exact schema/type/format validation.
                 $json=wp_unslash($_POST['commit']);
-                if(strlen($json)>4096)throw new \RuntimeException('Commit reference exceeds limit');
-                $ref=ConstructionTransfer::reference(json_decode($json,true,8,JSON_THROW_ON_ERROR));
+                $ref=AdminControl::commitReference($json);
                 $result=(new ConstructionJob(self::store(),SetupReadiness::identity($c)))->queue($ref);
                 if(($result['state']??'')==='not_started'){
                     update_option(ConstructionPreservation::key().'_notice','not_started',false);

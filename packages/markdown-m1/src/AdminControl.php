@@ -5,6 +5,17 @@ if(!defined('ABSPATH'))exit;
 
 /** Fixed administrative controls only; never document or structured material. */
 final class AdminControl {
+    /** Bounded reference envelope only, never original document/structured content. */
+    public static function commitReference(string $raw): array {
+        if(strlen($raw)>4096)throw new \RuntimeException('Commit reference exceeds limit');
+        $clean=sanitize_text_field($raw);
+        // Formatting whitespace is allowed. Any other normalization is rejected.
+        // Reference values themselves cannot contain whitespace (validated below).
+        if(preg_replace('/[\r\n\t ]+/',' ',trim($raw))!==$clean)throw new \RuntimeException('Invalid commit reference input');
+        $ref=ConstructionTransfer::reference(json_decode($clean,true,8,JSON_THROW_ON_ERROR));
+        foreach($ref as $value)if(sanitize_text_field($value)!==$value)throw new \RuntimeException('Invalid commit reference value');
+        return $ref;
+    }
     /** Call only after the action's capability and nonce checks. Reject normalization. */
     public static function read(string $key, ?string $default=null): ?string {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Shared control reader; both admin actions verify capability and their own nonce before calling it.

@@ -2,6 +2,8 @@
 require __DIR__.'/construction-operations.php';
 use OzekiResilience\M1\{ConstructionOperations as O,ConstructionInitialReferences as I,ConstructionContract as K,ConstructionReferenceReview as R,ConstructionCapture as Capture};
 require_once __DIR__.'/../src/ConstructionReferenceReview.php';
+require_once __DIR__.'/../src/AdminControl.php';
+function sanitize_text_field($v){return trim(strip_tags($v));}
 $options=[];recording_fixture();
 foreach(['[download id="121" template="button"]','[dlm_no_access]','[another_plugin url="https://fixture.invalid/private-object/" id="123"]','[future]Text[/future]'] as $raw){
  foreach(['page','ozmd_document'] as $type){
