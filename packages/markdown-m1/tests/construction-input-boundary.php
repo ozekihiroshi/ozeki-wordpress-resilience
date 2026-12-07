@@ -5,7 +5,6 @@ function wp_unslash($v){return is_array($v)?array_map('wp_unslash',$v):(is_strin
 function sanitize_key($v){return strtolower(preg_replace('/[^a-zA-Z0-9_-]/','',$v));}
 function sanitize_file_name($v){return preg_replace('/[^a-zA-Z0-9_.-]/','',$v);}
 function sanitize_text_field($v){return trim(preg_replace('/[\r\n\t ]+/',' ',preg_replace('/%[a-f0-9]{2}/i','',strip_tags($v))));}
-require_once __DIR__.'/../src/AdminControl.php';
 function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
 $options=[];recording_fixture();$_SERVER=['REQUEST_METHOD'=>'POST','SCRIPT_NAME'=>'/wp-admin/admin-post.php'];
 $_POST=['action'=>'ozmd_import_document','unexpected_secret'=>'must-not-persist'];$_GET=['page'=>'other','extra'=>'must-not-persist'];$_FILES=[];

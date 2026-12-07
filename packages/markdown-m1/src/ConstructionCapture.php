@@ -7,6 +7,7 @@ require_once __DIR__.'/ConstructionOperations.php';
 require_once __DIR__.'/ReceiptMaterials.php';
 require_once __DIR__.'/ConstructionResultReferences.php';
 require_once __DIR__.'/ConstructionInput.php';
+require_once __DIR__.'/AdminControl.php';
 
 /** Observer of authenticated normal operations; protection controls capture. */
 final class ConstructionCapture {
@@ -187,9 +188,8 @@ final class ConstructionCapture {
         elseif($path==='user-new.php'&&$action==='createuser'){$expected='create-user';$capability='create_users';}
         elseif($path==='user-edit.php'&&$action==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
         elseif($path==='admin-post.php'&&$action==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Owner verification has succeeded; tableId rejects standard-sanitizer changes and validates the TablePress ID format before nonce construction.
         elseif($path==='admin-ajax.php'&&$action==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=ConstructionInput::tableId(wp_unslash($_POST['tablepress']['id']));$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Observer runs only after the owning handler reports successful nonce verification; exact route/action, object ID and capability checks follow before capture.
         elseif($page==='acf-tools'&&AdminControl::read('import_type')==='json'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
         if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;
         // Core's post nonce does not authorize another plugin's metabox input.

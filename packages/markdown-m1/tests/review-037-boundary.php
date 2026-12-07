@@ -1,7 +1,7 @@
 <?php
 require __DIR__.'/construction-input-boundary.php';
 use OzekiResilience\M1\{ConstructionInput as I,AdminControl as A};
-if(!class_exists(A::class))require __DIR__.'/../src/AdminControl.php';
+check(class_exists(A::class,false),'ConstructionCapture must load its AdminControl dependency');
 if(!function_exists('sanitize_text_field')){function sanitize_text_field($v){return trim(preg_replace('/[\r\n\t ]+/',' ',preg_replace('/%[a-f0-9]{2}/i','',strip_tags($v))));}}
 check(I::tableId(str_repeat('A',100).'_-9')===str_repeat('A',100).'_-9','Valid long TablePress ID lost');
 foreach(['','0','a.b','a%41','<b>a</b>',"a'",'a b',[]] as $id)check(rejects(fn()=>I::tableId($id)),'Invalid table ID accepted');
