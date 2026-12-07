@@ -68,7 +68,7 @@ Use matching supported plugin/worker versions. Transfer format 3 requires the up
 - [Setup and recovery](docs/user-guide.md)
 - [AWS preparation](docs/aws-setup.md)
 - [Terms of use](docs/terms-of-use.md)
-- [Submission and verification scope](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-037.md)
+- [Candidate submission and verification scope](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/blob/main/docs/releases/wordpress-org-038.md)
 - [Questions and bug reports](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 Describe the operation, expected result, actual result and versions. Issues are public; omit credentials and private content.
