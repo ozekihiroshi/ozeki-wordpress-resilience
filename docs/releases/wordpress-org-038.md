@@ -28,4 +28,9 @@ This is an unsubmitted 0.3.8 candidate, not an approved directory release. Origi
 
 候補作成中、照合スクリプトのvendorパス除外とWindows/WSLのGitパスの不備を修正した。製品コードの変更・ZIPの再作成で通したものではなく、完成した同じZIPを再照合している。
 
-審査補足とメール返信は上記保管先に下書きのみ作成。main取り込み・GitHub Actions・稼働版への導入更新・実S3一巡・申請・メール送信は今回実施していない。
+候補作成時点では、審査補足とメール返信は上記保管先に下書きのみ作成し、main取り込み・GitHub Actions・稼働版への導入更新・実S3一巡・申請・メール送信は実施していない。
+
+## Main integration / mainへの取り込み
+
+2026-12-07、上記候補確認後の依頼に基づき、修正差分と確認記録を最終確認してmainへの取り込み対象とした。新たな製品コード変更はなく、候補ZIP・対応実行器の再作成も行わない。
+取り込みコミットの `Offline recovery contracts`（PHP 8.1 / 8.3）を確認対象とする。push時のActionsは配布ZIPを作成しない設定であり、申請・メール返信も行わない。実行結果はGitHub Actionsの該当mainコミットに紐付く記録で確認する。
