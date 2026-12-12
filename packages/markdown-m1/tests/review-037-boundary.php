@@ -14,9 +14,9 @@ check(I::admin($slash($material+['unexpected_secret'=>new stdClass()]),'post.php
 $member=['action'=>'createuser','department'=>"Line1\nLine2 \\ %20"];
 check(I::admin($slash($member),'user-new.php','',['department'=>['type'=>'textarea']],true)===$member,'Member textarea changed');
 $seen=[];function acf_get_field($key){$GLOBALS['seen'][]=$key;return ['key'=>$key,'type'=>'text'];}
-check(rejects(fn()=>I::admin(['acf'=>['<b>field_bad</b>'=>'value']],'post.php','',[])),'Malformed ACF key accepted');
+check(rejects(fn()=>I::admin(['action'=>'editpost','acf'=>['<b>field_bad</b>'=>'value']],'post.php','',[])),'Malformed ACF key accepted');
 check($seen===[],'Malformed ACF key reached owner lookup');
-$acf=['acf'=>['field_review037'=>['text'=>$raw,'items'=>['%20',"a\nb"]]]];
+$acf=['action'=>'editpost','acf'=>['field_review037'=>['text'=>$raw,'items'=>['%20',"a\nb"]]]];
 check(I::admin($slash($acf),'post.php','',[],true)===$acf&&$seen===['field_review037'],'Valid ACF structure changed');
 $table=['action'=>'tablepress_save_table','tablepress'=>['id'=>'Table_9','name'=>"Table & \\ value",'description'=>"Line1\nLine2",'data'=>'[["<strong>A</strong>","%20"]]']];
 check(I::admin($slash($table),'admin-ajax.php','',[],true)===$table,'TablePress original values changed');

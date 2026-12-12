@@ -226,6 +226,7 @@
   ],
   ["php", "construction-plan-preparation.php", "missing"],
   ["php", "construction-plan-preparation.php", "pro"],
+  ["php", "review-039-admin-fields.php"],
   ["php", "store-boundary-followup.php"],
   [
     "php", "capture-completion-followup.php"

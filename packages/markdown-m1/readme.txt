@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.8
+Stable tag: 0.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 = Current availability and compatibility =
 
-0.3.8 is a new candidate for the existing WordPress.org review and has not yet been submitted; publication has not been approved. Use the verified plugin ZIP and matching worker identified in the candidate record. Earlier submission artifacts remain preserved separately.
+0.3.9 is a new candidate for the existing WordPress.org review and has not yet been submitted; publication has not been approved. Use the verified plugin ZIP and matching worker identified in the candidate record. Earlier submission artifacts remain preserved separately.
 
 Use Tools > Resilience to configure the source or recovery role. Pause editing, create and confirm the source initial save in Construction preservation, then explicitly start protection in Resilience. Activation or update alone does not start protection. No recording-mode switch or replacement-recovery entry exists.
 
@@ -105,6 +105,9 @@ The matching Python/PHP/WP-CLI worker is required for normal-registration recons
 Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
+
+= 0.3.9 =
+* Administrative capture identifies each supported operation once and validates its registration fields before recording it.
 
 = 0.3.8 =
 * Validate fixed controls, metabox nonces, TablePress IDs and reconstruction references at their input boundaries.

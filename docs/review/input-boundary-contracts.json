@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "basis": "2026-12-07 candidate.2 base 1474d986 + documented follow-up working diff. B01/B02/B03 fixed; 61 current contracts passed. 16 review items remain unapproved. See boundary-followup-results-20261207.md.",
+  "basis": "0.3.9 development branch. Prior assessments are retained. New admin capture checks and independent-review scope are recorded in review-039-admin-fields.md.",
   "units": [
     {
       "unit": "packages/markdown-m1/src/AcfMaterials.php::capture",
@@ -880,7 +880,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-      "sha256": "b66e625fa36388b5dd45445983d7c2d6dbcab9e51bf5f0fdd6f2bf6697ab5669",
+      "sha256": "c8907202d3cb2a49d9f03ae38b8d52c401982967544efd59c8de394969b046a8",
       "status": "review-required",
       "purpose": "owner/metabox nonceと対象権限、ルート一致、先抽出、upload origin/拡張子/サイズ、ACF lookup前key確認あり。",
       "criteria": [
@@ -899,7 +899,8 @@
       "tests": [
         "packages/markdown-m1/tests/review-037-boundary.php",
         "packages/markdown-m1/tests/construction-live-input-boundary.php",
-        "packages/markdown-m1/tests/capture-completion-followup.php"
+        "packages/markdown-m1/tests/capture-completion-followup.php",
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -1146,7 +1147,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::admin",
-      "sha256": "daf6991d7b58a78affcb3062324b9780055959351dc4f1935ae8eea88c2489fa",
+      "sha256": "86b3676d44bb65532e4bb068bf1405ef6c96d9b10cc99b60966220837468221b",
       "status": "review-required",
       "purpose": "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
       "criteria": [
@@ -1162,7 +1163,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::adminKeys",
-          "sha256": "b708975c3f36845e48bc8b32e65b55bf817981289350a5a697ee8cfdb814c717"
+          "sha256": "fb407acf5a9165e7c8108b9dd1631adb0839c18323b83633bbce995bee298f9a"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::select",
@@ -1176,7 +1177,8 @@
       "tests": [
         "packages/markdown-m1/tests/review-037-boundary.php",
         "packages/markdown-m1/tests/construction-input-boundary.php",
-        "packages/markdown-m1/tests/capture-completion-followup.php"
+        "packages/markdown-m1/tests/capture-completion-followup.php",
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -2292,6 +2294,78 @@
         "source_line": 8,
         "method": "code-and-existing-records; no new test execution"
       }
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
+      "status": "review-required",
+      "purpose": "Select route-specific fields before unslashing. Validate fields and retain original strings.",
+      "criteria": [
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "questions": [
+        "Independent candidate review pending."
+      ],
+      "evidence": [],
+      "tests": [
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
+      ],
+      "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485"
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::validateField",
+      "status": "review-required",
+      "purpose": "Check each supported field in its owning operation and preserve its input representation.",
+      "criteria": [
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "questions": [
+        "Independent candidate review pending."
+      ],
+      "evidence": [],
+      "tests": [
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
+      ],
+      "sha256": "0678267e5771270286dd1dd002667802e1eca558b5f53728a1e2e70f11b42174"
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::operation",
+      "status": "review-required",
+      "purpose": "Identify one operation from the script, page and operation controls.",
+      "criteria": [
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "questions": [
+        "Independent candidate review pending."
+      ],
+      "evidence": [],
+      "tests": [
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
+      ],
+      "sha256": "548cbe5c6b57ca0a154e7b38d1322763d93fd5fde3ab44fdbc7e472102555046"
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::adminScript",
+      "status": "review-required",
+      "purpose": "Compare the complete script path with the configured administration path and return a constant.",
+      "criteria": [
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "questions": [
+        "Independent candidate review pending."
+      ],
+      "evidence": [],
+      "tests": [
+        "packages/markdown-m1/tests/review-039-admin-fields.php"
+      ],
+      "sha256": "9c9e953f9693d21f0b101f42f4d1507266d2c52d04ca2e4f7f7ff115bd357308"
     }
   ],
   "fields": {
@@ -2471,9 +2545,9 @@
     ]
   },
   "test_sha256": {
-    "packages/markdown-m1/tests/review-037-boundary.php": "36820381817f9bb07871d0b4790d4f1c7fe4ee28f5d819b54e02b52e4425810f",
+    "packages/markdown-m1/tests/review-037-boundary.php": "88d0ecaee8ec753ab57831394b70d6c7547279f10c8e3fa06ac79428063e5d82",
     "packages/markdown-m1/tests/admin-controls.php": "466343a1254d7dc0946701ac9691f162b9108bf4c236907f457abc88c0350e82",
-    "packages/markdown-m1/tests/construction-input-boundary.php": "fc6a6edb82ad6ce8ccba762f6fd7df9602a17d1e284de633bc3047fb205fabd3",
+    "packages/markdown-m1/tests/construction-input-boundary.php": "b0676af41ad93f120d820e8a6be0053f2cc4eba098ef573fce434377632419a3",
     "packages/markdown-m1/tests/construction-preparation.php": "d58857482cdda33773d897b4a8f04f41c05850a1caaba3a5d86f134aeac4d3aa",
     "packages/markdown-m1/tests/construction-safety.php": "9c41be5260844976fc6fac4d06cfa65397cfc4813f2b977453102fb124116e56",
     "packages/markdown-m1/tests/protection-settings.php": "1bb4d7c0fc27e21c0e7d1e39cb164f026a3a86c6efe7238c2ea64d65fb98db16",
@@ -2493,7 +2567,7 @@
     "packages/markdown-m1/tests/construction-recording-boundary.php": "da56c365b930848dd0dfed2db594231bde2ff63a43c5532965571a55a7e0edaf",
     "packages/markdown-m1/tests/construction-receipt-boundary.php": "41c48e8580efc0bc258d2db2be37d6462db08b54f0f366472c2ecc410b2d873e",
     "packages/markdown-m1/tests/construction-acf-notices.py": "413cd53915bdf3a41804496112283941bd7f42de9ee57d0eaef82d9303849841",
-    "packages/markdown-m1/tests/construction-live-input-boundary.php": "2772d1ed25d07cd0f195d5e304e9af05381459157f0bebf43c157b53b641974d",
+    "packages/markdown-m1/tests/construction-live-input-boundary.php": "16629f0c32cf40b9b78d0a4c38976a10c27fe9d04ec5312571b25fadefd35c98",
     "packages/markdown-m1/tests/receipt-reference-contract.php": "c5b834937296be8baf464550c8097b8e8350e8daff0f324f2b7641bb1430d7e5",
     "packages/markdown-m1/tests/cf7-settings-parity.py": "9feeef3691c8c559936248dc093a5324630e6b63550afecfe0d561e5eeae3013",
     "packages/markdown-m1/tests/construction-shipping.py": "a1ef5ef7a27da358ba9dfebdd22289e36a60ae07fdaede94a2071ab5fe44a9de",
@@ -2515,7 +2589,9 @@
     "packages/markdown-m1/tests/material-boundary-followup.php": "66feadf3eaa433b124e3ae9683192c7f829db777c17b455c0bf964669866bb91",
     "packages/markdown-m1/tests/construction-plan-preparation.php": "f768ec52f0cca4c8c36acd25f40ac2d36692defe1dfd02f9aafa996e9bfc6e5a",
     "packages/markdown-m1/tests/capture-completion-followup.php": "8e68c0460e23941919e68f749f04603ae2aa9e244a8e91aef2ce125e9c9ad2a9",
-    "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7"
+    "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
+    "packages/markdown-m1/tests/review-039-admin-fields.php": "7fe3e347ff866a867588c656a6fccf35154fbcf2d960142bbf2b9f52ab41b033",
+    "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

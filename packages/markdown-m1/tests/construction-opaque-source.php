@@ -23,6 +23,8 @@ $row=O::read()['entries'][0];check($row['state']==='rejected'&&!$row['outputs'],
 $n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'[unknown]']]);
 check(rejects(fn()=>O::afterInitialSave($packet['construction_anchor'],$packet['manifest'],$packet['files'],O::read())),'Unknown outcome finalized');
 // Admin success/redirect alone is insufficient if Markdown source was refused.
+function admin_url($path=''){return 'https://fixture.invalid/wp-admin/'.$path;}
+function wp_parse_url($url,$component=-1){return parse_url($url,$component);}
 function get_post_type($id){return 'ozmd_document';}
 function get_permalink($id){return home_url().'/document/'.$id.'/';}
 function get_post_meta($id,$key,$single){return $GLOBALS['storedMarkdown'];}

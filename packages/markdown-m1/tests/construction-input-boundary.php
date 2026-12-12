@@ -2,6 +2,11 @@
 require __DIR__.'/construction-management.php';
 use OzekiResilience\M1\{ConstructionCapture as Capture,ConstructionOperations as O,ConstructionJournal as J,ConstructionTransfer as T};
 function wp_unslash($v){return is_array($v)?array_map('wp_unslash',$v):(is_string($v)?stripslashes($v):$v);}
+function admin_url($path=''){return 'https://fixture.invalid/wp-admin/'.$path;}
+function wp_parse_url($url,$component=-1){return parse_url($url,$component);}
+function sanitize_email($v){return filter_var($v,FILTER_SANITIZE_EMAIL);}
+function is_email($v){return filter_var($v,FILTER_VALIDATE_EMAIL);}
+function sanitize_url($v){return filter_var($v,FILTER_SANITIZE_URL);}
 function sanitize_key($v){return strtolower(preg_replace('/[^a-zA-Z0-9_-]/','',$v));}
 function sanitize_file_name($v){return preg_replace('/[^a-zA-Z0-9_.-]/','',$v);}
 function sanitize_text_field($v){return trim(preg_replace('/[\r\n\t ]+/',' ',preg_replace('/%[a-f0-9]{2}/i','',strip_tags($v))));}
@@ -32,8 +37,8 @@ check($selected===['content'=>$raw,'password'=>'content-password'],'Original or 
 check(OzekiResilience\M1\ConstructionInput::rest(['name'=>'Category','parent'=>4,'secret'=>'omit'],'/wp/v2/categories')===['name'=>'Category','parent'=>4],'Category input lost');
 check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>"bad\0text"],['content'])),'NUL accepted');
 check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>new stdClass()],['content'])),'Object accepted');
-$member=OzekiResilience\M1\ConstructionInput::admin(['email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'user-new.php','',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
-check($member===['email'=>'member@example.test','department'=>'Power'],'Member password recorded or ordinary field lost');
+$member=OzekiResilience\M1\ConstructionInput::admin(['action'=>'createuser','email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'user-new.php','',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
+check($member===['action'=>'createuser','email'=>'member@example.test','department'=>'Power'],'Member password recorded or ordinary field lost');
 $options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
 (new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Core nonce authorized invalid metabox nonce');
 $_POST=['action'=>'editpost','post_ID'=>[]];(new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Malformed route captured');

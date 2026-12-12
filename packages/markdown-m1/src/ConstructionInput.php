@@ -8,6 +8,7 @@ final class ConstructionInput {
     public const POST=['action','post_ID','post_type','post_title','post_name','post_status','post_password','post_author_override','post_parent','content','post_content','excerpt','comment_status','ping_status','user_ID','original_post_status','edit_date','aa','mm','jj','hh','mn','ss','ozmd_source','acf','_acf_screen','_acf_post_id','wpmem_block'];
     public const USER=['action','from','checkuser_id','admin_color','admin_bar_front','locale','user_login','role','first_name','last_name','nickname','display_name','email','url','description','user_id','pw_weak'];
     public const FIELD=['wpmem_admin_a','add_name','add_option','add_type','add_placeholder','add_pattern','add_title','add_timestamp_display','add_min','add_max','add_rows','add_cols','add_file_value','add_checkbox_label','add_checked_value','add_delimiter_value','add_dropdown_value','add_radio_value','add_hidden_value','add_terms_check_href','add_order_id','add_display','add_required','add_profile','add_checked_default','field_arr'];
+    public const NESTED=['import'=>['source','type','format','table_id','file-upload','url','server','form-field'],'tablepress'=>['id','name','description','data','options','visibility','number']];
     public static function memberSetting(string $key): bool {
         return (bool)preg_match('~^(?:wpmem_admin_a|wpmem_(?:block|show_login|show_reg)_(?:post|page)|wpmem_autoex_(?:post|page)(?:_len|_text)?|wpmem_settings_(?:captcha|logpage|logurl|regpage|regurl|mspage|msurl|cssurl|moderate|act_link|products))$~D',$key);
     }
@@ -33,22 +34,54 @@ final class ConstructionInput {
     public static function fieldKey(mixed $key): bool {
         return is_string($key)&&sanitize_text_field($key)===$key&&(bool)preg_match('/^field_[A-Za-z0-9_-]+$/D',$key);
     }
+    public static function adminScript(string $script, string $adminPath): string {
+        foreach (['post.php','admin-post.php','user-new.php','user-edit.php','admin-ajax.php','options-general.php','edit.php'] as $name) {
+            if ($script === rtrim($adminPath, '/') . '/' . $name) return $name;
+        }
+        return '';
+    }
+
+    public static function operation(string $path, string $page, mixed $action, mixed $memberAction, mixed $importType): string {
+        if ($page === 'wpmem-settings') {
+            return $path === 'options-general.php' && in_array($memberAction, ['update_settings','add_field','edit_field'], true) ? $memberAction : '';
+        }
+        if ($page === 'acf-tools') return $path === 'edit.php' && $importType === 'json' ? 'acf_import' : '';
+        $allowed = [
+            'post.php'=>['editpost'], 'admin-post.php'=>['ozmd_import_document','tablepress_import'],
+            'user-new.php'=>['createuser'], 'user-edit.php'=>['update'], 'admin-ajax.php'=>['tablepress_save_table'],
+        ];
+        return in_array($action, $allowed[$path] ?? [], true) ? $action : '';
+    }
+
     /** Select before unslashing/validating: unlisted request values never enter the record. */
     public static function admin(array $p,string $path,string $page,array $memberFields,bool $slashed=false): array {
-        $keys=self::adminKeys($p,$path,$page,$memberFields);
+        $operation=self::operation($path,$page,$p['action']??null,$p['wpmem_admin_a']??null,$p['import_type']??null);
+        return self::body($p,$operation,$memberFields,$slashed);
+    }
+    public static function body(array $p,string $operation,array $memberFields,bool $slashed): array {
+        $keys=self::adminKeys($p,$operation,$memberFields);
         $p=array_intersect_key($p,array_flip($keys));
-        foreach(['import'=>['source','type','format','table_id','file-upload','url','server','form-field'],'tablepress'=>['id','name','description','data','options','visibility','number']] as $name=>$nested){
-            if(isset($p[$name])){
+        $container=match($operation){'tablepress_import'=>'import','tablepress_save_table'=>'tablepress',default=>null};
+        if ($container !== null) {
+            $name=$container;
+            $nested=self::NESTED[$name];
+            if(array_key_exists($name,$p)){
                 if(!is_array($p[$name]))throw new \RuntimeException('Invalid registration arguments');
                 $p[$name]=array_intersect_key($p[$name],array_flip($nested));
             }
         }
         if($slashed)$p=wp_unslash($p);
         $p=self::select($p,$keys);
-        foreach(['action','wpmem_admin_a','import_type'] as $key)if(isset($p[$key])&&(!is_string($p[$key])||sanitize_text_field($p[$key])!==$p[$key]))throw new \RuntimeException('Invalid operation control');
-        if(isset($p['ozmd_source'])&&!is_string($p['ozmd_source']))throw new \RuntimeException('Invalid Markdown source type');
-        if(isset($p['tablepress']['id']))$p['tablepress']['id']=self::tableId($p['tablepress']['id']);
-        if(isset($p['acf'])){
+        foreach ($p as $key => $value) {
+            if ($operation === 'editpost' && $key === 'acf') continue;
+            if ($key === $container) {
+                foreach ($value as $field => $item) self::validateField("$key.$field",$item);
+            } else {
+                $memberType = in_array($operation,['createuser','update'],true) && !in_array($key,self::USER,true) ? ($memberFields[$key]['type'] ?? '') : '';
+                self::validateField($key,$value,$memberType);
+            }
+        }
+        if($operation==='editpost' && array_key_exists('acf',$p)){
             if(!is_array($p['acf']))throw new \RuntimeException('Invalid ACF values');
             $known=[];foreach($p['acf'] as $key=>$v){
                 if(!self::fieldKey($key))throw new \RuntimeException('Invalid ACF field key');
@@ -58,26 +91,68 @@ final class ConstructionInput {
         }
         return $p;
     }
-    private static function adminKeys(array $p,string $path,string $page,array $memberFields): array {
-        $action=$p['action']??'';
-        if($path==='post.php'){
+    private static function validateField(string $key,mixed $value,string $memberType=''): void {
+        if ($key === 'tablepress.number') {
+            if (!is_array($value) || !isset($value['rows'],$value['columns']) || count($value)!==2) throw new \RuntimeException('Invalid table dimensions');
+            foreach ($value as $size) if ((!is_int($size) && !is_string($size)) || !ctype_digit((string)$size) || (int)$size<1) throw new \RuntimeException('Invalid table size');
+            return;
+        }
+        $ids=['post_ID','user_ID','user_id','post_parent','post_author_override','checkuser_id'];
+        if (is_int($value) && in_array($key,$ids,true)) $value=(string)$value;
+        if (!is_string($value)) throw new \RuntimeException('Expected a string for the registration field');
+        if ($memberType !== '') {
+            $key=match($memberType){'email'=>'email','url'=>'url','number'=>'member_number',default=>'member_original'};
+        }
+        $original=['post_title','post_name','post_password','content','post_content','excerpt','ozmd_source','first_name','last_name','nickname','display_name','description','add_name','add_placeholder','add_pattern','add_title','add_timestamp_display','add_file_value','add_checkbox_label','add_checked_value','add_delimiter_value','add_dropdown_value','add_radio_value','add_hidden_value','import.form-field','tablepress.name','tablepress.description','member_original'];
+        if (in_array($key,$original,true) || str_ends_with($key,'_text')) return;
+        if (in_array($key,['tablepress.data','tablepress.visibility','tablepress.options'],true)) {
+            if (!is_array(json_decode($value,true,512,JSON_THROW_ON_ERROR))) throw new \RuntimeException('Invalid table JSON');
+            return;
+        }
+        if ($key==='tablepress.id' || ($key==='import.table_id' && $value!=='')) {self::tableId($value);return;}
+        if ($value==='') {
+            if (in_array($key,['post_ID','user_id','action','wpmem_admin_a','import_type','add_option','field_arr','user_login'],true)) throw new \RuntimeException('Missing required registration value');
+            return;
+        }
+        if ($key==='email') $valid=sanitize_email($value)===$value && is_email($value);
+        elseif ($key==='url'||str_ends_with($key,'url')||$key==='add_terms_check_href') {
+            $clean=sanitize_url($value);
+            $valid=$clean===$value || $clean==='http://'.$value;
+        }
+        elseif ($key==='user_login') $valid=sanitize_user($value,true)===$value;
+        elseif (in_array($key,$ids,true)||in_array($key,['aa','mm','jj','hh','mn','ss'],true)) $valid=ctype_digit($value);
+        elseif (in_array($key,['comment_status','ping_status'],true)) $valid=in_array($value,['open','closed'],true);
+        elseif (in_array($key,['post_status','original_post_status','post_type'],true)) $valid=sanitize_key($value)===$value;
+        elseif ($key==='role') $valid=sanitize_text_field($value)===$value;
+        elseif (in_array($key,['add_rows','add_cols','add_order_id'],true)||str_ends_with($key,'_len')) $valid=ctype_digit($value);
+        elseif (in_array($key,['wpmem_settings_logpage','wpmem_settings_regpage','wpmem_settings_mspage'],true)) $valid=$value==='use_custom'||ctype_digit($value);
+        elseif ($key==='member_number') $valid=is_numeric($value);
+        elseif (in_array($key,['add_option','field_arr'],true)) $valid=(bool)preg_match('/^[A-Za-z0-9_]+$/D',$value);
+        elseif (in_array($key,['action','_acf_screen','_acf_post_id','wpmem_block','edit_date','from','admin_color','admin_bar_front','locale','pw_weak','wpmem_admin_a','add_type','add_min','add_max','add_display','add_required','add_profile','add_checked_default','import_type','import.source','import.type','import.format','import.server','import.file-upload'],true) || self::memberSetting($key)) $valid=sanitize_text_field($value)===$value;
+        else throw new \RuntimeException('No capture rule for registration field');
+        if (!$valid) throw new \RuntimeException('Invalid registration field');
+    }
+
+    private static function adminKeys(array $p,string $operation,array $memberFields): array {
+        if($operation==='editpost'){
             return self::POST;
         }
-        if(in_array($path,['user-new.php','user-edit.php'],true)){
+        if(in_array($operation,['createuser','update'],true)){
             $keys=self::USER;
             foreach($memberFields as $key=>$field)if(in_array($field['type']??'', ['text','textarea','email','url','number','select','radio','checkbox'],true)
                 &&!preg_match('/nonce|^password$|^pass[12]$|^pwd$|^user_pass$/i',(string)$key))$keys[]=$key;
             return $keys;
         }
-        if($action==='ozmd_import_document')return ['action'];
-        if($action==='tablepress_import'){
+        if($operation==='ozmd_import_document')return ['action'];
+        if($operation==='tablepress_import'){
             return ['action','import'];
         }
-        if($action==='tablepress_save_table'){
+        if($operation==='tablepress_save_table'){
             return ['action','tablepress'];
         }
-        if($page==='acf-tools')return ['import_type'];
-        if($page==='wpmem-settings')return ($p['wpmem_admin_a']??'')==='update_settings'?array_values(array_filter(array_keys($p),fn($k)=>self::memberSetting((string)$k))):self::FIELD;
+        if($operation==='acf_import')return ['import_type'];
+        if($operation==='update_settings')return array_values(array_filter(array_keys($p),fn($k)=>self::memberSetting((string)$k)));
+        if(in_array($operation,['add_field','edit_field'],true))return self::FIELD;
         return [];
     }
     public static function rest(array $body,string $route): array {
