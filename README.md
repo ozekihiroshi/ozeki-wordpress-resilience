@@ -54,9 +54,9 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**0.3.7 was submitted on December 3, 2026. The updated ZIP was accepted and the original review email was replied to. We are awaiting the reviewers' response; publication has not been approved.**
+**WordPress.org accepted the 0.3.9 update. We replied to the original review email on December 13, 2026 (JST) and are awaiting reviewer feedback. Publication has not been approved.**
 
-See [candidate verification and preparation status](docs/releases/wordpress-org-037.md). The [submitted 0.3.6 record](docs/releases/wordpress-org-036.md) and earlier artifacts remain preserved.
+See [candidate verification and preparation status](docs/releases/wordpress-org-039.md). The [submitted 0.3.6 record](docs/releases/wordpress-org-036.md) and earlier artifacts remain preserved.
 
 1. Use the verified candidate plugin ZIP and its matching worker identified in the candidate record, not GitHub's source archive.
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).
@@ -70,7 +70,7 @@ Use matching supported plugin/worker versions. Transfer format 3 requires the up
 - [Setup and recovery](packages/markdown-m1/docs/user-guide.md)
 - [AWS preparation](packages/markdown-m1/docs/aws-setup.md)
 - [Terms of use](packages/markdown-m1/docs/terms-of-use.md)
-- [Submission and verification scope](docs/releases/wordpress-org-037.md)
+- [Submission and verification scope](docs/releases/wordpress-org-039.md)
 - [Questions and bug reports](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 Describe the operation, expected result, actual result and versions. Issues are public; omit credentials and private content.
