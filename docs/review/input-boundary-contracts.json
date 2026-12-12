@@ -1377,7 +1377,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionSafety.php::html",
-      "sha256": "11e56655a1eddcfafda7c0dce8ea2bd700d4d4b25861abbab110ba01fcd72f0c",
+      "sha256": "26b7c14e2fdcf37b0e973a97809a8b1c2dadb3ac0fcb20850cda9ff94bf6ccbe",
       "status": "reviewed",
       "purpose": "HTML比較専用。原本の代入/書換えではなく比較結果を返す。",
       "criteria": [
@@ -1387,7 +1387,11 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionSafety.php::html",
-          "sha256": "11e56655a1eddcfafda7c0dce8ea2bd700d4d4b25861abbab110ba01fcd72f0c"
+          "sha256": "26b7c14e2fdcf37b0e973a97809a8b1c2dadb3ac0fcb20850cda9ff94bf6ccbe"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionSafety.php::comparisonMarkup",
+          "sha256": "5340bee7a2b8b052e01374238b0d956188bbeab837cf814e7499159d4c230f9c"
         }
       ],
       "tests": [
@@ -2549,7 +2553,7 @@
     "packages/markdown-m1/tests/admin-controls.php": "466343a1254d7dc0946701ac9691f162b9108bf4c236907f457abc88c0350e82",
     "packages/markdown-m1/tests/construction-input-boundary.php": "b0676af41ad93f120d820e8a6be0053f2cc4eba098ef573fce434377632419a3",
     "packages/markdown-m1/tests/construction-preparation.php": "d58857482cdda33773d897b4a8f04f41c05850a1caaba3a5d86f134aeac4d3aa",
-    "packages/markdown-m1/tests/construction-safety.php": "9c41be5260844976fc6fac4d06cfa65397cfc4813f2b977453102fb124116e56",
+    "packages/markdown-m1/tests/construction-safety.php": "fa18e4ebd705b468227da2d9d84cce1a95a5c60e6da65a2ccd995d67c6408536",
     "packages/markdown-m1/tests/protection-settings.php": "1bb4d7c0fc27e21c0e7d1e39cb164f026a3a86c6efe7238c2ea64d65fb98db16",
     "packages/markdown-m1/tests/baseline-materials.php": "85bdcde4a658b9299569b189ecdb92f3cd1570e7946b8259c9b995e1a2fee841",
     "packages/markdown-m1/tests/construction-preflight.php": "3ccbf0566761cc166bb1ab48c6451cca3ae3b3f6f412e4c23a83c961c2baee49",

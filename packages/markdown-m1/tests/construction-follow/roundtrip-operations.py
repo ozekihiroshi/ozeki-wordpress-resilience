@@ -15,6 +15,12 @@ def execute(run,wp,name,b,managed=None):
  # The reconstructed site becomes a new source. No original A IDs are passed to C.
  baseline=managed.initial('target') if managed else json.loads(wp('target','eval-file','/tmp/integrated-operation.php','capture'))
  source['markdown'].rest('pages/'+str(objects['page']),{'title':'Second generation edit'})
+ image_page=objects['imagepage']
+ image_body=source['markdown'].rest('pages/'+str(image_page)+'?context=edit')['content']['raw']
+ marker='<p>Second generation image page.</p>'
+ source['markdown'].rest('pages/'+str(image_page),{'content':image_body+marker})
+ assert source['markdown'].rest('pages/'+str(image_page)+'?context=edit')['content']['raw']==image_body+marker
+ assert marker.encode() in source['markdown'].request('/?page_id='+str(image_page))[0]
  raw=source['markdown'].export(objects['document'])[0]+b'\n\nSECOND-GENERATION-EDIT'
  source['markdown'].save(objects['document'],raw,{'title':'Explanation','slug':'explanation','status':'publish','password':'','date':'2026-11-28 12:00:00','author_destination':source['markdown'].me['id']})
  if managed:
@@ -43,6 +49,8 @@ def execute(run,wp,name,b,managed=None):
  if result['state']=='held':return {'passed':False,'first':first,'second_baseline':baseline,'second_registration':result}
  ids=result['follow']['identities'];page=ids['post:'+str(objects['page'])];doc=ids['post:'+str(objects['document'])]
  assert result['follow']['completed']==[e['sequence'] for e in plan['tail']]
+ third_image=ids['post:'+str(image_page)]
+ assert marker.encode() in dest['markdown'].request('/?page_id='+str(third_image))[0]
  actual=dest['markdown'].rest('pages/'+str(page)+'?context=edit');assert actual['title']['raw']=='Second generation edit'
  markup=dest['markdown'].request('/?page_id='+str(page))[0].decode()
  assert 'SECOND-GENERATION-EDIT' in markup and 'SECOND-TABLE' in markup

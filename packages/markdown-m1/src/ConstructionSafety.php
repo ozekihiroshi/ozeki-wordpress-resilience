@@ -8,13 +8,58 @@ require_once __DIR__.'/ConstructionCf7Settings.php';
 /** Non-mutating application checks. Structured values are not HTML documents. */
 final class ConstructionSafety {
     public static function html(string $text): bool {
-        // Compare, never rewrite: core may normalize the space before an XHTML
-        // closing slash or serialize block comments without changing their data.
-        $normalize=static function($s){
-            if(function_exists('wp_kses_normalize_entities'))$s=wp_kses_normalize_entities($s);
-            return preg_replace('~\s*/>~',' />',function_exists('parse_blocks')?serialize_blocks(parse_blocks($s)):$s);
+        $filtered=wp_kses_post($text);
+        if ($filtered===$text) return true;
+        $normalize=static function(string $html): string {
+            if (function_exists('wp_kses_normalize_entities')) $html=wp_kses_normalize_entities($html);
+            return function_exists('parse_blocks') ? serialize_blocks(parse_blocks($html)) : $html;
         };
-        return $normalize(wp_kses_post($text))===$normalize($text);
+        $source=$normalize($text);
+        $clean=$normalize($filtered);
+        if ($source===$clean) return true;
+        $source=self::comparisonMarkup($source);
+        return $source!==null && $source===self::comparisonMarkup($clean);
+    }
+
+    /** Compare ordinary HTML start tags. Leave text, comments and attribute values byte-exact. */
+    private static function comparisonMarkup(string $html): ?string {
+        $result='';
+        $offset=0;
+        while (($start=strpos($html,'<',$offset))!==false) {
+            $result.=substr($html,$offset,$start-$offset);
+            if (substr($html,$start,4)==='<!--') {
+                $end=strpos($html,'-->',$start+4);
+                if ($end===false) return null;
+                $offset=$end+3;
+                $result.=substr($html,$start,$offset-$start);
+                continue;
+            }
+            if (preg_match('~\G</[a-zA-Z][\w:-]*\s*>~',$html,$m,0,$start)) {
+                $result.=$m[0];
+                $offset=$start+strlen($m[0]);
+                continue;
+            }
+            if (!preg_match('~\G<([a-zA-Z][\w:-]*)~',$html,$m,0,$start)) return null;
+            $tag=strtolower($m[1]);
+            // These contexts have different tokenization or namespace rules.
+            if (in_array($tag,['svg','math','script','style','title','textarea','xmp','iframe','noembed','noframes','noscript','plaintext'],true)) return null;
+            $result.=$m[0];
+            $offset=$start+strlen($m[0]);
+            $attributes=[];
+            while (preg_match('~\G[\x20\t\r\n\f]+([a-zA-Z_:][\w:.-]*)(?:[\x20\t\r\n\f]*=[\x20\t\r\n\f]*("[^"]*"|\'[^\']*\'))?~',$html,$m,0,$offset)) {
+                $name=strtolower($m[1]);
+                if (isset($attributes[$name])) return null;
+                $attributes[$name]=$m[1].(isset($m[2]) ? '='.$m[2] : '');
+                $offset+=strlen($m[0]);
+            }
+            if (!preg_match('~\G[\x20\t\r\n\f]*(/?>)~',$html,$m,0,$offset)) return null;
+            ksort($attributes,SORT_STRING);
+            foreach ($attributes as $attribute) $result.=' '.$attribute;
+            $void=in_array($tag,['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'],true);
+            $result.=$void ? '>' : $m[1];
+            $offset+=strlen($m[0]);
+        }
+        return $result.substr($html,$offset);
     }
     public static function form(array $input): array {
         $issues=[];
