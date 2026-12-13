@@ -33,6 +33,9 @@ $pageRequest->set_header('content-type','application/json');
 $pageRequest->set_body(wp_json_encode(['title'=>'body']));
 $pageBody=Input::requestBody($pageRequest,'/wp/v2/pages',$args);
 $expect($pageBody===['title'=>'body','status'=>'private'],'Explicit page settings or owner precedence lost');
+$pageRequest->set_body(wp_json_encode(['title'=>'body','menu_order'=>null]));
+$pageBody=Input::requestBody($pageRequest,'/wp/v2/pages',$args);
+$expect($pageBody['menu_order']===0 && $pageBody['menu_order']===$pageRequest->get_param('menu_order'), 'Explicit null lost its owner default');
 foreach ([[[],[],[]],[[],['force'=>true],['force'=>true]],[['force'=>'true'],['force'=>false],['force'=>false]],[['force'=>'false'],['force'=>true],['force'=>true]],[['force'=>'0'],[],['force'=>false]]] as [$query,$json,$expected]) {
     $delete = new WP_REST_Request('DELETE','/wp/v2/media/41');
     $delete->set_default_params(['force'=>true]);

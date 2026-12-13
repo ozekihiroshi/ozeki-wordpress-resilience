@@ -174,7 +174,7 @@ final class ConstructionInput {
             $supplied=$explicit->get_params();
             $body=[];
             foreach (self::restKeys($route) as $key) {
-                if (array_key_exists($key,$supplied)) $body[$key]=$explicit->get_param($key);
+                if (array_key_exists($key,$supplied)) $body[$key]=$request->get_param($key);
             }
         }
         return self::rest($body,$route,$arguments);

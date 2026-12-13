@@ -868,7 +868,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::requestBody",
-          "sha256": "bc6b9ad0b543a40af6e1fd984027fd1f3d0f7cfa2f9103ed8d0e9efe090840bd"
+          "sha256": "c1b5ba04d6efc703cdefa7fd0e55a31c21acf4cf8abe7c488b512f0514ae66b6"
         }
       ],
       "tests": [
@@ -2393,7 +2393,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::requestBody",
-      "sha256": "bc6b9ad0b543a40af6e1fd984027fd1f3d0f7cfa2f9103ed8d0e9efe090840bd",
+      "sha256": "c1b5ba04d6efc703cdefa7fd0e55a31c21acf4cf8abe7c488b512f0514ae66b6",
       "status": "reviewed",
       "purpose": "Owner request precedence, explicit core fields and CF7 context",
       "criteria": [
@@ -2657,7 +2657,7 @@
     "packages/markdown-m1/tests/review-039-admin-fields.php": "7fe3e347ff866a867588c656a6fccf35154fbcf2d960142bbf2b9f52ab41b033",
     "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c",
     "packages/markdown-m1/tests/rest-controls-followup.php": "eaa25c491691338573745ab96fc9754ff0baf859bbbe24d371945a60beebaaf0",
-    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "a0efc48bce52fe0d045b22f436961f60063b9285145ec938c2ae81c8f65a1045"
+    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "322fb436c2f907364485d12009138a567c5f2d30514fc1f2d00bd35dbd39251f"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",
