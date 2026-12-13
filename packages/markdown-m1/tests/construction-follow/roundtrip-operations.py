@@ -54,7 +54,8 @@ def execute(run,wp,name,b,managed=None):
  actual=dest['markdown'].rest('pages/'+str(page)+'?context=edit');assert actual['title']['raw']=='Second generation edit'
  markup=dest['markdown'].request('/?page_id='+str(page))[0].decode()
  assert 'SECOND-GENERATION-EDIT' in markup and 'SECOND-TABLE' in markup
- assert b'SECOND-GENERATION-EDIT' in dest['markdown'].export(doc)[0]
+ exported=dest['markdown'].export(doc)[0]
+ assert b'SECOND-GENERATION-EDIT' in exported and b'[owr_unlisted_document ref="A-27"]' in exported
  dest['tablepress'].verify(str(ids['table:'+str(objects['table'])]),table)
  dest['markdown'].rest('pages/'+str(page),{'title':'Third ordinary resave'})
  assert dest['markdown'].rest('pages/'+str(page)+'?context=edit')['content']['raw']==actual['content']['raw']

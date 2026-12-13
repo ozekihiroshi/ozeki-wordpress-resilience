@@ -31,6 +31,7 @@ def execute(run,wp,name,b,managed=None):
  table={'name':'Readings','description':'Unchanged scalar 42','data':[['Device','Value'],['PLC',r'C:\manual\42']],'options':{'table_head':1,'table_foot':0,'use_datatables':False},'visibility':{'rows':[1,1],'columns':[1,1]}}
  tid=source['tablepress'].import_table(table)
  raw='# Technical explanation\n\n日本語\n![原本]('+image_url+')\n![縮小]('+thumb+')\n![外部]('+external+')'
+ raw+='\n\n[owr_unlisted_document ref="A-27"]'
  doc=source['markdown'].import_document(raw.encode(),'technical.md')
  raw=raw.replace('# Technical explanation','# Edited technical explanation')
  source['markdown'].save(doc,raw.encode(),{'title':'Explanation','slug':'explanation','status':'publish','password':'','date':'2026-11-28 12:00:00','author_destination':source['markdown'].me['id']})

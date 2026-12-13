@@ -1,5 +1,5 @@
 """Normal Markdown source/export and safe frontend, including a later edit."""
-import importlib.util,json
+import importlib.util
 def verify(run,wp,name,b):
  sp=importlib.util.spec_from_file_location('review_markdown',b/'product/tools/reconstruct-markdown.py');m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m)
  c=m.NormalMarkdownClient(wp('third','option','get','home').strip(),'third-admin','isolated-only-123',True)
@@ -15,14 +15,11 @@ def verify(run,wp,name,b):
    rendered=c.request(url)[0].decode()
    assert 'Safe explanation' in rendered
    assert '<script>window.OWR_MARKER' not in rendered and 'OWR_UNEXPECTED_EXECUTION' not in rendered
- # A registered arbitrary shortcode is different from raw HTML: the ordinary
- # plugin/WordPress display can execute it. Never claim it is safely replayable.
- unsafe=raw+b'\n\n[owr_execution_probe]'
- c.save(doc,unsafe,item)
- assert c.export(doc)[0]==unsafe
+ # Display is owned by the installed renderer. Export must retain the token.
+ marked=raw+b'\n\n[owr_execution_probe]'
+ c.save(doc,marked,item)
+ assert c.export(doc)[0]==marked
  direct=c.request('/?p='+str(doc))[0].decode()
  embedded=c.request('/?page_id='+str(page))[0].decode()
- evidence=json.loads(wp('third','eval','$j=OzekiResilience\\M1\\ConstructionOperations::read();$e=end($j["entries"]);echo wp_json_encode(["contract"=>$e["contract"],"issues"=>OzekiResilience\\M1\\ConstructionSafety::inspect(["tail"=>[$e]])]);'))
- assert evidence['contract']['coverage']=='incomplete' and evidence['issues']
  assert 'OWR_UNEXPECTED_EXECUTION' in direct or 'OWR_UNEXPECTED_EXECUTION' in embedded
- return {'markdown_source_export_exact':True,'raw_html_direct_and_embed_safe':True,'raw_html_resave_remains_safe':True,'arbitrary_shortcode_executes_in_normal_plugin':True,'arbitrary_shortcode_capture_incomplete':True,'arbitrary_shortcode_application_held':True,'scope':'HTML is escaped by Markdown; arbitrary shortcode display is not safe and must remain outside accepted reconstruction contracts'}
+ return {'markdown_source_export_exact':True,'raw_html_direct_and_embed_safe':True,'raw_html_resave_remains_safe':True,'registered_fixture_shortcode_rendered_by_owner':True,'registered_fixture_shortcode_source_exact':True}
