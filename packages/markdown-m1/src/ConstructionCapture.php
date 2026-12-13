@@ -140,14 +140,11 @@ final class ConstructionCapture {
         if(!RecordingState::recording() || $this->active!==null || $response!==null || !current_user_can('manage_options') || !in_array($request->get_method(),['POST','PUT','PATCH','DELETE'],true))return $response;
         $route=$request->get_route();
         if(!preg_match('~^/(wp/v2/(posts|pages|media|categories)(/\d+)?|wp/v2/media/\d+/edit|contact-form-7/v1/contact-forms(/\d+)?)$~D',$route))return $response;
-        $this->kind='rest';$this->restRequest=spl_object_id($request);$this->effects=[];$p=$request->get_json_params()??$request->get_body_params();
-        $body=ConstructionInput::rest($p,$route,$handler['args']??[]);
+        $this->kind='rest';$this->restRequest=spl_object_id($request);$this->effects=[];
+        $body=ConstructionInput::requestBody($request,$route,$handler['args']??[]);
         $input=['actor'=>get_current_user_id(),'route'=>$route,'method'=>$request->get_method(),'body'=>$body];
         if ($request->get_method()==='DELETE') {
-            $input['query']=ConstructionInput::select($request->get_query_params(),['force']);
-            if (array_key_exists('force',$input['query'])) {
-                ConstructionInput::validateRestControl('force',$input['query']['force'],['type'=>'boolean']);
-            }
+            $input['query']=ConstructionInput::deleteQuery($request);
         }
         if($route==='/wp/v2/media'){
             $raw=$request->get_body();$disposition=$request->get_header('content-disposition');

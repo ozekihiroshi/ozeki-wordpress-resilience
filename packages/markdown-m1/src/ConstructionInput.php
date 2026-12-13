@@ -160,12 +160,36 @@ final class ConstructionInput {
         if(in_array($operation,['add_field','edit_field'],true))return self::FIELD;
         return [];
     }
-    public static function rest(array $body,string $route,array $arguments=[]): array {
+    public static function requestBody($request,string $route,array $arguments): array {
+        if (str_starts_with($route,'/contact-form-7/')) {
+            // CF7 uses merged parameters for form fields but resolves context
+            // separately. Keep the distinction when JSON explicitly contains null.
+            $body=$request->get_params();
+            if (array_key_exists('context',$body)) $body['context']=$request->get_param('context');
+        } else {
+            // Record only supplied parameters. WordPress selects the effective
+            // value by request precedence, including controls supplied in the URL.
+            $explicit=clone $request;
+            $explicit->set_default_params([]);
+            $supplied=$explicit->get_params();
+            $body=[];
+            foreach (self::restKeys($route) as $key) {
+                if (array_key_exists($key,$supplied)) $body[$key]=$explicit->get_param($key);
+            }
+        }
+        return self::rest($body,$route,$arguments);
+    }
+
+    private static function restKeys(string $route): array {
         if(preg_match('~^(/wp/v2/(?:posts|pages|media)|/contact-form-7/v1/contact-forms)(?:/\d+)?$~D',$route,$m))$keys=ConstructionPolicy::fields($m[1]);
         elseif(preg_match('~^/wp/v2/media/\d+/edit$~D',$route))$keys=['src','modifiers','rotation','x','y','width','height','flip','title','caption','description','alt_text'];
         elseif(preg_match('~^/wp/v2/categories(?:/\d+)?$~D',$route))$keys=['name','slug','description','parent'];
         else $keys=[];
-        $out=self::select($body,$keys);
+        return $keys;
+    }
+
+    public static function rest(array $body,string $route,array $arguments=[]): array {
+        $out=self::select($body,self::restKeys($route));
         foreach(['mail','mail_2'] as $key)if(isset($out[$key]))$out[$key]=self::select($out[$key],['active','subject','sender','recipient','body','additional_headers','attachments','use_html','exclude_blank']);
         // Reuse the registered REST schema for controls. The owner already ran
         // permission and validation callbacks. Do not invoke those callbacks twice.
@@ -186,6 +210,16 @@ final class ConstructionInput {
             }
         }
         return $out;
+    }
+
+    /** The worker replays the effective flag in the query, irrespective of its original transport. */
+    public static function deleteQuery(\WP_REST_Request $request): array {
+        $explicit = clone $request;
+        $explicit->set_default_params([]);
+        $force = $explicit->get_param('force');
+        if ($force === null) return [];
+        self::validateRestControl('force',$force,['type'=>'boolean']);
+        return ['force'=>rest_sanitize_boolean($force)];
     }
 
     public static function validateRestControl(string $field,mixed $value,array $schema): void {

@@ -9,7 +9,7 @@ check(rejects(fn()=>R::start($c)),'Started without confirmed baseline');
 $memory=new ConstructionMemory();$service=new P(new Store($memory,$c),R::binding($c));
 $capture=function(){check(R::phase()==='capturing','Capture state absent');return [['source_url'=>home_url()],['content.json'=>'{"tables":{"posts":[]}}']];};
 $service->initial($capture);check(R::phase()==='paused','Initial save automatically protected');
-$request=new class {function get_method(){return 'POST';}function get_route(){return '/wp/v2/posts';}function get_json_params(){return ['title'=>'Ordinary'];}};
+$request=new class extends FixtureJsonRequest {function get_method(){return 'POST';}function get_route(){return '/wp/v2/posts';}function get_json_params(){return ['title'=>'Ordinary'];}};
 (new ConstructionCapture())->restBefore(null,null,$request);
 check(O::read()['entries']===[],'Paused observer captured content');
 R::start($c);check(!R::recording(),'Uncommitted setting enabled recording');

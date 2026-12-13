@@ -823,7 +823,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::restBefore",
-      "sha256": "6a4739d2bdb486cc727ca93ab866b36fa54290af7863656b34ff1f4ba9a6ca5d",
+      "sha256": "e1ffd190e2eb6a2fb744a3b000f6b52e4cf75229e317386eb8e142061b327494",
       "status": "review-required",
       "purpose": "permission後・manage_options・method/route許可・項目抽出あり。mediaのraw body上限は5MiB。",
       "criteria": [
@@ -840,7 +840,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::rest",
-          "sha256": "4c446d7ee2cd84cc20c222736071f37bddcd272614a223358f3289411ce7afc7"
+          "sha256": "c45736eefb2d45d6b6a2239ef626091e69dd5110063078438acd01370a6ed966"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::select",
@@ -861,6 +861,14 @@
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::uploadHeader",
           "sha256": "8db13b41c7a34baa16d68b3bdb077e65b5226228e5e44deb3d31b56081d5460b"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::deleteQuery",
+          "sha256": "f37575017106c919f3661f3c1e6fcfb9dd0b85f0907adf25fb279ea624617311"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::requestBody",
+          "sha256": "bc6b9ad0b543a40af6e1fd984027fd1f3d0f7cfa2f9103ed8d0e9efe090840bd"
         }
       ],
       "tests": [
@@ -2382,6 +2390,46 @@
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
       "sha256": "9c9e953f9693d21f0b101f42f4d1507266d2c52d04ca2e4f7f7ff115bd357308"
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::requestBody",
+      "sha256": "bc6b9ad0b543a40af6e1fd984027fd1f3d0f7cfa2f9103ed8d0e9efe090840bd",
+      "status": "reviewed",
+      "purpose": "Owner request precedence, explicit core fields and CF7 context",
+      "criteria": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php"
+      ],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::rest",
+          "sha256": "c45736eefb2d45d6b6a2239ef626091e69dd5110063078438acd01370a6ed966"
+        }
+      ]
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::deleteQuery",
+      "sha256": "f37575017106c919f3661f3c1e6fcfb9dd0b85f0907adf25fb279ea624617311",
+      "status": "reviewed",
+      "purpose": "Validated explicit effective deletion flag",
+      "criteria": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php"
+      ],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::validateRestControl",
+          "sha256": "8213ba7db3fdf612cc124c1f0005c3c12bb68a43c317239b3c9289cf3cfb74a8"
+        }
+      ]
     }
   ],
   "fields": {
@@ -2601,15 +2649,15 @@
     "packages/markdown-m1/tests/construction-transfer-attempts.php": "c9045a8013c496782807e77b37a4af9e77f85a4d46f3aab6c6de103cc8015d73",
     "packages/markdown-m1/tests/construction-dependencies.php": "efb6fe2e1e65fcf28e6f0fccb0401d388130a2759cc837fcbb98446ed3af2bde",
     "packages/markdown-m1/tests/pure-url-boundary.php": "257e502fc7b9568fa4e3d81f816931940787ef34dcaaed200e777b9adbb88f7c",
-    "packages/markdown-m1/tests/recording-state.php": "fb14f3092717536d710d4c759d4f684f228b3d635a4be5d4bda03742688ac78b",
+    "packages/markdown-m1/tests/recording-state.php": "e8e89d181cf0cf7c772708eab2724ed2e88f8a9e20f6d90f94f08a789e146430",
     "packages/markdown-m1/tests/material-boundary-followup.php": "66feadf3eaa433b124e3ae9683192c7f829db777c17b455c0bf964669866bb91",
     "packages/markdown-m1/tests/construction-plan-preparation.php": "f768ec52f0cca4c8c36acd25f40ac2d36692defe1dfd02f9aafa996e9bfc6e5a",
-    "packages/markdown-m1/tests/capture-completion-followup.php": "8e68c0460e23941919e68f749f04603ae2aa9e244a8e91aef2ce125e9c9ad2a9",
+    "packages/markdown-m1/tests/capture-completion-followup.php": "8557774335f49144c37f7e8d2d189e2994319d714e638ddc422775b0adc75f99",
     "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
     "packages/markdown-m1/tests/review-039-admin-fields.php": "7fe3e347ff866a867588c656a6fccf35154fbcf2d960142bbf2b9f52ab41b033",
     "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c",
-    "packages/markdown-m1/tests/rest-controls-followup.php": "5d5b5560ac00c00b328461db7ad9eb1538fd8258af41eaec4078251d14d9673a",
-    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "0fbc8056d118e7d61f0ec2cc047c15835fbad09f40e3668a4adfe7439fea536f"
+    "packages/markdown-m1/tests/rest-controls-followup.php": "eaa25c491691338573745ab96fc9754ff0baf859bbbe24d371945a60beebaaf0",
+    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "a0efc48bce52fe0d045b22f436961f60063b9285145ec938c2ae81c8f65a1045"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

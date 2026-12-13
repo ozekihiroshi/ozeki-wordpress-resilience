@@ -27,7 +27,7 @@ check(get_option(O::KEY.'_lock')==='other-owner','Other writer lock removed');de
 add_option(O::KEY.'_lock','other-owner');
 $observer=new OzekiResilience\M1\ConstructionCapture();
 $guard=(new ReflectionMethod($observer,'guarded'))->invoke($observer,'restBefore');
-$request=new class {
+$request=new class extends FixtureJsonRequest {
     function get_method(){return 'POST';}
     function get_route(){return '/wp/v2/pages';}
     function get_json_params(){return ['title'=>'Normal handler must run'];}
@@ -47,7 +47,7 @@ $options=$clean;
 $pending=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts/31','body'=>['title'=>'Uncertain']]);
 $uncertain=O::read()['entries'][$pending-1];
 $observer=new OzekiResilience\M1\ConstructionCapture();
-$request=new class {
+$request=new class extends FixtureJsonRequest {
     function get_method(){return 'POST';}
     function get_route(){return '/wp/v2/posts/32';}
     function get_json_params(){return ['title'=>'Independent update'];}

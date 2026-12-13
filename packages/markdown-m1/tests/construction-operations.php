@@ -1,6 +1,11 @@
 <?php
 if(!function_exists('esc_html')){function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}}
 if(!function_exists('wp_parse_url')){function wp_parse_url($s,$component=-1){return parse_url($s,$component);}}
+class FixtureJsonRequest {
+    public function set_default_params(array $defaults) {}
+    public function get_params(){return $this->get_json_params();}
+    public function get_param($key){return $this->get_params()[$key]??null;}
+}
 define('ABSPATH',__DIR__.'/');
 $options=[];
 function home_url(){return 'https://fixture.invalid';}
@@ -44,7 +49,7 @@ function recording_fixture(){
 }
 
 recording_fixture();
-$request=new class {
+$request=new class extends FixtureJsonRequest {
     public function get_method(){return 'POST';}
     public function get_route(){return '/wp/v2/posts';}
     public function get_json_params(){return ['title'=>'Actual actor'];}

@@ -28,7 +28,7 @@ class FollowupResponse {function __construct(private $status,private $data=[]){}
 function rest_ensure_response($r){return $r;}
 foreach(['rejected','partial','accepted'] as $case){
     $options=[];recording_fixture();$capture=new Capture();
-    $request=new class {function get_method(){return 'POST';}function get_route(){return '/wp/v2/pages/9';}function get_json_params(){return ['title'=>'Original'];}};
+    $request=new class extends FixtureJsonRequest {function get_method(){return 'POST';}function get_route(){return '/wp/v2/pages/9';}function get_json_params(){return ['title'=>'Original'];}};
     $capture->restBefore(null,null,$request);
     if($case==='partial')(new ReflectionMethod($capture,'effect'))->invoke($capture,'post',['id'=>9]);
     $response=new FollowupResponse($case==='accepted'?200:400,['id'=>9]);

@@ -9,7 +9,8 @@ $request=new class {
     public array $body=['mail'=>['use_html'=>['bad']]];
     function get_method(){return 'POST';}
     function get_route(){return '/contact-form-7/v1/contact-forms';}
-    function get_json_params(){return $this->body;}
+    function get_params(){return $this->body;}
+    function get_param($key){return $this->body[$key]??null;}
 };
 check($dispatch(null,$request,null,[])===null,'Recording failure blocked owner');
 check(Ops::read()['entries']===[],'Invalid mail switch journaled');
