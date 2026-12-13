@@ -48,7 +48,7 @@ Normal-registration reconstruction requires the separately deployed matching Pyt
 
 = Current availability and compatibility =
 
-0.3.9 is a new candidate for the existing WordPress.org review and has not yet been submitted; publication has not been approved. Use the verified plugin ZIP and matching worker identified in the candidate record. Earlier submission artifacts remain preserved separately.
+Use the construction worker that matches your installed plugin version.
 
 Use Tools > Resilience to configure the source or recovery role. Pause editing, create and confirm the source initial save in Construction preservation, then explicitly start protection in Resilience. Activation or update alone does not start protection. No recording-mode switch or replacement-recovery entry exists.
 

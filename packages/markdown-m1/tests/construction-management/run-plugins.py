@@ -122,6 +122,7 @@ try:
   wp(site,'option','update','fixture_submission_count','0')
   run('cp',str(b/'product/tests/construction-management/fixture.php'),web+':/var/www/html/wp-content/mu-plugins/managed.php')
   run('cp',str(b/'plugin-fixture.php'),web+':/var/www/html/wp-content/mu-plugins/observations.php')
+ result['input_boundaries']=json.loads(wp('source','--user=source-operator','eval-file',str(b/'product/tests/construction-management/input-boundaries-runtime.php')))
  result['pure_runtime']=json.loads(wp('source','--user=source-operator','eval-file',str(b/'product/tests/construction-management/pure-runtime.php')))
  t=time.monotonic();result['fast_contract']=run('exec',name+'-source','php','/tmp/product/tests/construction-initial-content.php').decode()
  result['contract_process_seconds']=round(time.monotonic()-t,3)

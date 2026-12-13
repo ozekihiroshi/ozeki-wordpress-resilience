@@ -159,7 +159,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionAdmin.php::action",
-          "sha256": "c6c1259fcdb55547c410ac568eb7b0f80e814a746c7384812c02f3e427c6650b"
+          "sha256": "7088008c1cf0f3e8e6237b2a6c5c7e638ec17d4457131c37003005e5fde4ea09"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::@file",
@@ -301,7 +301,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/BaselineMaterials.php::files",
-      "sha256": "1d7932d32ea54561fb173f1db3c6b41df7244279946cd3e916210c670a0508d2",
+      "sha256": "b0104a601daabbadad66a09e9e2dc0bffff2ab3f0a9aad3b4b62c188c422166f",
       "status": "review-required",
       "purpose": "登録済みallowlist・safePath・リンク拒否・32MiB制限あり。非公開出力は別実行器の責任。",
       "criteria": [
@@ -437,7 +437,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionAdmin.php::action",
-      "sha256": "c6c1259fcdb55547c410ac568eb7b0f80e814a746c7384812c02f3e427c6650b",
+      "sha256": "7088008c1cf0f3e8e6237b2a6c5c7e638ec17d4457131c37003005e5fde4ea09",
       "status": "reviewed",
       "purpose": "管理者+nonce後に準備確認/再構築参照を各検証関数へ渡す。",
       "criteria": [
@@ -450,7 +450,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionAdmin.php::action",
-          "sha256": "c6c1259fcdb55547c410ac568eb7b0f80e814a746c7384812c02f3e427c6650b"
+          "sha256": "7088008c1cf0f3e8e6237b2a6c5c7e638ec17d4457131c37003005e5fde4ea09"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionPreparation.php::confirm",
@@ -467,7 +467,8 @@
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-preparation.php",
-        "packages/markdown-m1/tests/review-037-boundary.php"
+        "packages/markdown-m1/tests/review-037-boundary.php",
+        "packages/markdown-m1/tests/rest-controls-followup.php"
       ]
     },
     {
@@ -822,7 +823,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::restBefore",
-      "sha256": "9ac10541801a507c7005c23c116aa7d25f071f71b3138e3eda36d7b2e3effea4",
+      "sha256": "6a4739d2bdb486cc727ca93ab866b36fa54290af7863656b34ff1f4ba9a6ca5d",
       "status": "review-required",
       "purpose": "permission後・manage_options・method/route許可・項目抽出あり。mediaのraw body上限は5MiB。",
       "criteria": [
@@ -839,7 +840,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::rest",
-          "sha256": "c656714ece05f9fc0bcedffa1a190ba51f70bb3e2ea31b7785f9dce527c82bd5"
+          "sha256": "4c446d7ee2cd84cc20c222736071f37bddcd272614a223358f3289411ce7afc7"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::select",
@@ -852,12 +853,22 @@
         {
           "unit": "packages/markdown-m1/src/ConstructionPolicy.php::fields",
           "sha256": "82e3221577f8eea20b886b912f516284ef10fe8530408457aa83e0a23d53a318"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::validateRestControl",
+          "sha256": "8213ba7db3fdf612cc124c1f0005c3c12bb68a43c317239b3c9289cf3cfb74a8"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::uploadHeader",
+          "sha256": "8db13b41c7a34baa16d68b3bdb077e65b5226228e5e44deb3d31b56081d5460b"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-input-boundary.php",
         "packages/markdown-m1/tests/construction-live-input-boundary.php",
-        "packages/markdown-m1/tests/capture-completion-followup.php"
+        "packages/markdown-m1/tests/capture-completion-followup.php",
+        "packages/markdown-m1/tests/rest-controls-followup.php",
+        "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -880,7 +891,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-      "sha256": "c8907202d3cb2a49d9f03ae38b8d52c401982967544efd59c8de394969b046a8",
+      "sha256": "2ae65d54b8dfa90b571fdc1f9481c6a12317cf72e9101dc418405f6533e4727d",
       "status": "review-required",
       "purpose": "owner/metabox nonceと対象権限、ルート一致、先抽出、upload origin/拡張子/サイズ、ACF lookup前key確認あり。",
       "criteria": [
@@ -900,7 +911,8 @@
         "packages/markdown-m1/tests/review-037-boundary.php",
         "packages/markdown-m1/tests/construction-live-input-boundary.php",
         "packages/markdown-m1/tests/capture-completion-followup.php",
-        "packages/markdown-m1/tests/review-039-admin-fields.php"
+        "packages/markdown-m1/tests/review-039-admin-fields.php",
+        "packages/markdown-m1/tests/rest-controls-followup.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -2333,7 +2345,7 @@
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "0678267e5771270286dd1dd002667802e1eca558b5f53728a1e2e70f11b42174"
+      "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824"
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::operation",
@@ -2595,7 +2607,9 @@
     "packages/markdown-m1/tests/capture-completion-followup.php": "8e68c0460e23941919e68f749f04603ae2aa9e244a8e91aef2ce125e9c9ad2a9",
     "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
     "packages/markdown-m1/tests/review-039-admin-fields.php": "7fe3e347ff866a867588c656a6fccf35154fbcf2d960142bbf2b9f52ab41b033",
-    "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c"
+    "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c",
+    "packages/markdown-m1/tests/rest-controls-followup.php": "5d5b5560ac00c00b328461db7ad9eb1538fd8258af41eaec4078251d14d9673a",
+    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "0fbc8056d118e7d61f0ec2cc047c15835fbad09f40e3668a4adfe7439fea536f"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

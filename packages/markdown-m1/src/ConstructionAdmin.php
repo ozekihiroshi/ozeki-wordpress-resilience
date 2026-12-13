@@ -93,7 +93,11 @@ final class ConstructionAdmin {
         }
         try {
             if($op==='prepare'){
-                ConstructionPreparation::confirm(array_intersect_key($_POST,array_flip(['private_gate','anonymous_checks','outbound_blocked','reader_only','worker_ready'])));
+                $checks = [];
+                foreach (['private_gate','anonymous_checks','outbound_blocked','reader_only','worker_ready'] as $key) {
+                    $checks[$key] = AdminControl::read($key);
+                }
+                ConstructionPreparation::confirm($checks);
             }elseif($op==='queue'){
                 $p=new Plugin();$c=$p->config();
                 if(($c['setup_role']??'')!=='recovery')throw new \RuntimeException('Prepare a separate recovery destination');

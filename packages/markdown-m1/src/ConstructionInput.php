@@ -103,7 +103,12 @@ final class ConstructionInput {
         if ($memberType !== '') {
             $key=match($memberType){'email'=>'email','url'=>'url','number'=>'member_number',default=>'member_original'};
         }
-        $original=['post_title','post_name','post_password','content','post_content','excerpt','ozmd_source','first_name','last_name','nickname','display_name','description','add_name','add_placeholder','add_pattern','add_title','add_timestamp_display','add_file_value','add_checkbox_label','add_checked_value','add_delimiter_value','add_dropdown_value','add_radio_value','add_hidden_value','import.form-field','tablepress.name','tablepress.description','member_original'];
+        // Core and WP-Members normalize these input strings during normal registration.
+        // Rejecting owner normalization would omit successful changes from history.
+        // The common string, encoding and size checks above still apply.
+        $ownerText=['first_name','last_name','nickname','display_name','add_placeholder','add_title','add_pattern','add_checked_value','add_hidden_value','add_file_value','add_timestamp_display','add_checkbox_label','add_delimiter_value','add_dropdown_value','add_radio_value'];
+        if (in_array($key,$ownerText,true)) return;
+        $original=['post_title','post_name','post_password','content','post_content','excerpt','ozmd_source','description','add_name','import.form-field','tablepress.name','tablepress.description','member_original'];
         if (in_array($key,$original,true) || str_ends_with($key,'_text')) return;
         if (in_array($key,['tablepress.data','tablepress.visibility','tablepress.options'],true)) {
             if (!is_array(json_decode($value,true,512,JSON_THROW_ON_ERROR))) throw new \RuntimeException('Invalid table JSON');
@@ -155,13 +160,44 @@ final class ConstructionInput {
         if(in_array($operation,['add_field','edit_field'],true))return self::FIELD;
         return [];
     }
-    public static function rest(array $body,string $route): array {
+    public static function rest(array $body,string $route,array $arguments=[]): array {
         if(preg_match('~^(/wp/v2/(?:posts|pages|media)|/contact-form-7/v1/contact-forms)(?:/\d+)?$~D',$route,$m))$keys=ConstructionPolicy::fields($m[1]);
         elseif(preg_match('~^/wp/v2/media/\d+/edit$~D',$route))$keys=['src','modifiers','rotation','x','y','width','height','flip','title','caption','description','alt_text'];
         elseif(preg_match('~^/wp/v2/categories(?:/\d+)?$~D',$route))$keys=['name','slug','description','parent'];
         else $keys=[];
         $out=self::select($body,$keys);
         foreach(['mail','mail_2'] as $key)if(isset($out[$key]))$out[$key]=self::select($out[$key],['active','subject','sender','recipient','body','additional_headers','attachments','use_html','exclude_blank']);
+        // Reuse the registered REST schema for controls. The owner already ran
+        // permission and validation callbacks. Do not invoke those callbacks twice.
+        foreach (['status','comment_status','ping_status','author','parent','featured_media','menu_order','post','categories','tags','date','date_gmt','src','modifiers','rotation','flip','x','y','width','height','locale','context'] as $field) {
+            if (array_key_exists($field,$out) && isset($arguments[$field]['type'])) {
+                self::validateRestControl($field,$out[$field],$arguments[$field]);
+            }
+        }
+        if (str_starts_with($route,'/contact-form-7/')) {
+            foreach (['locale','context'] as $field) {
+                if (isset($out[$field]) && !is_string($out[$field])) throw new \RuntimeException('Invalid CF7 registration control');
+            }
+            foreach (['mail','mail_2'] as $group) {
+                foreach (['active','use_html','exclude_blank'] as $field) {
+                    // CF7 casts scalar switches during normal registration.
+                    if (isset($out[$group][$field]) && !is_scalar($out[$group][$field])) throw new \RuntimeException('Invalid CF7 mail switch');
+                }
+            }
+        }
         return $out;
+    }
+
+    public static function validateRestControl(string $field,mixed $value,array $schema): void {
+        if (is_wp_error(rest_validate_value_from_schema($value,$schema,$field))) {
+            throw new \RuntimeException('Invalid REST registration control');
+        }
+    }
+
+    public static function uploadHeader(?string $header): ?string {
+        if ($header !== null && (preg_match('/[\x00-\x08\x0a-\x1f\x7f]/',$header) || !preg_match('//u',$header))) {
+            throw new \RuntimeException('Invalid media header');
+        }
+        return $header;
     }
 }

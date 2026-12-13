@@ -51,8 +51,6 @@ final class BaselineMaterials
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
         if(!is_dir($root))throw new \RuntimeException('Missing resource root '.$prefix);
         foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root,\FilesystemIterator::SKIP_DOTS)) as $f){
-        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
-
             if(!$f->isFile())continue;
             $rel=$prefix.'/'.substr($f->getPathname(),strlen($root)+1);
             if(!isset($allowed[$rel])){

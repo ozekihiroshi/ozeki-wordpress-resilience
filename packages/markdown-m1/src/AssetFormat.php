@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 
+if (!defined('ABSPATH')) exit;
+
 /** Lossless content/metadata separation. This is a storage codec, not a new trust policy. */
 final class AssetFormat
 {

@@ -141,13 +141,18 @@ final class ConstructionCapture {
         $route=$request->get_route();
         if(!preg_match('~^/(wp/v2/(posts|pages|media|categories)(/\d+)?|wp/v2/media/\d+/edit|contact-form-7/v1/contact-forms(/\d+)?)$~D',$route))return $response;
         $this->kind='rest';$this->restRequest=spl_object_id($request);$this->effects=[];$p=$request->get_json_params()??$request->get_body_params();
-        $body=ConstructionInput::rest($p,$route);
+        $body=ConstructionInput::rest($p,$route,$handler['args']??[]);
         $input=['actor'=>get_current_user_id(),'route'=>$route,'method'=>$request->get_method(),'body'=>$body];
-        if($request->get_method()==='DELETE')$input['query']=ConstructionInput::select($request->get_query_params(),['force']);
+        if ($request->get_method()==='DELETE') {
+            $input['query']=ConstructionInput::select($request->get_query_params(),['force']);
+            if (array_key_exists('force',$input['query'])) {
+                ConstructionInput::validateRestControl('force',$input['query']['force'],['type'=>'boolean']);
+            }
+        }
         if($route==='/wp/v2/media'){
             $raw=$request->get_body();$disposition=$request->get_header('content-disposition');
             if(strlen($raw)>5*1024*1024)throw new \RuntimeException('Media capture limit');
-            $input['upload']=['base64'=>base64_encode($raw),'content_type'=>$request->get_header('content-type'),'content_disposition'=>$disposition];
+            $input['upload']=['base64'=>base64_encode($raw),'content_type'=>ConstructionInput::uploadHeader($request->get_header('content-type')),'content_disposition'=>ConstructionInput::uploadHeader($disposition)];
         }
         $this->active=ConstructionOperations::begin('rest',$input);return $response;
     }
@@ -187,8 +192,11 @@ final class ConstructionCapture {
         $page='';
         if (isset($_GET['page'])) {
             if (!is_string($_GET['page'])) return;
-            $page=sanitize_key(wp_unslash($_GET['page']));
-            if ($_GET['page']!==$page) return;
+            $rawPage=filter_var(wp_unslash($_GET['page']),FILTER_VALIDATE_REGEXP,[
+                'options'=>['regexp'=>'/^[a-z0-9_-]*$/D'],
+            ]);
+            if ($rawPage===false) return;
+            $page=$rawPage;
         }
         $operation = ConstructionInput::operation($path, $page, $action, AdminControl::read('wpmem_admin_a'), AdminControl::read('import_type'));
         if ($operation === '') return;
