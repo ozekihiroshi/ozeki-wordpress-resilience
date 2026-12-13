@@ -54,8 +54,15 @@ final class ReceiptMaterials {
             if($relation!==null)$data['flamingo_relationships']['receipts'][(string)$post['ID']]=$relation;
         }
     }
+    private static function validOriginId(mixed $id): bool {
+        if (is_int($id)) return $id > 0;
+        if (!is_string($id) || !ctype_digit($id)) return false;
+        $digits = ltrim($id, '0');
+        return $digits !== '' && (string)(int)$digits === $digits;
+    }
+
     public static function validate(array $r): void {
-        if(($r['schema']??'')!==self::SCHEMA||!is_string($r['input_json']??null)||hash('sha256',$r['input_json'])!==($r['input_sha256']??null)||!is_array($r['result']??null)||!is_array($r['items']??null)||(int)($r['receipt_origin_id']??0)<=0||(int)($r['form_origin_id']??0)<=0)throw new \RuntimeException('Invalid immutable receipt input.');
+        if(($r['schema']??'')!==self::SCHEMA||!is_string($r['input_json']??null)||hash('sha256',$r['input_json'])!==($r['input_sha256']??null)||!is_array($r['result']??null)||!is_array($r['items']??null)||!self::validOriginId($r['receipt_origin_id']??null)||!self::validOriginId($r['form_origin_id']??null))throw new \RuntimeException('Invalid immutable receipt input.');
         $a=json_decode($r['input_json'],true,512,JSON_THROW_ON_ERROR);if(!is_array($a))throw new \RuntimeException('Invalid receipt argument map.');
         if(!is_string($r['registration_json']??null)||hash('sha256',$r['registration_json'])!==($r['registration_sha256']??null)||!is_array($r['dependencies']??null))throw new \RuntimeException('Missing observed registration contract.');
     }

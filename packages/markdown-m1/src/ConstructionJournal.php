@@ -10,7 +10,7 @@ final class ConstructionJournal {
     public static function enabled(): bool {return true;}
     public static function key(): string {return ConstructionStream::key(self::KEY);}
     private static function immutable(string $key,array $value): void {
-        $raw=wp_json_encode($value);
+        $raw=wp_json_encode($value,JSON_UNESCAPED_SLASHES);
         if($raw===false||strlen($raw)>8*1024*1024)throw new \RuntimeException('Construction record exceeds current local limit');
         $old=get_option($key,null);
         if($old!==null){if($old!==$value)throw new \RuntimeException('Construction record already differs');return;}
@@ -33,6 +33,14 @@ final class ConstructionJournal {
         $out=['schema'=>$head['schema'],'source'=>$head['source'],'entries'=>[]];
         for($n=1;$n<=$head['count'];$n++){
             $e=get_option(self::key().'_input_'.$n,null);
+            if (is_array($e) && array_key_exists('media_arguments_from_input',$e)) {
+                if ($e['media_arguments_from_input']!==true || ($e['contract']['endpoint']??'')!=='wordpress.media-upload'
+                    || !array_key_exists('arguments',$e['contract']) || $e['contract']['arguments']!==null || !is_array($e['input']['upload']??null)) {
+                    throw new \RuntimeException('Invalid local media argument reference');
+                }
+                $e['contract']['arguments']=$e['input']['upload'];
+                unset($e['media_arguments_from_input']);
+            }
             if(!is_array($e)||($e['sequence']??0)!==$n||($e['previous']??-1)!==$n-1||($e['state']??'')!=='attempting'||ConstructionContract::hash($e['contract']??[])!==($e['contract_sha256']??'')||hash('sha256',wp_json_encode($e['input']??null))!==($e['input_sha256']??''))throw new \RuntimeException('Missing or changed construction input');
             $r=get_option(self::key().'_result_'.$n,null);
             if($r!==null){
@@ -54,9 +62,13 @@ final class ConstructionJournal {
             self::immutable(self::key().'_result_'.($i+1),array_intersect_key($after,array_flip(['state','result','outputs','completion_sha256'])));
         }
         if($newCount>$count){
-            $raw=wp_json_encode($next['entries'][$count]);
-            if($raw===false||strlen($raw)>8*1024*1024)throw new \RuntimeException('Construction single operation exceeds current limit');
-            self::immutable(self::key().'_input_'.$newCount,$next['entries'][$count]);
+            $entry=$next['entries'][$count];
+            if (($entry['contract']['endpoint']??'')==='wordpress.media-upload'
+                && strlen($entry['input']['upload']['base64']??'')>3*1024*1024 && $entry['contract']['arguments']===$entry['input']['upload']) {
+                $entry['media_arguments_from_input']=true;
+                $entry['contract']['arguments']=null;
+            }
+            self::immutable(self::key().'_input_'.$newCount,$entry);
             $head=['schema'=>$next['schema'],'source'=>$next['source'],'count'=>$newCount];
             if(!update_option(self::key(),$head,false)||get_option(self::key(),null)!==$head)throw new \RuntimeException('Construction head write failed');
         }

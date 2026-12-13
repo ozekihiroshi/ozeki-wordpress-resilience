@@ -153,3 +153,7 @@ Download Monitor is outside the supported reconstruction scope. Its `download` a
 今回の「利用」は管理者の認証付きHTTP表示・編集の確認。問い合わせの実送信、会員/非会員の閲覧条件、HTTP自動記録を含む全ワーカーの再再構築は未実施で、今回の成功には含めない。S3への新規書込みもない。証拠は上記同名の結果JSONを今回実行結果で更新。試験ハーネスは配布外のrelease-readinessに維持。
 
 本番・既存の原本/履歴・ZIP・タグは未変更。dev2 ZIPおよび旧rc.23 ZIPのSHA-256不変を確認。申請・メール返信は引き続き保留。
+
+## Input boundary follow-up
+
+Use the existing dm configuration with `run-plugins.py --config CONFIG --work-dir NEW_RESULTS --cases boundaries`. This selects one disposable source and its database. Run it sequentially with the three-site scenario to stay within the dm memory limit. It uses the synthetic object transport, records owner outcomes and checks the following registration after a failure. The normal cleanup checks resource ownership and removes the disposable containers, volumes and network.

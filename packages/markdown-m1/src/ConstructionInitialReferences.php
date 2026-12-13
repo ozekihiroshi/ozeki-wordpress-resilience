@@ -54,6 +54,23 @@ final class ConstructionInitialReferences {
         if(!isset($files[self::PATH]))return ['media'=>[],'contents'=>[]];
         $r=json_decode($files[self::PATH],true,512,JSON_THROW_ON_ERROR);
         if(!in_array($r['schema']??'',['owr-construction-initial-references-1','owr-construction-initial-references-2','owr-construction-initial-references-3'],true)||!is_array($r['media']??null))throw new \RuntimeException('Invalid initial reference material');
+        // This is a working view. The original reference file remains in the packet.
+        unset($r['invalid_sections']);
+        foreach (['contents','links','navigation'] as $section) {
+            if (array_key_exists($section,$r) && !is_array($r[$section])) {
+                $r['invalid_sections'][]=$section;
+                $r[$section]=[];
+            }
+            foreach ($r[$section]??[] as $key=>$item) {
+                $valid=is_array($item) && ($section==='contents'
+                    ? (!array_key_exists('input',$item) || is_array($item['input'])) && is_array($item['contract']??null)
+                    : is_string($item['type']??null) && (is_int($item['id']??null) || is_string($item['id']??null)));
+                if (!$valid) {
+                    $r['invalid_sections'][$section]=$section;
+                    unset($r[$section][$key]);
+                }
+            }
+        }
         $r['contents']=$r['contents']??[];
         return $r;
     }

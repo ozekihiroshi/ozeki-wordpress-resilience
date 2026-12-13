@@ -15,6 +15,20 @@ $ref=$transfer->flush($packet,$j);$kit=$transfer->load($ref);$review=$kit['refer
 check($review['state']==='complete'&&$review['before']['content:1']===['reference_capture_incomplete'],'Missing reference not acquired and rechecked');
 check(count($review['additions'])===1&&$review['additions'][0]['method']==='known-syntax-and-preserved-reference-inventory-v1','Acquisition provenance missing');
 check($kit['files']===$files&&$kit['journal']===$j,'Original changed during enrichment');
+foreach (['contents','links','navigation'] as $section) {
+    $invalidPacket=$packet;
+    $index=json_decode($files[I::PATH],true);
+    foreach (['damaged', $section==='contents' ? ['1'=>'damaged','2'=>$m2] : ['invalid'=>'damaged']] as $damaged) {
+    $index[$section]=$damaged;
+    $invalidPacket['files'][I::PATH]=wp_json_encode($index);
+    $before=$invalidPacket;
+    $diagnostic=R::run($invalidPacket,$j);
+    check($diagnostic['state']==='incomplete' && $diagnostic['after']['initial:'.$section]===['invalid_initial_reference_section'],'Missing section diagnostic');
+    if ($section==='contents') check((bool)$diagnostic['after']['content:1'],'Missing affected page');
+    else check($diagnostic['after']['content:2']===[],'Independent page held');
+    check($before===$invalidPacket && R::run($packet,$j)['state']==='complete','Damaged section changed original or blocked next review');
+    }
+}
 $prepared=F::initial($kit['effective_initial_references']['contents']['1'],['post-url:2'=>'https://target.invalid/new/']);
 check($prepared['arguments']['content']==='<a href="https://target.invalid/new/#section">Original</a>','Reader did not follow saved supplement');
 $beforeObjects=$memory->objects;check($transfer->flush($packet,$j)===$ref&&$beforeObjects===$memory->objects,'Retry changed preserved records');

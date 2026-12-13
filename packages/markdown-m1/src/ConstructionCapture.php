@@ -169,7 +169,9 @@ final class ConstructionCapture {
         // A failed response after a write is not proof that nothing happened.
         // Keep the attempt unresolved rather than discarding a partial operation.
         if(!$ok&&$this->effects){$this->active=null;$this->kind=null;return $response;}
-        $data=$ok?$r->get_data():null;
+        // Store the same array representation used when reading the journal from JSON.
+        // Core may return fresh stdClass instances for empty media metadata.
+        $data=$ok?json_decode(json_encode($r->get_data(),JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR):null;
         ConstructionOperations::finish($this->active,['response'=>$data,'effects'=>$this->effects,'reference_values'=>$ok&&is_array($data)?ConstructionResultReferences::read($request->get_route(),$data):[]],$ok);
         $this->active=null;$this->kind=null;return $response;
     }

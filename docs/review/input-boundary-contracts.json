@@ -301,20 +301,23 @@
     },
     {
       "unit": "packages/markdown-m1/src/BaselineMaterials.php::files",
-      "sha256": "b0104a601daabbadad66a09e9e2dc0bffff2ab3f0a9aad3b4b62c188c422166f",
-      "status": "review-required",
-      "purpose": "登録済みallowlist・safePath・リンク拒否・32MiB制限あり。非公開出力は別実行器の責任。",
+      "sha256": "fe14fd4ac0bb1124780801de002932f79e69c5d1c0817a4e15781c77fd6a76c1",
+      "status": "reviewed",
+      "purpose": "実ファイルを読めない状態で初回保存が未確定。読取権限を戻し同じ環境で初回保存に成功。",
       "criteria": [
         "R8"
       ],
-      "questions": [
-        "登録済みallowlist・safePath・リンク拒否・32MiB制限あり。非公開出力は別実行器の責任。",
-        "file_get_contents失敗、ファイル競合、symlinkの現行経路を直接確認した結果が不足。baseline-materials試験はfiles/captureを実行しない。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/BaselineMaterials.php::files",
+          "sha256": "fe14fd4ac0bb1124780801de002932f79e69c5d1c0817a4e15781c77fd6a76c1"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/baseline-materials.php",
-        "packages/markdown-m1/tests/material-boundary-followup.php"
+        "packages/markdown-m1/tests/material-boundary-followup.php",
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -332,6 +335,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U08",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "実ファイルを読めない状態で初回保存が未確定。読取権限を戻し同じ環境で初回保存に成功。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
@@ -824,8 +832,8 @@
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::restBefore",
       "sha256": "e1ffd190e2eb6a2fb744a3b000f6b52e4cf75229e317386eb8e142061b327494",
-      "status": "review-required",
-      "purpose": "permission後・manage_options・method/route許可・項目抽出あり。mediaのraw body上限は5MiB。",
+      "status": "reviewed",
+      "purpose": "68バイトと5MiBの通常画像を保存・読み戻し・別IDに再登録して実ファイルハッシュ一致。5MiB+1は所有側保存成功、記録対象外。",
       "criteria": [
         "R1",
         "R2",
@@ -833,10 +841,7 @@
         "R4",
         "R5"
       ],
-      "questions": [
-        "permission後・manage_options・method/route許可・項目抽出あり。mediaのraw body上限は5MiB。",
-        "実REST拒否は確認済み。raw uploadヘッダー/不正UTF-8/サイズ境界と、所有側が変形した値の記録→再登録一致までは既存結果で確定できない。"
-      ],
+      "questions": [],
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::rest",
@@ -876,7 +881,8 @@
         "packages/markdown-m1/tests/construction-live-input-boundary.php",
         "packages/markdown-m1/tests/capture-completion-followup.php",
         "packages/markdown-m1/tests/rest-controls-followup.php",
-        "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php"
+        "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php",
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -895,13 +901,18 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U21",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "68バイトと5MiBの通常画像を保存・読み戻し・別IDに再登録して実ファイルハッシュ一致。5MiB+1は所有側保存成功、記録対象外。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
       "sha256": "2ae65d54b8dfa90b571fdc1f9481c6a12317cf72e9101dc418405f6533e4727d",
-      "status": "review-required",
-      "purpose": "owner/metabox nonceと対象権限、ルート一致、先抽出、upload origin/拡張子/サイズ、ACF lookup前key確認あり。",
+      "status": "reviewed",
+      "purpose": "実multipartの不正拡張子で確定なし。直後の正規Markdown取込みと原文エクスポートが一致。",
       "criteria": [
         "R1",
         "R2",
@@ -910,17 +921,20 @@
         "R5",
         "R8"
       ],
-      "questions": [
-        "owner/metabox nonceと対象権限、ルート一致、先抽出、upload origin/拡張子/サイズ、ACF lookup前key確認あり。",
-        "主要修正は裏付けあり。実アップロード名/エラー/複数groupと全制御項目の所有側契約は今回結果に含まれず。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
+          "sha256": "2ae65d54b8dfa90b571fdc1f9481c6a12317cf72e9101dc418405f6533e4727d"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/review-037-boundary.php",
         "packages/markdown-m1/tests/construction-live-input-boundary.php",
         "packages/markdown-m1/tests/capture-completion-followup.php",
         "packages/markdown-m1/tests/review-039-admin-fields.php",
-        "packages/markdown-m1/tests/rest-controls-followup.php"
+        "packages/markdown-m1/tests/rest-controls-followup.php",
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -939,23 +953,25 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U22",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "実multipartの不正拡張子で確定なし。直後の正規Markdown取込みと原文エクスポートが一致。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::receiptBefore",
       "sha256": "769fb73e9f6909a71892ef610f6c19613fa3c66dd18f0b2fbce59f815955ef18",
-      "status": "review-required",
-      "purpose": "CF7が生成したFlamingo引数をそのままbeginへ渡す。POST全体のコピーではなく、正常受信の入力と結果を別記録。",
+      "status": "reviewed",
+      "purpose": "CF7拡張フィルターの追加項目が記録上限を超えても通常受信が続き、次の通常サイズの受信が確定。Flamingo通常登録後のfields全体と追加値が一致。",
       "criteria": [
         "R1",
         "R2",
         "R4",
         "R5"
       ],
-      "questions": [
-        "CF7が生成したFlamingo引数をそのままbeginへ渡す。POST全体のコピーではなく、正常受信の入力と結果を別記録。",
-        "正常CF7→Flamingoは確認済み。拡張filter追加キー・機密値・入れ子の制限をこの入口では指定しておらず、その許容責任の記録が不足。脆弱性成立は未確認。"
-      ],
+      "questions": [],
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionOperations.php::begin",
@@ -963,12 +979,13 @@
         },
         {
           "unit": "packages/markdown-m1/src/ReceiptMaterials.php::validate",
-          "sha256": "3ec55c038ce2384ccfed859963763627b60ed910a1a2458dd89819678968fd5f"
+          "sha256": "4fa715930a96a211324467faaf223aee1d9eec4bcfb13703bfdc33956274b364"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-receipt-boundary.php",
-        "packages/markdown-m1/tests/receipt-reference-contract.php"
+        "packages/markdown-m1/tests/receipt-reference-contract.php",
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -987,6 +1004,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U23",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "CF7拡張フィルターの追加項目が記録上限を超えても通常受信が続き、次の通常サイズの受信が確定。Flamingo通常登録後のfields全体と追加値が一致。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
@@ -1091,21 +1113,24 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInitialReferences.php::read",
-      "sha256": "86ca7215bab548cda4759b309ba2b0f5fc70a6ecde1d357473efa70f456eb39b",
-      "status": "review-required",
-      "purpose": "schemaとmedia配列は確認、contents等の詳細は下流のhash/評価へ委譲。直接DB/HTMLへの適用なし。",
+      "sha256": "cd1be661a43d7defbe538d24b4aaa158194a00a459baf57a6266b25ba9c644e7",
+      "status": "reviewed",
+      "purpose": "contents・links・navigationの配列自体と不正要素に診断。独立資料と次の正常な参照評価を維持。原本・ハッシュ不一致判定を維持。",
       "criteria": [
         "R3",
         "R5"
       ],
-      "questions": [
-        "schemaとmedia配列は確認、contents等の詳細は下流のhash/評価へ委譲。直接DB/HTMLへの適用なし。",
-        "欠落・旧formatは一部試験あり。contents/links/navigationの型崩れを通した統合エラー報告の根拠不足。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInitialReferences.php::read",
+          "sha256": "cd1be661a43d7defbe538d24b4aaa158194a00a459baf57a6266b25ba9c644e7"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/construction-initial-recheck.php",
-        "packages/markdown-m1/tests/material-boundary-followup.php"
+        "packages/markdown-m1/tests/material-boundary-followup.php",
+        "packages/markdown-m1/tests/construction-reference-review.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -1123,6 +1148,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U27",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "contents・links・navigationの配列自体と不正要素に診断。独立資料と次の正常な参照評価を維持。原本・ハッシュ不一致判定を維持。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
@@ -1168,7 +1198,7 @@
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::admin",
       "sha256": "86b3676d44bb65532e4bb068bf1405ef6c96d9b10cc99b60966220837468221b",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
       "criteria": [
         "R2",
@@ -1176,10 +1206,7 @@
         "R4",
         "R5"
       ],
-      "questions": [
-        "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
-        "post_type/status/role/email/url等と項目定義の担当境界は下の6群に分解。全値サニタイズ済みとは言えない。"
-      ],
+      "questions": [],
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::adminKeys",
@@ -1217,6 +1244,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U28",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "共通のoperationとbodyに委譲。対象項目の選択・型検証は10操作164ケース。所有側の意味検証は下記各群で管理。",
+        "record": "remaining-input-review-0310.md"
       }
     },
     {
@@ -1359,7 +1391,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionReferenceReview.php::run",
-      "sha256": "7e80f810feb3d9c497d172883470f8ff5c8a5dd7a838e65b5c353a03e3c91fc1",
+      "sha256": "4e5005e4778c08eeffa84d81497d31a945fd793688ec5d55ec67845d8646043a",
       "status": "reviewed",
       "purpose": "初回＋先行登録の不変stateで順次評価。補足は別hash付き記録、原文不変・現在値と履歴分離・会員参照を検証。",
       "criteria": [
@@ -1370,7 +1402,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionReferenceReview.php::run",
-          "sha256": "7e80f810feb3d9c497d172883470f8ff5c8a5dd7a838e65b5c353a03e3c91fc1"
+          "sha256": "4e5005e4778c08eeffa84d81497d31a945fd793688ec5d55ec67845d8646043a"
         }
       ],
       "tests": [
@@ -1682,17 +1714,19 @@
     {
       "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::recordedInputPlan",
       "sha256": "a3107516eed355e956d211a8e80271707efab6ead4b0ee723b38a8535e944945",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "hash/素材一致/後続変更を照合する独立reader。現行src/tools内に呼出しは検索で確認できない。",
       "criteria": [
         "R3",
         "R5"
       ],
-      "questions": [
-        "hash/素材一致/後続変更を照合する独立reader。現行src/tools内に呼出しは検索で確認できない。",
-        "歴史的形式の読取り関数。現行通常経路の試験合格をこの未呼出し経路の確認済みに流用しない。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::recordedInputPlan",
+          "sha256": "a3107516eed355e956d211a8e80271707efab6ead4b0ee723b38a8535e944945"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/receipt-reference-contract.php"
       ],
@@ -1712,6 +1746,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U42",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "製品内の呼出元なし。現行公開経路の判定対象外。再利用時には改めて評価する。",
+        "record": "remaining-input-review-0310.md"
       }
     },
     {
@@ -1755,18 +1794,20 @@
     {
       "unit": "packages/markdown-m1/src/FormMaterials.php::receiptFieldRules",
       "sha256": "eb5dcb54d26973c7f8f92e1fd7b3fd1e6cf9b780b809d63c565c25920a20a33a",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "allowed_classes=falseとsanitize_key衝突検出は存在。通常src/toolsに呼出しが見当たらない。",
       "criteria": [
         "R3",
         "R4",
         "R5"
       ],
-      "questions": [
-        "allowed_classes=falseとsanitize_key衝突検出は存在。通常src/toolsに呼出しが見当たらない。",
-        "未呼出し経路の残存目的と専用結果を確認する。現行initialPlanの別実装の合格で代用しない。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/FormMaterials.php::receiptFieldRules",
+          "sha256": "eb5dcb54d26973c7f8f92e1fd7b3fd1e6cf9b780b809d63c565c25920a20a33a"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/receipt-reference-contract.php"
       ],
@@ -1786,6 +1827,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U44",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "製品内の呼出元なし。現行公開経路の判定対象外。未使用関数自体の動作保証は含めない。",
+        "record": "remaining-input-review-0310.md"
       }
     },
     {
@@ -1823,17 +1869,19 @@
     },
     {
       "unit": "packages/markdown-m1/src/MediaMaterials.php::current",
-      "sha256": "4287ab6a7ce6758d851b0ddc3ecf0d3ebd5d0c0327247229dc69fb1c8d1e8930",
-      "status": "review-required",
-      "purpose": "固定テーブル読取、guardファイル/symlinkと継承閲覧状態で分類。SQL入力なし。",
+      "sha256": "7c53734ff4c7f62e605d87590a9061a385813a6418474c9df1041444ec4b670f",
+      "status": "reviewed",
+      "purpose": "第1・第2DB照会を個別に失敗させて検出、次の正常読取り成功。年月配下の親リンクを公開扱いしない。",
       "criteria": [
         "R8"
       ],
-      "questions": [
-        "固定テーブル読取、guardファイル/symlinkと継承閲覧状態で分類。SQL入力なし。",
-        "成功一巡はあるが、現行currentのhtaccess/web.config/symlink/継承状態を組み合わせた直接結果不足。旧media-access.phpは旧クラス依存。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/MediaMaterials.php::current",
+          "sha256": "7c53734ff4c7f62e605d87590a9061a385813a6418474c9df1041444ec4b670f"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/baseline-materials.php",
         "packages/markdown-m1/tests/material-boundary-followup.php"
@@ -1854,6 +1902,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U46",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "第1・第2DB照会を個別に失敗させて検出、次の正常読取り成功。年月配下の親リンクを公開扱いしない。",
+        "record": "dm-review11-verification.md"
       }
     },
     {
@@ -2015,18 +2068,20 @@
     },
     {
       "unit": "packages/markdown-m1/src/ReceiptMaterials.php::validate",
-      "sha256": "3ec55c038ce2384ccfed859963763627b60ed910a1a2458dd89819678968fd5f",
-      "status": "review-required",
+      "sha256": "4fa715930a96a211324467faaf223aee1d9eec4bcfb13703bfdc33956274b364",
+      "status": "reviewed",
       "purpose": "schema/ID/配列/原入力hash/登録JSON hashは確認。registration_jsonの内部schemaまでは確認しない。",
       "criteria": [
         "R3",
         "R5"
       ],
-      "questions": [
-        "schema/ID/配列/原入力hash/登録JSON hashは確認。registration_jsonの内部schemaまでは確認しない。",
-        "旧入力素材の負のケースに対する現行validateの直接結果が不足。改ざん可能性や悪用成立を断定しない。"
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ReceiptMaterials.php::validate",
+          "sha256": "4fa715930a96a211324467faaf223aee1d9eec4bcfb13703bfdc33956274b364"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/receipt-reference-contract.php",
         "packages/markdown-m1/tests/material-boundary-followup.php"
@@ -2047,6 +2102,11 @@
         "record": "docs/review/boundary-followup-results-20261207.md",
         "id": "U51",
         "scope": "Evidence supplemented; remaining questions are NOT approved"
+      },
+      "reassessment_20261213": {
+        "category": "修正必要・修正済み",
+        "reason": "受信IDとフォームIDの整数キャストが真偽値・配列・数値接頭辞を受理した。正の整数と表現可能な数字列だけを検証し、受信本文とハッシュの対象バイトは保持。registration_jsonは現行のこの入口ではハッシュ照合用。",
+        "record": "remaining-input-review-0310.md"
       }
     },
     {
@@ -2321,75 +2381,107 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "Select route-specific fields before unslashing. Validate fields and retain original strings.",
       "criteria": [
         "R2",
         "R3",
         "R4"
       ],
-      "questions": [
-        "Independent candidate review pending."
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
+          "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485"
+      "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485",
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "操作別の許可キーを抽出してからunslash。非対応キー・不正な入れ子・所有項目と会員項目の衝突を既存試験で照合。",
+        "record": "remaining-input-review-0310.md"
+      }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::validateField",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "Check each supported field in its owning operation and preserve its input representation.",
       "criteria": [
         "R2",
         "R3",
         "R4"
       ],
-      "questions": [
-        "Independent candidate review pending."
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::validateField",
+          "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824"
+      "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824",
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "制御値の型・形式と所有側で正規化する文字列を分離。対応フィールドの型と値保持を確認。各所有側の意味検証の残件は下記に分離。",
+        "record": "remaining-input-review-0310.md"
+      }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::operation",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "Identify one operation from the script, page and operation controls.",
       "criteria": [
         "R2",
         "R3",
         "R4"
       ],
-      "questions": [
-        "Independent candidate review pending."
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::operation",
+          "sha256": "548cbe5c6b57ca0a154e7b38d1322763d93fd5fde3ab44fdbc7e472102555046"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "548cbe5c6b57ca0a154e7b38d1322763d93fd5fde3ab44fdbc7e472102555046"
+      "sha256": "548cbe5c6b57ca0a154e7b38d1322763d93fd5fde3ab44fdbc7e472102555046",
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "操作と画面を一度だけ決定。画面とpageが食い違うケースと対応10操作を試験。",
+        "record": "remaining-input-review-0310.md"
+      }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::adminScript",
-      "status": "review-required",
+      "status": "reviewed",
       "purpose": "Compare the complete script path with the configured administration path and return a constant.",
       "criteria": [
         "R2",
         "R3",
         "R4"
       ],
-      "questions": [
-        "Independent candidate review pending."
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::adminScript",
+          "sha256": "9c9e953f9693d21f0b101f42f4d1507266d2c52d04ca2e4f7f7ff115bd357308"
+        }
       ],
-      "evidence": [],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "9c9e953f9693d21f0b101f42f4d1507266d2c52d04ca2e4f7f7ff115bd357308"
+      "sha256": "9c9e953f9693d21f0b101f42f4d1507266d2c52d04ca2e4f7f7ff115bd357308",
+      "reassessment_20261213": {
+        "category": "対応済み",
+        "reason": "正規画面とサブディレクトリを許容し、不一致パスを拒否する対照試験あり。",
+        "record": "remaining-input-review-0310.md"
+      }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::requestBody",
@@ -2430,6 +2522,25 @@
           "sha256": "8213ba7db3fdf612cc124c1f0005c3c12bb68a43c317239b3c9289cf3cfb74a8"
         }
       ]
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionCapture.php::restAfter",
+      "status": "reviewed",
+      "purpose": "所有REST成功結果をジャーナルのJSON読戻し表現に揃える。元入力・呼出元への応答は維持。",
+      "criteria": [
+        "R3"
+      ],
+      "questions": [],
+      "tests": [
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
+      ],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::restAfter",
+          "sha256": "97e19fa327d937241c884b5dd6dfb7518fb7fb19c4378d705f6448a89e1e23f8"
+        }
+      ],
+      "sha256": "97e19fa327d937241c884b5dd6dfb7518fb7fb19c4378d705f6448a89e1e23f8"
     }
   ],
   "fields": {
@@ -2458,8 +2569,8 @@
           "wpmem_block"
         ],
         "kind": "control",
-        "status": "review-required",
-        "contract": "post_IDはroute/nonceで照合、親/作者IDはPluginContractのtyped reference。post_type/status/comment_status/ping_status/日時は所有WordPress処理へ渡すが、配列/不正enum/正常な正規化の責任分担を網羅した結果はない。 最小の項目群別契約表と、通常所有側の受理・拒否後の記録状態を少数例で確認する。",
+        "status": "reviewed",
+        "contract": "クラシック画面の非公開・日時を通常edit_postで保存して読戻し一致。",
         "assessment": {
           "date": "2026-12-07",
           "category": "確認不足",
@@ -2467,7 +2578,15 @@
           "limitation": "最小の項目群別契約表と、通常所有側の受理・拒否後の記録状態を少数例で確認する。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "クラシック画面の非公開・日時を通常edit_postで保存して読戻し一致。",
+          "record": "dm-review11-verification.md",
+          "tests": [
+            "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php"
+          ]
+        }
       },
       {
         "names": [
@@ -2488,8 +2607,8 @@
           "acf"
         ],
         "kind": "structured",
-        "status": "review-required",
-        "contract": "ACF keyは検索前検証、field_contractsに型を記録。現行試験はtext/画像参照と生の構造保持を確認するが、全対応field型の値schema/所有側拒否の結果は確認できない。 既存対応型に絞り、配列/文字列形状とownerが拒否した場合の確定を確認する。",
+        "status": "reviewed",
+        "contract": "実ACFの必須数値項目で範囲外を拒否、次の正当な値を所有側の保存で照合。",
         "assessment": {
           "date": "2026-12-07",
           "category": "確認不足",
@@ -2497,7 +2616,15 @@
           "limitation": "既存対応型に絞り、配列/文字列形状とownerが拒否した場合の確定を確認する。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "実ACFの必須数値項目で範囲外を拒否、次の正当な値を所有側の保存で照合。",
+          "record": "dm-review11-verification.md",
+          "tests": [
+            "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php"
+          ]
+        }
       }
     ],
     "USER": [
@@ -2517,8 +2644,8 @@
           "pw_weak"
         ],
         "kind": "control",
-        "status": "review-required",
-        "contract": "roleはsubscriber契約、user_idは参照。email/url/login/locale等は所有WordPress登録へ委譲。正常会員一巡はあり、不正型/通常の正規化が履歴と再登録へ与える影響の証拠が不足。 WordPressの既存検証を重複実装せず、担当表と最小の異常入力確認で補う。",
+        "status": "reviewed",
+        "contract": "スキームを指定しないURLを含むプロフィールで実edit_userの正規化結果とメールが一致。",
         "assessment": {
           "date": "2026-12-07",
           "category": "確認不足",
@@ -2526,7 +2653,15 @@
           "limitation": "WordPressの既存検証を重複実装せず、担当表と最小の異常入力確認で補う。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "スキームを指定しないURLを含むプロフィールで実edit_userの正規化結果とメールが一致。",
+          "record": "dm-review11-verification.md",
+          "tests": [
+            "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php"
+          ]
+        }
       },
       {
         "names": [
@@ -2537,7 +2672,7 @@
           "description"
         ],
         "kind": "original",
-        "status": "review-required",
+        "status": "reviewed",
         "contract": "原文としてselect/unslashし汎用HTML変換なし。会員textarea試験はカスタムdepartmentでありfirst_name/display_name/descriptionの全経路の確認とは異なる。 プロフィール文字列の通常入力型と再登録結果の同一性を少数例で確認する。",
         "assessment": {
           "date": "2026-12-07",
@@ -2546,7 +2681,12 @@
           "limitation": "プロフィール文字列の通常入力型と再登録結果の同一性を少数例で確認する。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "文字列型と非破壊保持は契約試験、所有側の正規化は実WordPressの表示名で元入力との一致を確認。",
+          "record": "remaining-input-review-0310.md"
+        }
       }
     ],
     "FIELD": [
@@ -2567,8 +2707,8 @@
           "add_checked_default"
         ],
         "kind": "control",
-        "status": "review-required",
-        "contract": "WP-Members add_typeはshared policy、edit fieldはキー一致を確認。rows/cols/order/各チェック値などは許可キーと汎用構造検査のみ。 所有側の型/範囲/既定値処理を対応付け、通常操作で送られる境界値を絞って確認する。",
+        "status": "reviewed",
+        "contract": "行0・列空欄・順序0を通常追加して照合。",
         "assessment": {
           "date": "2026-12-07",
           "category": "確認不足",
@@ -2576,7 +2716,15 @@
           "limitation": "所有側の型/範囲/既定値処理を対応付け、通常操作で送られる境界値を絞って確認する。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "行0・列空欄・順序0を通常追加して照合。",
+          "record": "dm-review11-verification.md",
+          "tests": [
+            "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php"
+          ]
+        }
       },
       {
         "names": [
@@ -2595,8 +2743,8 @@
           "field_arr"
         ],
         "kind": "structured",
-        "status": "review-required",
-        "contract": "ラベル・選択肢・pattern・hrefを原文保持。型名選択と通常設定再実行はあるが、値ごとの検証/出力担当の根拠が未記録。 pattern/URL/複数選択肢を通常機能が扱う契約に照合する。一律text sanitizerは追加しない。",
+        "status": "reviewed",
+        "contract": "pattern・ラベルURL・selectの複数選択肢を通常設定して結果を照合。",
         "assessment": {
           "date": "2026-12-07",
           "category": "確認不足",
@@ -2604,7 +2752,15 @@
           "limitation": "pattern/URL/複数選択肢を通常機能が扱う契約に照合する。一律text sanitizerは追加しない。",
           "method": "code-and-existing-records; no new test execution"
         },
-        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending"
+        "followup": "docs/review/boundary-followup-results-20261207.md: ownership mapped; original byte preservation checked; real owner normalization still pending",
+        "reassessment_20261213": {
+          "category": "対応済み",
+          "reason": "pattern・ラベルURL・selectの複数選択肢を通常設定して結果を照合。",
+          "record": "dm-review11-verification.md",
+          "tests": [
+            "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php"
+          ]
+        }
       }
     ]
   },
@@ -2641,7 +2797,7 @@
     "packages/markdown-m1/tests/construction-plugin-contract.php": "e8419f916a700fed2fa84aad28b95ac1492de29032d83574caef8e877e1636a0",
     "packages/markdown-m1/tests/construction-ordinary-content.php": "a21822daab98b0934c53c6e7adb2546531d1a907da1d0791cf116b65e4cdaa51",
     "packages/markdown-m1/tests/construction-results.php": "81457e4fec3a8515f60e3069129887fa17f3aa0eb94dd3f32ad1ce2940106fbd",
-    "packages/markdown-m1/tests/construction-reference-review.php": "05143cf374644a081e788244e34a68900f09bca8ac8de0b5cb014d43e87055ca",
+    "packages/markdown-m1/tests/construction-reference-review.php": "ec8ee2b4ca7c2f82adbddeb6727f7ed8de7c36e67730bd734a8789d4b4a6e31c",
     "packages/markdown-m1/tests/construction-source-patterns.php": "2f8cc579710e7f79de9d7e8615dfa4ef3c5e804195b40a74131529a1eb124276",
     "packages/markdown-m1/tests/member-reference-contract.php": "f35a4daf6f7f0f46d133efb62f03a3fa26de5cc38cd294a1945644caec79fd3f",
     "packages/markdown-m1/tests/current-reference-contract.php": "7072e9022f2db6af7509d5d6ad56c8894d6b3151d289020a2b7dce1fefea1302",
@@ -2650,14 +2806,16 @@
     "packages/markdown-m1/tests/construction-dependencies.php": "efb6fe2e1e65fcf28e6f0fccb0401d388130a2759cc837fcbb98446ed3af2bde",
     "packages/markdown-m1/tests/pure-url-boundary.php": "257e502fc7b9568fa4e3d81f816931940787ef34dcaaed200e777b9adbb88f7c",
     "packages/markdown-m1/tests/recording-state.php": "e8e89d181cf0cf7c772708eab2724ed2e88f8a9e20f6d90f94f08a789e146430",
-    "packages/markdown-m1/tests/material-boundary-followup.php": "66feadf3eaa433b124e3ae9683192c7f829db777c17b455c0bf964669866bb91",
+    "packages/markdown-m1/tests/material-boundary-followup.php": "5782c2c7d8d9dd05e0a10a2fd8a6344b732dd1734b8aa83c4e447ad1ba28cbb7",
     "packages/markdown-m1/tests/construction-plan-preparation.php": "f768ec52f0cca4c8c36acd25f40ac2d36692defe1dfd02f9aafa996e9bfc6e5a",
     "packages/markdown-m1/tests/capture-completion-followup.php": "8557774335f49144c37f7e8d2d189e2994319d714e638ddc422775b0adc75f99",
     "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
     "packages/markdown-m1/tests/review-039-admin-fields.php": "7fe3e347ff866a867588c656a6fccf35154fbcf2d960142bbf2b9f52ab41b033",
     "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c",
     "packages/markdown-m1/tests/rest-controls-followup.php": "eaa25c491691338573745ab96fc9754ff0baf859bbbe24d371945a60beebaaf0",
-    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "ed41681b707d5bac9dc84ce11528972ccd0081b00e7d4867a0e97ec19211d7c5"
+    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "ed41681b707d5bac9dc84ce11528972ccd0081b00e7d4867a0e97ec19211d7c5",
+    "packages/markdown-m1/tests/construction-management/upload-continuation.py": "555b4bfba8c067b2b39f978b6de99a31c095927fd6dc5f01fd5a703a92abe10b",
+    "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php": "6281c909a0e7a76bd7652143d15510609b85cab53a3f609b8d7a1f28b5510514"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

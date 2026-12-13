@@ -63,7 +63,10 @@ final class BaselineMaterials
             if($f->isLink())throw new \RuntimeException('Symlink not portable: '.$rel);
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception text is stored as data; admin renderers escape it and REST responses encode it.
             if($f->getSize()>32*1024*1024)throw new \RuntimeException('Resource exceeds 32 MiB: '.$rel);
-            $out[$rel]=file_get_contents($f->getPathname());
+            $body=file_get_contents($f->getPathname(),false,null,0,32*1024*1024+1);
+            if ($body===false) throw new \RuntimeException('Cannot read registered resource.');
+            if (strlen($body)>32*1024*1024) throw new \RuntimeException('Resource grew beyond 32 MiB during capture.');
+            $out[$rel]=$body;
         }
     }
     /** Only inert information files are written to the destination uploads directory. */

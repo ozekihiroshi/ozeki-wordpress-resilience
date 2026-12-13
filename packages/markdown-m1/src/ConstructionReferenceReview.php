@@ -276,6 +276,9 @@ final class ConstructionReferenceReview {
             $state=$state->applyOperation($outputs&&empty($e['outputs'])?(['outputs'=>$outputs]+$e):$e);
             if(($e['contract']['endpoint']??'')==='wordpress.media-delete'&&!empty($e['result']['response']['deleted']))unset($available['post:'.$e['contract']['target']['id']]);
         }
+        foreach ($initial['invalid_sections']??[] as $section) {
+            $r['before']['initial:'.$section]=$r['after']['initial:'.$section]=['invalid_initial_reference_section'];
+        }
         $r['state']=array_filter($r['after'])?'incomplete':'complete';
         return $r;
     }

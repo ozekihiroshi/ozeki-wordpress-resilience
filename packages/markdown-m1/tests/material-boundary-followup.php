@@ -18,6 +18,12 @@ foreach(['{','{"schema":"unknown","media":[]}','{"schema":"owr-construction-init
 $input='{"fields":{"message":"Original"}}';$registration='{"recorded":"original contract"}';
 $r=['schema'=>R::SCHEMA,'input_json'=>$input,'input_sha256'=>hash('sha256',$input),'result'=>[],'items'=>[],'receipt_origin_id'=>1,'form_origin_id'=>2,'registration_json'=>$registration,'registration_sha256'=>hash('sha256',$registration),'dependencies'=>[]];
 R::validate($r);
+foreach (['receipt_origin_id','form_origin_id'] as $key) {
+    foreach (['2','002',PHP_INT_MAX] as $valid) R::validate(array_replace($r,[$key=>$valid]));
+    foreach ([true,1.5,[1],'2bad','1e2','0',(string)PHP_INT_MAX.'0'] as $invalid) {
+        check(rejects(fn()=>R::validate(array_replace($r,[$key=>$invalid]))),'Invalid origin ID accepted');
+    }
+}
 foreach(['input_sha256'=>'wrong','registration_sha256'=>'wrong','schema'=>'unknown','form_origin_id'=>0,'input_json'=>'null'] as $key=>$bad)check(rejects(fn()=>R::validate(array_replace($r,[$key=>$bad]))),'Invalid receipt envelope accepted');
 // Actual files under a disposable local directory, not the test websites.
 $root=sys_get_temp_dir().'/owr-boundary-'.bin2hex(random_bytes(6));mkdir($root,0700);$GLOBALS['boundary_uploads']=$root;
@@ -28,6 +34,28 @@ try{
     check(M::current($media)['uploads/file.txt']['state']==='public','Ordinary media held');
     foreach(['.htaccess','web.config'] as $guard){file_put_contents($root.'/'.$guard,'guard');check(M::current($media)['uploads/file.txt']['state']==='held','Guard ignored');unlink($root.'/'.$guard);}
     update_option(M::OPTION,['rules'=>['uploads/file.txt'=>['state'=>'unknown']]]);check(M::current($media)['uploads/file.txt']['state']==='unknown','Inherited condition lost');delete_option(M::OPTION);
+    mkdir($root.'/original-dir');symlink($root.'/original-dir',$root.'/2026');
+    try {
+        $nested=$media;$nested['tables']['postmeta'][0]['meta_value']='2026/12/file.txt';
+        check(M::current($nested)['uploads/2026/12/file.txt']['state']==='held','Parent symlink treated as public');
+    } finally {unlink($root.'/2026');rmdir($root.'/original-dir');}
+    if (!defined('ARRAY_A')) define('ARRAY_A','ARRAY_A');
+    $previousDb=$GLOBALS['wpdb']??null;
+    try {
+        foreach ([1,2] as $failedQuery) {
+            $GLOBALS['wpdb']=new class($failedQuery) {
+                public string $posts='posts',$postmeta='postmeta',$last_error='';
+                public int $queries=0;
+                public function __construct(private int $failedQuery) {}
+                public function get_results($sql,$format): array {
+                    $this->last_error=(++$this->queries===$this->failedQuery)?'fixture read failed':'';
+                    return [];
+                }
+            };
+            check(rejects(fn()=>M::current()),'Media DB failure lost');
+            check(M::current()===[],'Next independent observation failed');
+        }
+    } finally {$GLOBALS['wpdb']=$previousDb;}
     $out=[];$excluded=[];$baseline=new B($store);$method=new ReflectionMethod($baseline,'files');
     $method->invokeArgs($baseline,[$root,'uploads',&$out,['uploads/file.txt'=>true],&$excluded]);check($out===['uploads/file.txt'=>'original'],'File bytes changed');
     symlink($root.'/file.txt',$root.'/link.txt');

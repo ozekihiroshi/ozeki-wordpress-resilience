@@ -4,10 +4,11 @@ import threading
 p=argparse.ArgumentParser(description='Offline normal-registration roundtrip. Synthetic environments only.')
 p.add_argument('--config',type=Path,required=True)
 p.add_argument('--work-dir',type=Path,required=True)
-p.add_argument('--cases',default='main,review,native',help='main required; optional review,native')
+p.add_argument('--cases',default='main,review,native',help='main with optional review,native; or boundaries alone')
 a=p.parse_args()
 cases=a.cases.split(',')
-if len(set(cases))!=len(cases) or 'main' not in cases or set(cases)-{'main','review','native'}:p.error('Select main and optionally review,native')
+only_boundaries=cases==['boundaries']
+if not only_boundaries and (len(set(cases))!=len(cases) or 'main' not in cases or set(cases)-{'main','review','native'}):p.error('Select main and optionally review,native')
 cfg=json.loads(a.config.read_text());b=a.work_dir.resolve();started=time.monotonic()
 if b.exists():p.error('work-dir must be new; previous evidence is never overwritten')
 b.mkdir(parents=True,mode=0o700)
@@ -20,7 +21,8 @@ D=cfg['docker'];name='owr-sim-'+uuid.uuid4().hex[:12];label='ozeki.isolation='+n
 result={'selected_cases':cases,'case_results':{},'configuration':cfg,'artifacts':{},'versions':{}};owned=False
 plugins=['acf','markdown','tablepress','contact-form-7','flamingo','wp-members']
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-for site in ['source','target','third']:
+sites=['source'] if only_boundaries else ['source','target','third']
+for site in sites:
  profile=cfg.get('destination',cfg['source']) if site!='source' else cfg['source']
  if set(profile['plugins'])!=set(plugins):raise ValueError('Specify all six plugin artifacts')
  artifacts={k:{'sha256':digest(v['path']),'expected_version':v['version']} for k,v in profile['plugins'].items()}
@@ -60,7 +62,7 @@ try:
  for _ in range(60):
   try:run('exec',name+'-db','healthcheck.sh','--connect','--innodb_initialized');break
   except RuntimeError:time.sleep(1)
- for site in ['source','target','third']:
+ for site in sites:
   web=name+'-'+site;run('volume','create','--label',label,web)
   run('run','-d','--name',web,'--network',name,'--label',label,'--cgroup-parent','owrsim.slice','--memory','256m','--memory-swap','256m','-v',str(mpm)+':/etc/apache2/conf-enabled/zz-simulation.conf:ro','-v',web+':/var/www/html','-v',str(b)+':'+str(b),'-e','WORDPRESS_DB_HOST='+name+'-db','-e','WORDPRESS_DB_NAME=fixture','-e','WORDPRESS_DB_USER=fixture','-e','WORDPRESS_DB_PASSWORD=fixture','-e','WORDPRESS_TABLE_PREFIX='+site+'_','-e',"WORDPRESS_CONFIG_EXTRA=define('DISABLE_WP_CRON',true);define('WP_HTTP_BLOCK_EXTERNAL',true);",cfg.get('web_image','wordpress:php8.3-apache'))
   for _ in range(60):
@@ -90,7 +92,7 @@ try:
    for n in range(5 if site=='target' else 9):c.rest('pages',{'title':'Prepared '+str(n),'status':'draft'})
  # Fresh WordPress sample content is not part of a prepared empty reconstruction target.
  # Remove only these synthetic installer examples through normal deletion; never source content.
- for site in ['target','third']:
+ for site in sites[1:]:
   for pid in [1,2]:
    try:wp(site,'post','get',str(pid),'--field=ID')
    except RuntimeError:continue
@@ -98,14 +100,14 @@ try:
  # Server-owned boundary: host gateway/loopback allowed; sibling anonymous client denied.
  gateway=json.loads(run('network','inspect',name))[0]['IPAM']['Config'][0]['Gateway']
  rule=('<Directory /var/www/html>\nRequire ip 127.0.0.1 ::1 '+gateway+'\n</Directory>\n').encode()
- for site in ['target','third']:
+ for site in sites[1:]:
   web=name+'-'+site
   run('exec','-i',web,'sh','-c','cat > /etc/apache2/conf-enabled/owr-private.conf',raw=rule)
   run('exec',web,'sh','-c','mkdir -p /var/www/html/wp-content/uploads; printf synthetic > /var/www/html/wp-content/uploads/owr-probe.txt')
   run('exec',web,'apache2ctl','-k','graceful')
  def anonymous_probe():
   out={}
-  for site in ['target','third']:
+  for site in sites[1:]:
    url=wp(site,'option','get','home').strip()
    for path in ['/','/?rest_route=/wp/v2/pages','/wp-content/uploads/owr-probe.txt']:
     script='$c=stream_context_create(["http"=>["ignore_errors"=>true,"timeout"=>10]]);file_get_contents('+json.dumps(url+path)+',false,$c);echo $http_response_header[0];'
@@ -115,7 +117,7 @@ try:
   return out
  result['anonymous_before']=anonymous_probe()
  result['environment_seconds']=round(time.monotonic()-started,3)
- for site in ['source','target','third']:
+ for site in sites:
   web=name+'-'+site;run('exec',web,'mkdir','-p','/tmp/product','/var/www/html/wp-content/mu-plugins');run('cp',str(b/'product')+'/.',web+':/tmp/product/')
   config={'bucket':'synthetic','region':'ap-northeast-1','prefix':'isolated/','owner':'000000000000','setup_role':'source' if site=='source' else 'recovery','protect':False}
   wp(site,'option','update','ozeki_resilience_m1_config',json.dumps(config),'--format=json')
@@ -129,39 +131,46 @@ try:
  result['form_contract']=subprocess.run(['python3',str(b/'product/tests/construction-normal-dispatch.py')],capture_output=True,text=True,check=True).stdout
  spec=importlib.util.spec_from_file_location('plugin_operations',b/'roundtrip-operations.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
  bridge_spec=importlib.util.spec_from_file_location('managed_bridge',b/'managed-bridge.py');bridge=importlib.util.module_from_spec(bridge_spec);bridge_spec.loader.exec_module(bridge)
- t=time.monotonic()
- try:
-  result['plugins']=mod.execute(run,wp,name,b,bridge.Managed(run,wp,name,b,D))
-  result['passed']=result['plugins']['passed']
- except AssertionError:
-  result['main_failure']=traceback.format_exc();result['passed']=False
-  if not cfg.get('diagnose_known_partial'):raise
-  spec=importlib.util.spec_from_file_location('partial_use',b/'product/tests/construction-management/partial-use.py');partial=importlib.util.module_from_spec(spec);spec.loader.exec_module(partial)
-  try:result['partial_use']=partial.verify(run,wp,name,b)
-  except Exception as e:result['partial_use']={'passed':False,'error':str(e),'traceback':traceback.format_exc()}
- result['case_results']['main']={'passed':result['passed'],'seconds':round(time.monotonic()-t,3)}
- result['common_results']={site:json.loads((b/(site+'-common-summary.json')).read_text()) for site in ['target','third'] if (b/(site+'-common-summary.json')).exists()}
- if result['passed'] and 'review' in cases:
-  t=time.monotonic()
-  result['review_runtime']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/review-runtime.php')))
-  spec=importlib.util.spec_from_file_location('review_use',b/'product/tests/construction-management/review-use.py');review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
-  result['review_use']=review.verify(run,wp,name,b)
-  result['case_results']['review']={'passed':True,'seconds':round(time.monotonic()-t,3)}
- if (result['passed'] or (cfg.get('diagnose_known_partial') and (b/'third-job-result.json').exists())) and 'native' in cases:
+ if only_boundaries:
+  spec=importlib.util.spec_from_file_location('upload_continuation',product/'tests/construction-management/upload-continuation.py')
+  probe=importlib.util.module_from_spec(spec);spec.loader.exec_module(probe)
+  result['uploads']=probe.verify(bridge.Managed(run,wp,name,b,D),wp)
+  result['case_results']['boundaries']={'passed':True}
+  result['passed']=True
+ else:
   t=time.monotonic()
   try:
-   result['native_readback']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/native-readback.php')))
-   result['case_results']['native']={'passed':True,'seconds':round(time.monotonic()-t,3)}
-  except Exception as e:result['case_results']['native']={'passed':False,'error':str(e)}
- spec=importlib.util.spec_from_file_location('operational_check',b/'product/tests/construction-management/operational-check.py');operational=importlib.util.module_from_spec(spec);spec.loader.exec_module(operational)
- try:result['operational_ui']=operational.verify(run,wp,name,b)
- except Exception as e:result['operational_ui']={'passed':False,'error':str(e),'traceback':traceback.format_exc()}
- result['anonymous_after']=anonymous_probe()
- if any(v.get('passed') is False for v in result['case_results'].values()) or result.get('operational_ui',{}).get('passed') is False:result['passed']=False
- for case in set(['main','review','native'])-set(cases):result['case_results'][case]={'state':'not_selected'}
+   result['plugins']=mod.execute(run,wp,name,b,bridge.Managed(run,wp,name,b,D))
+   result['passed']=result['plugins']['passed']
+  except AssertionError:
+   result['main_failure']=traceback.format_exc();result['passed']=False
+   if not cfg.get('diagnose_known_partial'):raise
+   spec=importlib.util.spec_from_file_location('partial_use',b/'product/tests/construction-management/partial-use.py');partial=importlib.util.module_from_spec(spec);spec.loader.exec_module(partial)
+   try:result['partial_use']=partial.verify(run,wp,name,b)
+   except Exception as e:result['partial_use']={'passed':False,'error':str(e),'traceback':traceback.format_exc()}
+  result['case_results']['main']={'passed':result['passed'],'seconds':round(time.monotonic()-t,3)}
+  result['common_results']={site:json.loads((b/(site+'-common-summary.json')).read_text()) for site in ['target','third'] if (b/(site+'-common-summary.json')).exists()}
+  if result['passed'] and 'review' in cases:
+   t=time.monotonic()
+   result['review_runtime']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/review-runtime.php')))
+   spec=importlib.util.spec_from_file_location('review_use',b/'product/tests/construction-management/review-use.py');review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
+   result['review_use']=review.verify(run,wp,name,b)
+   result['case_results']['review']={'passed':True,'seconds':round(time.monotonic()-t,3)}
+  if (result['passed'] or (cfg.get('diagnose_known_partial') and (b/'third-job-result.json').exists())) and 'native' in cases:
+   t=time.monotonic()
+   try:
+    result['native_readback']=json.loads(wp('third','--user=third-admin','eval-file',str(b/'product/tests/construction-management/native-readback.php')))
+    result['case_results']['native']={'passed':True,'seconds':round(time.monotonic()-t,3)}
+   except Exception as e:result['case_results']['native']={'passed':False,'error':str(e)}
+  spec=importlib.util.spec_from_file_location('operational_check',b/'product/tests/construction-management/operational-check.py');operational=importlib.util.module_from_spec(spec);spec.loader.exec_module(operational)
+  try:result['operational_ui']=operational.verify(run,wp,name,b)
+  except Exception as e:result['operational_ui']={'passed':False,'error':str(e),'traceback':traceback.format_exc()}
+  result['anonymous_after']=anonymous_probe()
+  if any(v.get('passed') is False for v in result['case_results'].values()) or result.get('operational_ui',{}).get('passed') is False:result['passed']=False
+  for case in set(['main','review','native'])-set(cases):result['case_results'][case]={'state':'not_selected'}
 except Exception as e:
  result['error']=str(e);result['traceback']=traceback.format_exc();result['passed']=False
- for site in ['source','target','third']:
+ for site in sites:
   try:result[site+'_recording']=json.loads(wp(site,'eval','echo wp_json_encode(["status"=>OzekiResilience\\M1\\ConstructionJournal::status(),"gap"=>get_option("ozeki_resilience_construction_local_v1_gap")]);'))
   except Exception:pass
 finally:
