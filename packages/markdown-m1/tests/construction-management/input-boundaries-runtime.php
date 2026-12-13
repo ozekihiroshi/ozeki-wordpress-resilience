@@ -53,8 +53,8 @@ foreach ([['form'=>'example'],['form'=>'example','context'=>null],['form'=>'exam
     $request->set_query_params(['context'=>'save','ignored_field'=>'omit']);
     $request->set_header('content-type','application/json');
     $request->set_body(wp_json_encode($json));
-    $body=Input::requestBody($request,$route,[]);
-    $expect($body==['context'=>$request->get_param('context'),'form'=>'example'] && $body['context']===($json['context']??'save'), 'CF7 effective context lost');
+    $formBody=Input::requestBody($request,$route,[]);
+    $expect($formBody==['context'=>$request->get_param('context'),'form'=>'example'] && $formBody['context']===($json['context']??'save'), 'CF7 effective context lost');
 }
 foreach ([false,'false',null] as $flag) {
     $mail=['active'=>$flag,'body'=>'literal'];
