@@ -54,9 +54,9 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**0.3.9の更新受付と元の審査メールへの返信送信を2026年12月13日（日本時間）に確認しました。審査担当者の回答待ちです。公開未承認です。**
+**0.3.10の更新受付と元の審査メールへの返信送信を2026年12月13日（日本時間）に確認しました。審査担当者の回答待ちです。公開未承認です。**
 
-[候補の確認範囲・準備状況](docs/releases/wordpress-org-039.md)を参照してください。[提出済み0.3.6の記録](docs/releases/wordpress-org-036.md)と既存の配布物は保全しています。
+[候補の確認範囲・準備状況](docs/releases/wordpress-org-0310.md)を参照してください。[提出済み0.3.6の記録](docs/releases/wordpress-org-036.md)と既存の配布物は保全しています。
 
 1. 検証済み候補のプラグインZIPと対応実行器を組み合わせます。取得先は上記の候補記録に示し、GitHubのソースアーカイブは使用しません。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
@@ -70,7 +70,7 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 - [導入・復旧](packages/markdown-m1/docs/user-guide-ja.md)
 - [AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)
 - [利用条件](packages/markdown-m1/docs/terms-of-use-ja.md)
-- [申請状況と確認範囲](docs/releases/wordpress-org-039.md)
+- [申請状況と確認範囲](docs/releases/wordpress-org-0310.md)
 - [質問・不具合の報告](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 操作、期待した結果、実際の結果、使用した版を記載してください。Issuesは公開されるため、認証情報や非公開の内容は記載しないでください。
