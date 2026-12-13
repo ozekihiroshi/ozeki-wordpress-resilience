@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.3.9
+Stable tag: 0.3.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,9 @@ The matching Python/PHP/WP-CLI worker is required for normal-registration recons
 Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
+
+= 0.3.10 =
+* Validate recorded REST controls using the registered endpoint schema and preserve normal registration inputs.
 
 = 0.3.9 =
 * Administrative capture identifies each supported operation once and validates its registration fields before recording it.
