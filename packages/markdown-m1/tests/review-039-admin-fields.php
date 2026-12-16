@@ -63,3 +63,16 @@ foreach(['/wp-admin/../options-general.php','../post.php','/other/wp-admin/post.
 check(Input::adminScript('/site/wp-admin/post.php','/site/wp-admin/')==='post.php','Subdirectory route lost');
 check(Input::operation('post.php','wpmem-settings','editpost','add_field',null)==='','Route disagreement');
 echo "PASS ".count($cases)." supported operations, $total operation/field type cases and exact values\n";
+
+use OzekiResilience\M1\{ConstructionCapture as Capture,ConstructionOperations as O};
+$_GET=[];$_FILES=[];
+foreach ([
+    ['user-new.php','create-user',['action'=>'createuser','email'=>'reader@example.test','user_login'=>'reader']],
+    ['user-edit.php','update-user_9',['action'=>'update','user_id'=>'9','display_name'=>'Submitted name']],
+    ['post.php','update-post_9',['action'=>'editpost','post_ID'=>'9','acf'=>['field_example'=>'Submitted field'],'_acf_nonce'=>'valid']],
+] as [$path,$nonce,$form]) {
+    $options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/'.$path;$_POST=$form;
+    (new Capture())->adminBefore($nonce,1);
+    $rows=O::read()['entries'];
+    check(count($rows)===1&&$rows[0]['input']['body']===array_intersect_key($form,array_flip(['action','post_ID','user_id'])),'Unexpected starting material: '.$path);
+}

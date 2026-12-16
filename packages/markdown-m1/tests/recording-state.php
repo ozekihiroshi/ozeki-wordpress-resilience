@@ -31,7 +31,7 @@ check(R::recording(),'New baseline could not restart protection');
 check(get_option($oldKey.'_gap')===$gap&&get_option($oldState)!==null,'New baseline erased prior evidence');
 // Model a request that pinned the earlier stream before the admin selected another.
 $property=new ReflectionProperty(S::class,'id');$property->setValue(null,$oldId);
-O::finish(1,['response'=>['id'=>40]]);
+O::finish(1,['response'=>['id'=>40]],true,['actor'=>$pending['input']['actor'],'route'=>'/wp/v2/posts','method'=>'POST','body'=>['title'=>'Ordinary']]);
 $property->setValue(null,$newId);
 check(O::read()['entries']===[],'Late old completion entered new stream');
 check(get_option($oldKey.'_result_1')['state']==='registered','Late actual result was lost');

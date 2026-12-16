@@ -15,6 +15,8 @@ def execute(run,wp,name,b,managed=None):
  # The reconstructed site becomes a new source. No original A IDs are passed to C.
  baseline=managed.initial('target') if managed else json.loads(wp('target','eval-file','/tmp/integrated-operation.php','capture'))
  source['markdown'].rest('pages/'+str(objects['page']),{'title':'Second generation edit'})
+ article_text='<p>Second article &amp; 002 日本語</p>'
+ source['markdown'].rest('posts/'+str(objects['article']),{'content':article_text})
  image_page=objects['imagepage']
  image_body=source['markdown'].rest('pages/'+str(image_page)+'?context=edit')['content']['raw']
  marker='<p>Second generation image page.</p>'
@@ -31,6 +33,13 @@ def execute(run,wp,name,b,managed=None):
  source['contact-form'].cf7(objects['form'],{'title':'Second inquiry title','context':'save'})
  if managed:
   source['acf'].save_values(objects['page'],'page',{'field_follow':'SECOND-ACF 001 <PLC>'})
+  member=source['members']
+  form=member.form(member.settingsurl,'updatesettings')
+  settings=form.values.copy()
+  assert 'wpmem_show_reg_post' in settings
+  settings.pop('wpmem_show_reg_post')
+  member.submit(form,settings)
+  member.save_field({'0':17,'1':'Second company','2':'company','3':'text','4':'y','5':'n','6':'n','profile':True,'placeholder':'Second office','pattern':'','title':''})
   source['members'].save_profile(objects['member'],{'user':{'user_login':'reader','user_email':'reader@example.invalid','display_name':'Reader','user_url':''},'meta':{'nickname':['reader'],'company':['SECOND-COMPANY 001']}})
  if managed:
   transfer=managed.flush('target');plan,result=managed.reconstruct('target','third',transfer)
@@ -49,6 +58,9 @@ def execute(run,wp,name,b,managed=None):
  if result['state']=='held':return {'passed':False,'first':first,'second_baseline':baseline,'second_registration':result}
  ids=result['follow']['identities'];page=ids['post:'+str(objects['page'])];doc=ids['post:'+str(objects['document'])]
  assert result['follow']['completed']==[e['sequence'] for e in plan['tail']]
+ article=ids['post:'+str(objects['article'])]
+ assert dest['markdown'].rest('posts/'+str(article)+'?context=edit')['content']['raw']==article_text
+ assert b'Second article' in dest['markdown'].request('/?p='+str(article))[0]
  third_image=ids['post:'+str(image_page)]
  assert marker.encode() in dest['markdown'].request('/?page_id='+str(third_image))[0]
  actual=dest['markdown'].rest('pages/'+str(page)+'?context=edit');assert actual['title']['raw']=='Second generation edit'
@@ -59,5 +71,9 @@ def execute(run,wp,name,b,managed=None):
  dest['tablepress'].verify(str(ids['table:'+str(objects['table'])]),table)
  dest['markdown'].rest('pages/'+str(page),{'title':'Third ordinary resave'})
  assert dest['markdown'].rest('pages/'+str(page)+'?context=edit')['content']['raw']==actual['content']['raw']
+ if managed:
+  member=dest['members']
+  assert 'wpmem_show_reg_post' not in member.form(member.settingsurl,'updatesettings').values
+  assert member.form(member.fieldurl+'&mode=edit&field=company','editfieldform').values['add_placeholder']=='Second office'
  use=load(b/'third-use.py','third_use').verify(run,wp,name,b,ids,objects,'SECOND-ACF 001 <PLC>','SECOND-COMPANY 001') if managed else {}
  return {'third_use':use,'passed':True,'first':first,'second_baseline':baseline,'second_transfer':transfer,'second_completed':result['follow']['completed'],'third_normal_display_and_resave':True,'second_seconds':round(time.monotonic()-start,3)}

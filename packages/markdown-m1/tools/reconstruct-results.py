@@ -70,7 +70,11 @@ def verify(q,returned,clients,entry=None,api=None):
         if ep=='tablepress.import':expected=json.loads(a['body']['import']['form-field'])
         else:
             t=a['body']['tablepress'];expected={k:t[k] for k in ['name','description']}
-            expected.update({k:json.loads(t[k]) for k in ['data','options','visibility']})
+            for k in ['data','options','visibility']:
+                if k in t:expected[k]=json.loads(t[k])
+                elif k in t.get('inherit',[]) and k in ('options','visibility'):
+                    expected[k]=clients['tablepress'].confirmed[str(new)][k]
+                else:raise Mismatch('Missing table field: '+k)
         clients['tablepress'].verify(str(new),expected)
     elif rule=='cf7-input-fields':
         clients['contact-form'].verify(new,{k:v for k,v in a.items() if k!='context'})

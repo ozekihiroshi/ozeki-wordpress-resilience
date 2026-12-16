@@ -70,6 +70,14 @@ final class ConstructionPreservation {
                 // extend an unknown observation. Completed records stay fixed.
                 if(!$now||$old['state']!=='attempting'||!in_array($now['state'],['registered','rejected'],true))throw new \RuntimeException('Confirmed local construction prefix changed');
                 $base=$now;foreach(['result','outputs','completion_sha256'] as $k)unset($base[$k]);$base['state']='attempting';
+                // The journal authenticates the separate material against its
+                // immutable start. Require the transferred start itself as well.
+                if (!empty($old['input']['material_pending']) && $now['state']==='registered') {
+                    $material=array_intersect_key($base,array_flip(['input','input_sha256','contract','contract_sha256']));
+                    if (array_replace($old,$material)===$base
+                        && get_option(ConstructionJournal::key().'_input_'.($i+1),null)===$old
+                        && ($now['result']['material_digest']??null)===ConstructionContract::hash([$old['input_sha256'],$material])) continue;
+                }
                 if($base!==$old)throw new \RuntimeException('Preserved construction input changed');
             }
             $packet=['manifest'=>$kit['manifest'],'files'=>$kit['files'],'construction_anchor'=>$kit['anchor']];

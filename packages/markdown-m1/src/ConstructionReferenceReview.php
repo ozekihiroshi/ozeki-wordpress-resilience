@@ -185,6 +185,87 @@ final class ConstructionReferenceReview {
         }
         return true;
     }
+    /**
+     * Each entry retains its immutable owner input. Only overlapping updates
+     * of one identity compete. Store the source's explicit replay instructions
+     * separately; no clock or live owner lookup at the destination.
+     */
+    private static function writePlan(array $entries,int $through): array {
+        $targets=[];
+        foreach ($entries as $e) {
+            $seq=$e['sequence'];
+            $order=$e['result']['write_order']??null;
+            if ($seq<=$through || !$order || $e['state']!=='registered' || $e['contract']['coverage']!=='complete') continue;
+            $targets[$order['target']][$seq]=$order;
+        }
+        $plan=[];
+        foreach ($targets as $target=>$rows) {
+            $groups=[];$end=0;
+            foreach ($rows as $seq=>$row) {
+                if ($seq>$end) $groups[]=[];
+                $groups[count($groups)-1][$seq]=$row;
+                $end=max($end,$row['overlap_through']);
+            }
+            foreach ($groups as $group) {
+                if (count($group)<2) continue;
+                $slots=array_keys($group);
+                uasort($group,static fn($a,$b)=>$a['marks']['main']<=>$b['marks']['main']);
+                $last=[];$index=0;
+                foreach ($group as $origin=>$row) {
+                    $slot=$slots[$index++];
+                    $step=['origin'=>$origin,'retain'=>[]];
+                    foreach ($row['marks'] as $part=>$stamp) {
+                        if (isset($last[$part]) && $stamp<$last[$part]) {
+                            // The earlier replay step has already set this
+                            // component to its later value. Do not undo it.
+                            if (str_starts_with($target,'table:') && in_array($part,['options','visibility'],true))
+                                $step['retain'][]=$part;
+                            elseif (str_starts_with($part,'acf:')) $step['retain'][]=$part;
+                        }
+                        $last[$part]=max($stamp,$last[$part]??0);
+                    }
+                    if ($slot!==$origin || $step['retain']) $plan[$slot]=$step;
+                }
+            }
+        }
+        return $plan;
+    }
+
+    private static function orderedTail(array $tail,array $plan): array {
+        if (!$plan) return $tail;
+        $bySequence=array_column($tail,null,'sequence');
+        foreach ($tail as &$entry) {
+            $slot=$entry['sequence'];
+            if (!isset($plan[$slot])) continue;
+            $step=$plan[$slot];
+            $entry=$bySequence[$step['origin']];
+            $entry['observation_sequence']=$entry['sequence'];
+            $entry['sequence']=$slot;
+            $entry['previous']=$slot-1;
+            if (!$step['retain']) continue;
+            $c=&$entry['contract'];
+            foreach ($step['retain'] as $part) {
+                if (str_starts_with($part,'acf:')) {
+                    $key=substr($part,4);
+                    unset($c['arguments']['body']['acf'][$key]);
+                    $c['references']=array_values(array_filter($c['references'],static fn($r)=>array_slice($r['path'],0,3)!==['body','acf',$key]));
+                } else {
+                    unset($c['arguments']['body']['tablepress'][$part],$c['arguments']['table_material'][$part]);
+                    foreach (['body','table_material'] as $place) {
+                        if ($place==='body') $table=&$c['arguments']['body']['tablepress'];
+                        else $table=&$c['arguments']['table_material'];
+                        $table['inherit']=array_values(array_diff(['options','visibility'],array_keys($table)));
+                        unset($table);
+                    }
+                }
+            }
+            $entry['contract_sha256']=ConstructionContract::hash($c);
+            unset($c);
+        }
+        unset($entry);
+        return $tail;
+    }
+
     public static function run(array $packet,array $journal,?array $sourceObservation=null): array {
         $files=$packet['files'];$d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
         $initial=ConstructionInitialReferences::read($files);$available=[];
@@ -225,6 +306,8 @@ final class ConstructionReferenceReview {
         $state=ReferenceState::fromInitial($sourceUrl,$initial,$links,$navigation);
         $r=['schema'=>self::SCHEMA,'binding'=>self::binding($packet,$journal),'before'=>[],'additions'=>[],'after'=>[],'initial'=>[],'operations'=>[],'scope'=>'known content syntax and recorded reference identities; not a guarantee of normal registration'];
         $r['source_observation']=$sourceObservation;
+        $order=self::writePlan($journal['entries'],$packet['construction_anchor']['through']);
+        if ($order) $r['write_plan']=$order;
         $review=function(string $key,array $c)use(&$r,&$available,&$state){
             $r['before'][$key]=self::missing($c,$available);$next=self::extendWithState($c,$state);
             $r['after'][$key]=self::missing($next,$available);
@@ -306,6 +389,8 @@ final class ConstructionReferenceReview {
                 $e['outputs']=$patch['outputs'];$e['completion_sha256']=ConstructionContract::hash([$e['state'],$e['result'],$e['outputs']]);
             }
         }unset($e);
-        return ['initial'=>$initial,'tail'=>$tail];
+        $plan=$review['write_plan']??[];
+        if ($plan!==self::writePlan($kit['journal']['entries'],$kit['anchor']['through'])) throw new \RuntimeException('Source write order differs');
+        return ['initial'=>$initial,'tail'=>self::orderedTail($tail,$plan)];
     }
 }

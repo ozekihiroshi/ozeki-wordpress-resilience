@@ -1,4 +1,5 @@
 [
+  ["python3", "-B", "construction-follow/table-operation-start.py"],
   [
     "python3",
     "construction-acf-notices.py"

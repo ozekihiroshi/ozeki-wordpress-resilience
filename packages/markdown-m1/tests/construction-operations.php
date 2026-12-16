@@ -57,7 +57,8 @@ $request=new class extends FixtureJsonRequest {
 (new ConstructionCapture())->restBefore(null,null,$request);
 $entries=C::read()['entries'];$entry=end($entries);
 check($entry['input']['actor']===7,'Actual operation actor was not captured');
-C::finish($entry['sequence'],[]);
+check(!isset($entry['input']['body']['title']),'Title written before owner save');
+C::finish($entry['sequence'],[],true,['actor'=>7,'route'=>'/wp/v2/posts','method'=>'POST','body'=>['title'=>'Actual actor']]);
 foreach([true,false] as $complete){
     $observer=new ConstructionCapture();$groups=[['key'=>'group_one']];if(!$complete)$groups[]=['key'=>'group_two'];
     $n=C::begin('admin',['query'=>['page'=>'acf-tools'],'body'=>['import_type'=>'json'],'files'=>['acf_import_file'=>['base64'=>base64_encode(json_encode($groups))]]]);

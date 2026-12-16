@@ -25,6 +25,8 @@ check(rejects(fn()=>O::afterInitialSave($packet['construction_anchor'],$packet['
 // Admin success/redirect alone is insufficient if Markdown source was refused.
 function admin_url($path=''){return 'https://fixture.invalid/wp-admin/'.$path;}
 function wp_parse_url($url,$component=-1){return parse_url($url,$component);}
+function get_post($id){return (object)['ID'=>$id,'post_type'=>'ozmd_document'];}
+function metadata_exists($type,$id,$name){return true;}
 function get_post_type($id){return 'ozmd_document';}
 function get_permalink($id){return home_url().'/document/'.$id.'/';}
 function get_post_meta($id,$key,$single){return $GLOBALS['storedMarkdown'];}
@@ -35,12 +37,14 @@ function sanitize_key($v){return $v;}
 function wp_verify_nonce($v,$action){return $v==='valid'&&$action==='ozmd_save_markdown_source';}
 $_POST=['action'=>'editpost','post_ID'=>77,'post_type'=>'ozmd_document','ozmd_source'=>'Rejected source','ozmd_source_nonce'=>'valid'];
 $observer->adminBefore('update-post_77',1);
-foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+foreach(['savedPosts'=>[77=>get_post(77)],'effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
 $observer->shutdown();
 check(O::read()['entries'][0]['state']==='attempting'&&!isset(O::read()['entries'][0]['completion_sha256']),'Rejected Markdown declared successful');
 $options=[];recording_fixture();$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore('update-post_77',1);
-foreach(['effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
-$observer->shutdown();check(O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
+foreach(['savedPosts'=>[77=>get_post(77)],'effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
+foreach([false,true] as $done)(new ReflectionMethod($observer,'sourceEvent'))->invoke($observer,77,'_ozmd_source',$storedMarkdown,$done,'update');
+$storedMarkdown='Other operation';
+$observer->shutdown();check(O::read()['entries'][0]['input']['body']['ozmd_source']==='[download id="121"]' && O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
 foreach(['rest','admin'] as $kind){
  $options=[];recording_fixture();$observer=new Capture();$n=O::begin('rest',['route'=>'/wp/v2/posts','body'=>['content'=>'unchanged']]);
  foreach(['active'=>$n,'kind'=>$kind] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
@@ -54,8 +58,9 @@ foreach(['rest','admin'] as $kind){
 foreach([true,false] as $matches){
  $options=[];recording_fixture();$observer=new Capture();$n=O::begin('admin',['path'=>'options-general.php','query'=>['page'=>'wpmem-settings'],'body'=>['wpmem_admin_a'=>'update_settings']]);
  foreach(['active'=>$n,'kind'=>'admin'] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
- $value=['block'=>['page'=>0]];$options['wpmembers_settings']=$matches?$value:['block'=>['page'=>1]];
- check($observer->optionBefore($value,'wpmembers_settings',$value)===$value,'Observer changed option');
- $observer->shutdown();check(O::read()['entries'][0]['state']===($matches?'registered':'attempting'),'No-op option readback mismatch');
+ $value=['block'=>['page'=>0]];$options['wpmembers_settings']=$matches?['block'=>['page'=>1]]:$value;
+ $old=$matches?$value:['block'=>['page'=>1]];
+ check($observer->optionBefore($value,'wpmembers_settings',$old)===$value,'Observer changed option');
+ $observer->shutdown();check(O::read()['entries'][0]['state']===($matches?'registered':'attempting'),'Later option value changed write-time decision');
 }
 echo "PASS opaque originals, supported reference deficits, rejected/unknown outcomes, Markdown read-back before completion, pre-write rejection and unchanged settings\n";

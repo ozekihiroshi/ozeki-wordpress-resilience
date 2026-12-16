@@ -55,3 +55,15 @@ $n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['content'=>'[unk
 check(!$s->status()['operation_contracts_complete'],'Incomplete daily contract called complete preservation');
 check($s->status()['material_assessment']['state']==='incomplete','Daily save erased initial limitation');
 echo "PASS transport acknowledgment separated from initial/daily material completeness; missing initial materials persist\n";
+
+$options=[];$memory=new ConstructionMemory();$store=new Store($memory,['bucket'=>'isolated','prefix'=>'late-material/']);$s=new P($store,'late-material');
+$s->initial(fn()=>[$manifest,$files]);
+$identity=['actor'=>7,'route'=>'/wp/v2/posts','method'=>'POST','body'=>[]];
+$n=O::start('rest',$identity);
+$prior=$s->flush();$snapshot=$memory->objects;
+$identity['body']=['title'=>'Confirmed after transfer'];
+O::finish($n,['response'=>['id'=>51]],true,$identity);
+$next=$s->flush();
+check($next['commit']!==$prior['commit'] && $s->status()['transfer']==='confirmed','Late owner material not transferred');
+foreach($snapshot as $key=>$body)check($memory->objects[$key]===$body,'Pending original overwritten');
+echo "PASS accepted material after initial pending transfer\n";

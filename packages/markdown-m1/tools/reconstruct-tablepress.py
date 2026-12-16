@@ -70,7 +70,14 @@ class NormalTablePressClient(_http.NormalMarkdownClient):
         response=self.op.open(self.url+'/wp-admin/admin-post.php',urllib.parse.urlencode(data).encode(),timeout=30)
         response.read();q=urllib.parse.parse_qs(urllib.parse.urlsplit(response.url).query)
         if q.get('message')!=['success_import'] or len(q.get('table_id',[]))!=1:raise Unsupported('Normal import did not identify one table; do not retry blindly')
-        return q['table_id'][0]
+        tid=q['table_id'][0]
+        self.remember(tid,table)
+        return tid
+
+    def remember(self,tid,table):
+        import copy
+        if not hasattr(self,'confirmed'):self.confirmed={}
+        self.confirmed[str(tid)]=copy.deepcopy(table)
 
     def export_table(self,tid):
         markup=self.request('/wp-admin/admin.php?page=tablepress&action=export&table_id='+urllib.parse.quote(tid))[0].decode()
@@ -88,6 +95,7 @@ class NormalTablePressClient(_http.NormalMarkdownClient):
         r=json.loads(self.request('/wp-admin/admin-ajax.php',data)[0])
         if not r.get('success'):raise Unsupported('Normal editor save failed: '+str(r))
         self.verify(tid,table)
+        self.remember(tid,table)
 
     def verify(self,tid,expected):
         actual=self.export_table(tid)
