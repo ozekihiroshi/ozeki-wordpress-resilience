@@ -362,4 +362,37 @@ add_action('shutdown',function(){
     states=[e['state'] for e in entries()[start:]]
     assert states==['attempting','registered','registered'],states
     summary['table_owner_conflict_then_saved']=states
+    # Real owner handlers, no forced return values. Compare the actual journal, not HTTP status.
+    def recorded_edit(target, kind, title, extra):
+        fields=managed.m.Fields(client.request('/wp-admin/post.php?post='+str(target)+'&action=edit')[0].decode()).values
+        data={'action':'editpost','post_ID':target,'post_type':kind,'post_title':title,
+              'post_status':'draft' if kind=='ozmd_document' else 'publish','_wpnonce':fields['_wpnonce']}
+        if any(k.startswith('acf[') for k in extra):
+            data.update(_acf_nonce=fields['_acf_nonce'],_acf_screen='post',_acf_post_id=str(target))
+        if 'ozmd_source' in extra:data['ozmd_source_nonce']=fields['ozmd_source_nonce']
+        if 'wpmem_block' in extra:data['wpmem_block_meta_nonce']=fields['wpmem_block_meta_nonce']
+        start=len(entries())
+        client.request('/wp-admin/post.php',urllib.parse.urlencode(dict(data,**extra)).encode())
+        rows=json.loads(wp('source','eval',r"""$rows=array_slice(OzekiResilience\M1\ConstructionJournal::read()['entries'],"""+str(start)+""");echo wp_json_encode(array_map(fn($e)=>[$e['state'],$e['input']['body']],$rows));"""))
+        assert len(rows)==1 and rows[0][0]=='registered' and rows[0][1].get('post_title')==title,(title,rows)
+        return rows[0][1]
+    same=recorded_edit(pid,'page','Same field',{'content':'Changed body','acf[field_boundary_num]':'4'})
+    assert same['content']=='Changed body' and not same.get('acf'),same
+    assert wp('source','eval',"echo get_post_meta("+str(pid)+",'boundary_num',true);").strip()=='4'
+    # The number field above is required. Clear a separate optional field.
+    wp('source','eval',"""$g=acf_get_field_group('group_boundary_num');acf_update_field(['key'=>'field_optional','name'=>'optional_note','type'=>'text','label'=>'Optional','required'=>0,'parent'=>$g['ID']]);""")
+    recorded_edit(pid,'page','Set field',{'content':'Previous body','acf[field_boundary_num]':'4','acf[field_optional]':'temporary'})
+    assert wp('source','eval',"echo get_post_meta("+str(pid)+",'optional_note',true);").strip()=='temporary'
+    clear=recorded_edit(pid,'page','Clear field',{'content':'Next body','acf[field_boundary_num]':'4','acf[field_optional]':''})
+    assert clear['acf']=={'field_optional':''},clear
+    assert not wp('source','eval',"echo get_post_meta("+str(pid)+",'optional_note',true);").strip()
+    raw=client.export(doc)[0]
+    md=recorded_edit(doc,'ozmd_document','Only title',{'ozmd_source':raw.decode()})
+    assert 'ozmd_source' not in md and client.export(doc)[0]==raw,md
+    default=wp('source','eval',"global $wpmem;echo (int)$wpmem->block['page'];").strip()
+    for status in (str(1-int(default)),default):
+        block=recorded_edit(page,'page','Restriction '+status,{'wpmem_block':status})
+        assert block['wpmem_block']==status,block
+    assert wp('source','eval',"echo (int)metadata_exists('post',"+str(page)+",'_wpmem_block');").strip()=='0'
+    summary['same_acf_clear_markdown_default']=True
     return summary

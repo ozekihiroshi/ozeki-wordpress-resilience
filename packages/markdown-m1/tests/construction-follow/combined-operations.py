@@ -82,6 +82,34 @@ def execute(run,wp,name,b,managed=None):
  extra_form={'title':'After initial save','locale':'en_US','form':'[text extra]\n[submit "Send"]','additional_settings':'skip_mail: on'}
  extra_id=source['contact-form'].cf7(payload={**extra_form,'context':'save'})['id']
  if managed:
+  # Editor deltas with unchanged owner fields. Keep the concurrency tail intact.
+  def edit(pid,kind,title,extra):
+   c=source['markdown']
+   f=mods['markdown'].Fields(c.request('/wp-admin/post.php?post='+str(pid)+'&action=edit')[0].decode()).values
+   data={'action':'editpost','post_ID':pid,'post_type':kind,'post_title':title,'_wpnonce':f['_wpnonce'],'post_status':'draft' if kind=='page' else 'publish'}
+   if kind=='page':data.update(_acf_nonce=f['_acf_nonce'],_acf_screen='post',_acf_post_id=str(pid))
+   else:data['ozmd_source_nonce']=f['ozmd_source_nonce']
+   c.request('/wp-admin/post.php',urllib.parse.urlencode(dict(data,**extra)).encode())
+  edit(doc,'ozmd_document','Title only',{'ozmd_source':raw})
+  extra_pages=[]
+  for clear in [False,True]:
+   pid=source['markdown'].rest('pages',{'title':'Before','content':'Old','status':'draft'})['id']
+   source['acf'].save_values(pid,'page',{'field_follow':'Keep me'})
+   edit(pid,'page','After',{'content':'Changed only','acf[field_follow]':'' if clear else 'Keep me'})
+   if clear:
+    source['members'].restriction(pid,'page','1')
+    source['members'].restriction(pid,'page','0')
+   extra_pages.append(pid)
+  def check_deltas(clients,document,pages):
+   markup=clients['markdown'].request('/wp-admin/post.php?post='+str(document)+'&action=edit')[0].decode()
+   assert mods['markdown'].Fields(markup).values['post_title']=='Title only'
+   for n,pid in enumerate(pages):
+    page_data=clients['markdown'].rest('pages/'+str(pid)+'?context=edit')
+    assert page_data['title']['raw']=='After' and page_data['content']['raw']=='Changed only'
+    html_form=clients['acf'].request('/wp-admin/post.php?post='+str(pid)+'&action=edit')[0].decode()
+    assert mods['acf'].Controls(html_form).values()['acf[field_follow]']==('' if n else 'Keep me')
+    if n:assert mods['members'].block_control(html_form)=='0'
+  check_deltas(source,doc,extra_pages)
   # Freeze A inside the owner, not the recorder. B must finish before A resumes.
   from concurrent.futures import ThreadPoolExecutor
   hook=b"""<?php
@@ -198,6 +226,7 @@ add_action('wp_after_insert_post',function($id,$post){
  assert actual['content']['raw']==f'[table id="{newtable}" /]\n[ozeki_markdown_document id="{newdoc}"]\n[contact-form-7 id="{newhash}"]\n<img class="wp-image-{identities["post:"+str(image_id)]}" src="{newthumb}" alt="縮小"/><img src="{newurl}"/><img src="{external}" alt="external"/>'
  target['tablepress'].verify(str(newtable),table)
  if managed:
+  check_deltas(target,newdoc,[identities['post:'+str(pid)] for pid in extra_pages])
   settings_ops=journal['entries'][-8:-6]
   assert [e['input']['body']['wpmem_show_reg_post'] for e in settings_ops]==['1','0']
   recorded=[e['input']['body'] for e in journal['entries'][-6:]]

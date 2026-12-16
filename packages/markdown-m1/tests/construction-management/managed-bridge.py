@@ -45,11 +45,45 @@ class Managed:
    raise RuntimeError('Management queue refused: '+diagnostic)
   runner=self.b/(target+'-runner.json');runner.write_text(json.dumps(self.docker+['exec',self.name+'-'+target]))
   command=['python3','-B',str(self.b/'product/tools/construction-worker.py'),'--wordpress','/var/www/html','--wp-cli','/tmp/wp.phar','--user',self.user(target),'--allow-root','--local-runner',str(runner),'--private-work-parent',str(self.b)]
+  if target=='target' and source=='source':
+   # Exit the actual CLI child immediately after durable registration, before
+   # accept/verify. No product-side switches, simulated responses or journal edits.
+   probe="""import os,runpy,sys
+def stop(frame,event,result):
+    if event!='return' or frame.f_code.co_name!='call' or not frame.f_code.co_filename.endswith('/reconstruct-kit.py'):return
+    parent=frame.f_back.f_locals
+    if parent.get('q',{}).get('endpoint')=='tablepress.import' and result:
+        print('Interrupted:',frame.f_locals['self'].path,flush=True)
+        os._exit(86)
+sys.argv=sys.argv[1:]
+sys.setprofile(stop)
+runpy.run_path(sys.argv[0],run_name='__main__')
+"""
+   stopped=subprocess.run(command[:2]+['-c',probe]+command[2:],input='isolated-only-123\n',capture_output=True,text=True,timeout=600)
+   assert stopped.returncode==86,(stopped.stderr[-800:],stopped.stdout[-500:])
+   from pathlib import Path
+   journal_path=Path(stopped.stdout.split('Interrupted: ')[-1].strip())
+   assert journal_path.parent.parent==self.b and journal_path.name=='registration.json'
+   previous=json.loads(journal_path.read_text())
+   label=previous['operations'][-1]
+   assert previous['result_ledger']['items'][label]['registration']=='registered'
+   assert previous['result_ledger']['items'][label]['verification']=='pending'
+   def table_ids():
+    return sorted(self.wp(target,'post','list','--post_type=tablepress_table','--post_status=any','--field=ID').split())
+   ids=table_ids()
+   assert len(ids)>=2,ids
+   command+=['--resume',str(journal_path.parent)]
   r=subprocess.run(command,input='isolated-only-123\n',capture_output=True,text=True,timeout=600)
   (self.b/(target+'-worker.txt')).write_text(r.stdout+'\n'+r.stderr)
   if r.returncode:raise RuntimeError('Managed worker failed: '+r.stdout[-1500:]+' '+r.stderr[-2000:])
   job=json.loads(self.wp(target,'option','get','ozeki_resilience_construction_job_v1','--format=json'))
   (self.b/(target+'-job-result.json')).write_text(json.dumps(job,indent=2))
+  if '--resume' in command:
+   after=json.loads(journal_path.read_text())
+   assert table_ids()==ids and after['operations'].count(label)==1
+   assert after['returned'][label]==previous['returned'][label]
+   assert after['result_ledger']['items'][label]['verification']=='matched',after['held']
+   (self.b/'table-resume.json').write_text(json.dumps({'label':label,'ids':ids,'verified':True}))
   assert job['state']=='registered_pending_use_check'
   counts=job['result']['result_summary']
   assert counts['registered']+counts['skipped']==counts['total'] and counts['verification_pending']==0 and counts['verified']==counts['registered']

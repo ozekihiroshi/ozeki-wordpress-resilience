@@ -68,10 +68,13 @@ class Reconstruction:
         self.s['blocked']=sorted(self.blocked)
         if 'result_ledger' in self.s:self.s['result_summary']=self.results.summary(self.s['result_ledger'])
         self.results.atomic_write(self.path,self.s)
-    def call(self,label,fn):
+    def call(self,label,fn,on_reuse=None):
         row=self.s['result_ledger']['items'][label]
         if self.resuming and row['registration']!='pending':
-            if row['registration']=='registered' and label in self.s.get('returned',{}):return self.s['returned'][label]
+            if row['registration']=='registered' and label in self.s.get('returned',{}):
+                result=self.s['returned'][label]
+                if on_reuse is not None:on_reuse(result)
+                return result
             raise ValueError('Previous outcome unresolved; preserved without duplicate registration: '+label)
         self.results.transition(self.s['result_ledger'],label,'start')
         self.s['attempting']=label;self.record()
@@ -81,6 +84,20 @@ class Reconstruction:
         self.s.setdefault('returned',{})[label]=r
         self.results.transition(self.s['result_ledger'],label,'registered')
         self.s['operations'].append(label);self.s.pop('attempting');self.record();return r
+    def table_import(self,label,table):
+        client=self.c['tablepress']
+        return self.call(label,lambda:client.import_table(table),lambda tid:client.remember(tid,table))
+
+    def operation(self,label,dispatcher,q,register):
+        if q['endpoint'] not in ('tablepress.import','tablepress.save'):
+            return self.call(label,register)
+        def reuse(tid):
+            if q['endpoint']=='tablepress.save' and str(q['target'])!=str(tid):
+                raise ValueError('Recorded table identity differs')
+            client=self.c['tablepress']
+            client.remember(tid,dispatcher.table_material(q,client))
+        return self.call(label,register,reuse)
+
     def verify(self,label,fn):
         if self.s['result_ledger']['items'][label]['verification']!='pending':return
         try:matched=fn()
@@ -191,7 +208,7 @@ class Reconstruction:
             for x in p['tables']['tables']:
                 with self.unit(['table:'+str(x['origin_id'])]):
                     self.ready(['table:'+str(x['origin_id'])])
-                    self.s['tables'][str(x['origin_id'])]=self.call('table:'+str(x['origin_id']),lambda:self.c['tablepress'].import_table(x['table']));self.record()
+                    self.s['tables'][str(x['origin_id'])]=self.table_import('table:'+str(x['origin_id']),x['table']);self.record()
                     self.verify('table:'+str(x['origin_id']),lambda:self.c['tablepress'].verify(self.s['tables'][str(x['origin_id'])],x['table']))
             for x in p['forms']['forms']:
                 with self.unit(['form:'+str(x['origin_id'])]):
@@ -325,7 +342,7 @@ class Reconstruction:
                     if e['state']!='rejected':self.require_references(e['contract'],self.usable(identities))
                     q=self.api({'operation':'prepare-operation','entry':e,'through':through,'identities':self.usable(identities)})
                     if not q.get('skip'):
-                        returned=self.call(label,lambda:dispatcher.dispatch(q,e,self.c,modules,receipt,self.api))
+                        returned=self.operation(label,dispatcher,q,lambda:dispatcher.dispatch(q,e,self.c,modules,receipt,self.api))
                         identities=self.api({'operation':'accept-operation','entry':e,'returned':returned,'identities':identities})
                         self.verify(label,lambda:self.results.verify(q,returned,self.c,e,self.api))
                     completed.append(e['sequence'])

@@ -8,6 +8,7 @@ require_once __DIR__.'/ReceiptMaterials.php';
 require_once __DIR__.'/ConstructionResultReferences.php';
 require_once __DIR__.'/ConstructionInput.php';
 require_once __DIR__.'/AdminControl.php';
+require_once __DIR__.'/SaveOutcome.php';
 
 /** Observer of authenticated normal operations; protection controls capture. */
 final class ConstructionCapture {
@@ -19,14 +20,11 @@ final class ConstructionCapture {
     private string $redirectUrl='';
     private ?int $restRequest=null;
     private array $importedGroups=[];
-    private ?array $markdownExpected=null;
+    private array $selected=[], $same=[], $defaults=[];
     private array $optionExpected=[];
     private ?array $pendingInput=null;
     private array $savedPosts=[];
     private array $postWrites=[];
-    private array $sourceWrites=[];
-    private array $sourceResults=[];
-
     /** Request-local only. The owner receives its original filter value unchanged. */
     // Request-local candidates only. Never read another request's latest row.
     private array $unchangedCandidates=[], $before=[], $after=[], $userWrites=[], $tableWrites=[], $acfNames=[], $groupsBefore=[];
@@ -62,17 +60,38 @@ final class ConstructionCapture {
             if (!in_array($input['body']['action']??'',['update','createuser'],true)) return;
             if (!in_array($key,['first_name','last_name','nickname','description'],true)
                 && !isset($input['member_fields'][$key])) return;
-        } elseif (!in_array($key,['_tablepress_table_options','_tablepress_table_visibility','_wpmem_block'],true)
+        } elseif (!in_array($key,['_tablepress_table_options','_tablepress_table_visibility','_wpmem_block','_ozmd_source'],true)
             && !isset($this->acfNames[$key])) return;
         $slot="$kind:$id:$key";
+        if (!$done && $key==='_wpmem_block' && $event==='delete') {
+            global $wpmem;
+            $type=get_post_type($id);
+            $this->defaults[$id]=$wpmem->block[$type]??null;
+        }
         if ($done) $this->after[$slot][]=[$event,$value];
         else $this->before[$slot][]=[$event,$value];
     }
 
+    private function outcome(string $slot): string {
+        return SaveOutcome::evaluate(true,$this->before[$slot]??[],$this->after[$slot]??[],$this->same[$slot]??[]);
+    }
+
     private function writePair(string $slot): ?array {
-        $writes=$this->before[$slot]??[];
-        if ($writes!==($this->after[$slot]??[]) || count($writes)>1) throw new \RuntimeException('Unconfirmed or ambiguous write');
-        return $writes[0]??null;
+        if (!isset($this->before[$slot]) && !isset($this->after[$slot])) return null;
+        if ($this->outcome($slot)==='unknown') throw new \RuntimeException('Unconfirmed or ambiguous write');
+        return $this->before[$slot][0];
+    }
+
+    /** Compare only at the owner's pre-write decision. Never fetch a later value as material. */
+    public function beforeMeta($check,$id,$key,$candidate,$previous) {
+        if ($check!==null || !$this->active || $this->kind!=='admin' || !empty($previous)
+            || (int)($this->pendingInput['body']['post_ID']??0)!==(int)$id
+            || !(isset($this->acfNames[$key]) || ($key==='_ozmd_source' && isset($this->selected['ozmd_source'])))) return $check;
+        $old=get_metadata_raw('post',$id,$key,false);
+        if (is_array($old) && count($old)===1 && $old[0]===$candidate) {
+            $this->same["post:$id:$key"][]=[$old[0],$candidate];
+        }
+        return $check;
     }
 
     private function tableValues(string $id,bool $import): array {
@@ -100,7 +119,7 @@ final class ConstructionCapture {
             $this->tableWrites[]=[$id,$data['post_title'],$data['post_excerpt'],$data['post_content']];
         }
         if (!$this->active || !$this->pendingInput || !in_array($data['post_type']??null,['post','page','ozmd_document'],true)) return;
-        $body=$this->pendingInput['body'];
+        $body=$this->kind==='admin'?$this->selected:$this->pendingInput['body'];
         $fields=[];
         foreach (['post_title'=>'title','post_content'=>'content','post_excerpt'=>'excerpt'] as $column=>$key) {
             if (array_key_exists($column,$body) || array_key_exists($key,$body)) {
@@ -108,17 +127,6 @@ final class ConstructionCapture {
             }
         }
         if ($fields) $this->postWrites[$data['post_type']][$id][]=$fields;
-    }
-
-    private function sourceEvent(int $id,string $key,$value,bool $done,string $event): void {
-        if (!$this->active || $key!=='_ozmd_source' || !$this->pendingInput || !is_string($value)) return;
-        if ($done) $this->sourceResults[$id][]=[$event,$value];
-        else $this->sourceWrites[$id][]=[$event,$value];
-    }
-
-    private function confirmedSource(int $id): ?string {
-        $writes=$this->sourceWrites[$id]??[];
-        return count($writes)===1 && $writes===($this->sourceResults[$id]??[]) ? $writes[0][1] : null;
     }
 
     private function startMaterial(string $kind,array $input): int {
@@ -129,7 +137,7 @@ final class ConstructionCapture {
         $this->writeMarks=[];
         $this->unchangedCandidates=$this->before=$this->after=$this->userWrites=$this->tableWrites=$this->groupsBefore=[];
         $this->optionConfirmed=$this->optionSame=$this->optionExpected=[];
-        $this->savedPosts=$this->postWrites=$this->sourceWrites=$this->sourceResults=[];
+        $this->savedPosts=$this->postWrites=$this->same=$this->defaults=[];
         return ConstructionOperations::start($kind,$identity);
     }
 
@@ -271,7 +279,7 @@ final class ConstructionCapture {
         $body=$input['body'];
         $action=$body['action']??'';
         if (isset($body['wpmem_admin_a'])) {
-            $input['body']=$this->acceptedMembers($body);
+            $input['body']=$this->acceptedMembers($body+$this->selected);
             return $input;
         }
         if (in_array($action,['createuser','update'],true)) {
@@ -280,18 +288,18 @@ final class ConstructionCapture {
                 || (isset($body['user_id']) && (int)$body['user_id']!==$id)) throw new \RuntimeException('Ambiguous account write');
             $columns=$this->userWrites[0][1];
             foreach (['user_login'=>'user_login','email'=>'user_email','url'=>'user_url','display_name'=>'display_name'] as $name=>$column) {
-                if (!isset($body[$name])) continue;
+                if (!isset($this->selected[$name])) continue;
                 if (isset($columns[$column])) $body[$name]=$columns[$column];
                 elseif ($action==='update' && $name==='user_login') unset($body[$name]);
                 else throw new \RuntimeException('Missing account column');
             }
-            foreach (array_keys($body) as $key) {
+            foreach (array_keys($this->selected) as $key) {
                 if (in_array($key,['first_name','last_name','nickname','description'],true)
                     || (isset($input['member_fields'][$key]) && !in_array($key,ConstructionInput::USER,true))) {
                     $pair=$this->writePair("user:$id:$key");
                     if ($pair) $body[$key]=$pair[0]==='delete'?'':$pair[1];
                     elseif (count($this->unchangedCandidates["user:$id:$key"]??[])===1) $body[$key]=$this->unchangedCandidates["user:$id:$key"][0];
-                    elseif ($action==='update' || $body[$key]==='') unset($body[$key]);
+                    elseif ($action==='update') unset($body[$key]);
                     else throw new \RuntimeException('Missing member creation field');
                 }
             }
@@ -352,7 +360,8 @@ final class ConstructionCapture {
         $body=$input['body'];
         $create=isset($input['route']) && in_array($input['route'],['/wp/v2/pages','/wp/v2/posts'],true);
         $writes=$this->postWrites[$post->post_type][$create?0:$id]??[];
-        $text=array_intersect_key($body,array_flip(['title','content','excerpt','post_title','post_content']));
+        $selected=isset($input['route'])?$body:$this->selected;
+        $text=array_intersect_key($selected,array_flip(['title','content','excerpt','post_title','post_content']));
         if ($text && count($writes)!==1) throw new \RuntimeException('Missing or ambiguous post write');
         $columns=['title'=>'post_title','content'=>'post_content','excerpt'=>'post_excerpt'];
         foreach ($text as $key=>$unused) {
@@ -384,40 +393,42 @@ final class ConstructionCapture {
         foreach (['post_title','post_name','post_status','post_password','post_parent','comment_status','ping_status','post_type',
             'content'=>'post_content','post_content','excerpt'=>'post_excerpt','post_author_override'=>'post_author'] as $key=>$column) {
             if (is_int($key)) $key=$column;
-            if (array_key_exists($key,$body)) $body[$key]=isset($text[$key])?$writes[0][$column]:(string)$post->$column;
+            if (array_key_exists($key,$selected)) $body[$key]=isset($text[$key])?$writes[0][$column]:(string)$post->$column;
         }
         if (!empty($body['edit_date'])) {
             $parts=preg_split('/[- :]/',$post->post_date);
             foreach (['aa','mm','jj','hh','mn','ss'] as $index=>$key) {
-                if (isset($body[$key])) $body[$key]=$parts[$index];
+                if (isset($selected[$key])) $body[$key]=$parts[$index];
             }
         }
         $import=($body['action']??'')==='ozmd_import_document';
-        if ($import || isset($body['ozmd_source'])) {
-            $source=$this->confirmedSource($id);
-            if ($post->post_type!=='ozmd_document' || !is_string($source)) {
+        if ($import || isset($selected['ozmd_source'])) {
+            $slot="post:$id:_ozmd_source";
+            $state=$this->outcome($slot);
+            if ($post->post_type!=='ozmd_document' || !in_array($state,['created','updated','unchanged'],true))
                 throw new \RuntimeException('Markdown material missing');
-            }
-            ConstructionInput::select(['source'=>$source],['source']);
+            $source=$state==='unchanged'?$this->same[$slot][0][1]:$this->before[$slot][0][1];
+            if (!is_string($source)) throw new \RuntimeException('Invalid document source');
             if ($import) {
                 if (base64_encode($source)!==($input['files']['ozmd_file']['base64']??null)) throw new \RuntimeException('Markdown import differs');
-                $input['files']['ozmd_file']['base64']=base64_encode($source);
-            } else {
-                if ($source!==$body['ozmd_source']) throw new \RuntimeException('Markdown editor did not accept source');
-                $body['ozmd_source']=$source;
-            }
+            } elseif ($state!=='unchanged') $body['ozmd_source']=$source;
         }
-        foreach ($body['acf']??[] as $key=>$unused) {
+        foreach ($selected['acf']??[] as $key=>$unused) {
             $name=array_search($key,$this->acfNames,true);
             if (!$name) throw new \RuntimeException('Unidentified ACF field');
-            $pair=$this->writePair("post:$id:$name");
-            if (!$pair || $pair[0]==='delete') throw new \RuntimeException('No confirmed ACF value');
-            $body['acf'][$key]=$pair[1];
+            $slot="post:$id:$name";
+            $state=$this->outcome($slot);
+            if ($state==='unchanged') continue;
+            if ($state==='unknown') throw new \RuntimeException('No confirmed ACF value');
+            $body['acf'][$key]=$state==='deleted'?'':$this->before[$slot][0][1];
         }
-        if (isset($body['wpmem_block'])) {
+        if (isset($selected['wpmem_block'])) {
             $pair=$this->writePair("post:$id:_wpmem_block");
-            if ($pair && $pair[0]!=='delete') $body['wpmem_block']=(string)$pair[1];
-            elseif (!$pair) unset($body['wpmem_block']);
+            if ($pair) {
+                $status=$pair[0]==='delete'?($this->defaults[$id]??null):$pair[1];
+                if (!in_array($status,[0,1,2,'0','1','2'],true)) throw new \RuntimeException('Unknown restriction status');
+                $body['wpmem_block']=(string)$status;
+            }
         }
         $input['body']=ConstructionInput::select($body,array_keys($body));
         return $input;
@@ -433,7 +444,7 @@ final class ConstructionCapture {
                     update_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_notice','incomplete',false);
                 // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
                 }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
-                return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore'],true)?($args[0]??null):null;
+                return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore','beforeMeta'],true)?($args[0]??null):null;
             }
         };
     }
@@ -451,7 +462,7 @@ final class ConstructionCapture {
         add_action('post_updated',function($id,$post){
             $body=$this->pendingInput['body']??[];
             if (($post->post_type==='tablepress_table' && isset($body['tablepress']))
-                || ((int)($body['post_ID']??0)===(int)$id && isset($body['acf']))) $this->markWrite('main');
+                || ((int)($body['post_ID']??0)===(int)$id && isset($this->selected['acf']))) $this->markWrite('main');
         },PHP_INT_MIN,2);
         add_action('profile_update',function($id){
             if ((int)($this->pendingInput['body']['user_id']??0)===(int)$id) $this->markWrite('main');
@@ -473,10 +484,7 @@ final class ConstructionCapture {
             if (!$update && $this->active && $this->pendingInput) $this->postInput(wp_unslash($data),0);
             return $data;
         },PHP_INT_MAX,4);
-        add_action('add_post_meta',function($id,$key,$value){$this->sourceEvent($id,$key,$value,false,'add');},PHP_INT_MAX,3);
-        add_action('added_post_meta',function($mid,$id,$key,$value){$this->sourceEvent($id,$key,$value,true,'add');},PHP_INT_MAX,4);
-        add_action('update_post_meta',function($mid,$id,$key,$value){$this->sourceEvent($id,$key,$value,false,'update');},PHP_INT_MAX,4);
-        add_action('updated_post_meta',function($mid,$id,$key,$value){$this->sourceEvent($id,$key,$value,true,'update');},PHP_INT_MAX,4);
+        add_filter('update_post_metadata',$this->guarded('beforeMeta'),PHP_INT_MAX,5);
         add_action('wp_after_insert_post',function($id,$p,$update,$before){
             // Block-theme styles/navigation belong to the prepared environment,
             // not this stream (classic nav_menu_item is covered separately).
@@ -521,7 +529,7 @@ final class ConstructionCapture {
         // values. Keep only submitted controls needed by the ordinary profile form.
         add_filter('update_user_metadata',function($check,$id,$key,$value){
             if ($check===null && $this->active && ($this->pendingInput['body']['action']??'')==='update'
-                && isset($this->pendingInput['body'][$key]) && in_array($key,['nickname','first_name','last_name','description'],true)) {
+                && isset($this->selected[$key]) && in_array($key,['nickname','first_name','last_name','description'],true)) {
                 $this->unchangedCandidates["user:$id:$key"][]=$value;
             }
             return $check;
@@ -716,9 +724,7 @@ final class ConstructionCapture {
             if($path==='post.php'&&isset($_POST[$field])&&(!is_string($_POST[$nonce]??null)||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST[$nonce])),$nonceAction)))return;
         }
         $memberFields=[];if(in_array($path,['user-new.php','user-edit.php'],true))foreach((array)get_option('wpmembers_fields',[]) as $f)if(is_array($f)&&isset($f[2],$f[3])&&array_key_exists($f[2],$_POST))$memberFields[$f[2]]=['type'=>$f[3]];
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- admin selects allowed route fields BEFORE unslashing, validates controls and original-material structure without changing original text.
-        $body=ConstructionInput::body($_POST,$operation,$memberFields,true);
-        $this->markdownExpected=$operation==='editpost'&&isset($body['ozmd_source'])?['id'=>(int)$postId,'source'=>$body['ozmd_source']]:null;
+        [$body,$this->selected]=ConstructionInput::intent($operation,$memberFields);
         $fileKeys=match($operation){'ozmd_import_document'=>['ozmd_file'],'acf_import'=>['acf_import_file'],default=>[]};
         $files=[];foreach(array_intersect_key($_FILES,array_flip($fileKeys)) as $key=>$f){if(is_array($f)&&is_string($f['name']??null)&&is_string($f['tmp_name']??null)&&($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])){
             if(filesize($f['tmp_name'])>5*1024*1024)throw new \RuntimeException('Construction upload exceeds supported limit');
@@ -727,8 +733,8 @@ final class ConstructionCapture {
             $bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \RuntimeException('Cannot read captured upload');
             $files[$key]=['name'=>$name,'base64'=>base64_encode($bytes)];
         }}
-        $memberFields=array_intersect_key($memberFields,$body);
-        $this->acfNames=[];$fields=[];if($operation==='editpost'&&isset($body['acf'])&&function_exists('acf_get_field'))foreach($body['acf'] as $key=>$unused){if(!ConstructionInput::fieldKey($key))throw new \RuntimeException('Invalid ACF field key');$field=acf_get_field($key);if($field)$this->acfNames[$field['name']]=$key;if($field)$fields[$key]=['key'=>$field['key'],'type'=>$field['type']];}
+        $memberFields=array_intersect_key($memberFields,$this->selected);
+        $this->acfNames=[];$fields=[];if($operation==='editpost'&&isset($this->selected['acf'])&&function_exists('acf_get_field'))foreach($this->selected['acf'] as $key=>$unused){if(!ConstructionInput::fieldKey($key))throw new \RuntimeException('Invalid ACF field key');$field=acf_get_field($key);if($field)$this->acfNames[$field['name']]=$key;if($field)$fields[$key]=['key'=>$field['key'],'type'=>$field['type']];}
         $nonceFields=[];foreach(['_wpnonce','_ajax_nonce','_wpnonce_create-user','_acf_nonce','ozmd_source_nonce','wpmem_block_meta_nonce'] as $key)if(array_key_exists($key,$_POST))$nonceFields[]=$key;
         $query=in_array($operation,['acf_import','update_settings','add_field','edit_field'],true)?['page'=>$page]:[];
         $this->kind='admin';$input=['actor'=>get_current_user_id(),'path'=>$path,'query'=>$query,'body'=>$body,'files'=>$files,'field_contracts'=>$fields,'member_fields'=>$memberFields,'nonce_fields'=>$nonceFields];
@@ -743,11 +749,9 @@ final class ConstructionCapture {
             if (empty($this->optionSame[$name])) return;
             $this->effect('option',['name'=>$name,'unchanged'=>true]);
         }
-        // A core post update/redirect is not proof that the Markdown handler
-        // accepted the source. Preserve an unresolved attempt on mismatch.
-        if($this->markdownExpected!==null){
-            $id=$this->markdownExpected['id'];
-            if(!$id||$this->confirmedSource($id)!==$this->markdownExpected['source'])return;
+        if (isset($this->selected['ozmd_source'])) {
+            $id=(int)($this->pendingInput['body']['post_ID']??0);
+            if ($this->outcome("post:$id:_ozmd_source")==='unknown') return;
         }
         // No success inferred from a 200 response. Saves without observed
         // effects or matching requested option values stay pending.
