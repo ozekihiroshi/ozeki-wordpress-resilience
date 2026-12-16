@@ -64,11 +64,12 @@ final class ConstructionAdmin {
             'interrupted'=>['Execution interrupted; continue with --resume and the same private worker directory','実行が中断しました。同じ非公開の作業ディレクトリを指定し --resume で継続してください'],
             'partial'=>['Reconstruction partly completed. Available content can be reviewed; unfinished items are listed below.','一部の再構築が完了しました。戻った資料は確認・利用できます。未完了の対象を下に表示します。'],
             'registered_pending_verification'=>['Registered; information verification remains incomplete','登録済み・情報の照合は未完了'],
-            'not_started'=>['No recorded operations','操作記録なし'], 'transfer_pending'=>['Local recording complete; transfer pending','ローカル記録済み・転送待ち'],
+            'not_started'=>['No recorded operations','操作記録なし'], 'recorded'=>['Operations recorded locally','操作記録あり'],
+            'transfer_running'=>['Transfer in progress or interrupted. Check the active transfer before retrying.','転送処理中または中断。再試行前に実行状況を確認してください。'],
             'gap'=>['Unrecorded change detected; preservation is incomplete','未記録の変更を検出・保全未完了'], 'outcome_unknown'=>['Operation outcome is unknown','操作結果が不明'],
             'unsupported'=>['An operation requires an additional recording contract','記録の契約が不足している操作あり'], 'record_error'=>['Record integrity could not be confirmed','記録の整合性を確認できません'],
             'writer_busy_or_interrupted'=>['Recording is running or was interrupted','記録処理が実行中、または中断しています'],
-            'initial_required'=>['Initial preservation required','初回保存が必要'], 'pending'=>['Transfer pending','転送待ち'], 'confirmed'=>['Confirmed in storage','保存先で確定済み'],
+            'initial_required'=>['Initial preservation required','初回保存が必要'], 'pending'=>['Transfer pending','転送待ち'], 'confirmed'=>['Current recorded range is confirmed in storage.','現在の記録範囲は保存先で確定しています。'],
             'destination_changed'=>['Storage destination differs','保存先が変更されています'], 'storage_not_ready'=>['Storage preparation required','保存先の準備が必要'],
             'not_requested'=>['Reconstruction not requested','再構築は未要求'], 'queued'=>['Waiting for the prepared local worker','準備済みローカル実行器の開始待ち'],
             'worker_contact_lost'=>['Worker contact lost. Continue unattempted work with --resume and the private worker directory. Unknown registrations are not repeated.','実行器との連絡が途絶えています。非公開の作業ディレクトリを指定し、--resume で未処理分を継続してください。結果不明の登録は繰り返しません。'],
@@ -136,10 +137,16 @@ final class ConstructionAdmin {
         }
         wp_safe_redirect(admin_url('tools.php?page=ozeki-construction'));exit;
     }
+    /** The activity log never decides the current storage status. */
+    public static function preservationText(array $status): string {
+        return SetupReadiness::text('Local journal: ','操作記録：').self::stateText($status['state'])
+            .' / '.SetupReadiness::text('Storage: ','保存先：').self::stateText($status['transfer']);
+    }
     public static function page(): void {
         self::authorize();$t=static fn($en,$ja)=>SetupReadiness::text($en,$ja);
         echo '<div class="wrap"><h1>'.esc_html($t('Construction preservation','構築記録の保全')).'</h1>';
-        $preflight=get_option(ConstructionPreflight::KEY,[]);
+        $source=((new Plugin())->config()['setup_role']??'source')==='source';
+        $preflight=$source?[]:get_option(ConstructionPreflight::KEY,[]);
         if(!empty($preflight['notices'])){
             echo '<h3>'.esc_html(SetupReadiness::text('Preparation notices — independent resources can continue','準備に関する通知 — 独立した対象は続行できます')).'</h3>';
             foreach($preflight['notices'] as $issue)echo '<p>'.esc_html($issue['target'].' — '.ConstructionPreflight::message($issue['reason']).' / '.ConstructionPreflight::message($issue['next_action'])).'</p>';
@@ -148,27 +155,33 @@ final class ConstructionAdmin {
             echo '<h2>'.esc_html($t('Not started — prepare these conditions and check again','未開始 — 以下を準備して再確認してください')).'</h2>';
             foreach($preflight['issues'] as $issue)echo '<p>'.esc_html($issue['target'].' — '.ConstructionPreflight::message($issue['reason']).' / '.ConstructionPreflight::message($issue['next_action'])).'</p>';
         }
-        echo '<p>'.esc_html($t('Local registration is not a confirmed preservation point. Unknown or unrecorded changes remain on hold.','通常登録の成功は保全の確定ではありません。結果不明・記録のない変更は保留します。')).'</p>';
-        try{$status=self::service()->status();}catch(\Throwable $e){$status=ConstructionJournal::status()+['transfer'=>'storage_not_ready'];}
-        echo '<p>'.esc_html(self::stateText($status['state'])).'</p><p>'.esc_html(self::stateText($status['transfer'])).'</p>';
-        echo '<p>'.esc_html($t('Storage confirmation is not proof of reconstructability. Check material scope and missing references below.','保存先での確定は再構築可能性の証明ではありません。素材の対象区分と参照不足を確認してください。')).'</p>';
-        $assessment=$status['material_assessment']??['state'=>'unassessed','items'=>[]];
-        $review=$status['reference_review']??['state'=>'unassessed'];
-        echo '<p>'.esc_html($t('Save-time reference check / additions / recheck: ','保存時の参照チェック・追加・再チェック： ').$review['state']).'</p>';
-        foreach($review['after']??[] as $target=>$reasons)if($reasons)echo '<p>'.esc_html($target.' — '.implode('; ',$reasons)).'</p>';
-        if(!empty($review['additions'])){
-            echo '<details><summary>'.esc_html($t('References acquired during preservation','保存時に追加取得した参照')).'</summary>';
-            foreach($review['additions'] as $addition)echo '<p>'.esc_html($addition['target'].' — '.$addition['method']).'</p>';
-            echo '</details>';
+        if($source){
+            echo '<p>'.esc_html($t('Local registration is not a confirmed preservation point. Unknown or unrecorded changes remain on hold.','通常登録の成功は保全の確定ではありません。結果不明・記録のない変更は保留します。')).'</p>';
+            try{$status=self::service()->status();}catch(\Throwable $e){$status=ConstructionJournal::status()+['transfer'=>'storage_not_ready'];}
+            echo '<p>'.esc_html(self::preservationText($status)).'</p>';
+            echo '<p>'.esc_html($t('Storage confirmation is not proof of reconstructability. Check material scope and missing references below.','保存先での確定は再構築可能性の証明ではありません。素材の対象区分と参照不足を確認してください。')).'</p>';
+            echo '<p>'.esc_html(RecordingState::recording()?$t('Protection is on.','保護は有効です。'):$t('Protection is off.','保護は無効です。')).'</p>';
+            if(isset($status['confirmed_through'])){
+                echo '<h3>'.esc_html($t('Checks at the last confirmed point','直近の確定時点での確認結果')).'</h3>';
+                $assessment=$status['material_assessment']??['state'=>'unassessed','items'=>[]];
+                $review=$status['reference_review']??['state'=>'unassessed'];
+                echo '<p>'.esc_html($t('Save-time reference check / additions / recheck: ','保存時の参照チェック・追加・再チェック： ').$review['state']).'</p>';
+                foreach($review['after']??[] as $target=>$reasons)if($reasons)echo '<p>'.esc_html($target.' — '.implode('; ',$reasons)).'</p>';
+                if(!empty($review['additions'])){
+                    echo '<details><summary>'.esc_html($t('References acquired during preservation','保存時に追加取得した参照')).'</summary>';
+                    foreach($review['additions'] as $addition)echo '<p>'.esc_html($addition['target'].' — '.$addition['method']).'</p>';
+                    echo '</details>';
+                }
+                $labels=['supported'=>['Material present; normal registration still needs verification','素材あり・通常登録の確認は別途必要'],'missing'=>['Required material or reference missing','必要素材・参照が不足'],'excluded'=>['Outside automatic application scope','自動適用の対象外'],'legacy_unavailable'=>['Legacy receipt: original registration input unavailable','旧受信記録：通常登録の入力原本なし'],'safety_review'=>['Application requires safety review','適用前の安全確認が必要']];
+                echo '<p>'.esc_html($assessment['state']==='complete'&&!empty($status['operation_contracts_complete'])?$t('Checks complete for the listed material types only; other adapters and successful reconstruction still require verification.','記載した対象種類の素材確認が完了しました。他のアダプターと再構築の成功は別途確認が必要です。'):$t('Material checks incomplete or not performed. Do not treat this as complete preservation for reconstruction.','素材確認が未完了または未実施です。再構築に必要な完全保存として扱わないでください。')).'</p>';
+                echo '<p>'.esc_html($t('Assessment scope: posts, pages, Markdown, attachments, Flamingo input availability, and CF7 settings.','今回の素材判定範囲：投稿・固定ページ・Markdown・添付・Flamingo入力の有無・CF7設定。')).'</p>';
+                foreach($assessment['items'] as $target=>$item)if($item['state']!=='supported')echo '<p>'.esc_html($target.' — '.$t(...($labels[$item['state']]??['Unknown','不明']))).' <code>'.esc_html(wp_json_encode($item['reasons']??[$item['reason']??''])).'</code></p>';
+            }
+            echo '<p>'.esc_html($t('Recorded operations / transferred through: ','記録した操作数／保存先へ転送済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??'—')).'</p>';
+            echo '<p>'.esc_html($t('Transferred records may include unknown outcomes. Transfer does not turn them into successful registrations.','転送済みの記録にも結果不明の操作を含む場合があります。転送によって登録成功に変わることはありません。')).'</p>';
         }
-        $labels=['supported'=>['Material present; normal registration still needs verification','素材あり・通常登録の確認は別途必要'],'missing'=>['Required material or reference missing','必要素材・参照が不足'],'excluded'=>['Outside automatic application scope','自動適用の対象外'],'legacy_unavailable'=>['Legacy receipt: original registration input unavailable','旧受信記録：通常登録の入力原本なし'],'safety_review'=>['Application requires safety review','適用前の安全確認が必要']];
-        echo '<p>'.esc_html($assessment['state']==='complete'&&!empty($status['operation_contracts_complete'])?$t('Checks complete for the listed material types only; other adapters and successful reconstruction still require verification.','記載した対象種類の素材確認が完了しました。他のアダプターと再構築の成功は別途確認が必要です。'):$t('Material checks incomplete or not performed. Do not treat this as complete preservation for reconstruction.','素材確認が未完了または未実施です。再構築に必要な完全保存として扱わないでください。')).'</p>';
-        echo '<p>'.esc_html($t('Assessment scope: posts, pages, Markdown, attachments, Flamingo input availability, and CF7 settings.','今回の素材判定範囲：投稿・固定ページ・Markdown・添付・Flamingo入力の有無・CF7設定。')).'</p>';
-        foreach($assessment['items'] as $target=>$item)if($item['state']!=='supported')echo '<p>'.esc_html($target.' — '.$t(...($labels[$item['state']]??['Unknown','不明']))).' <code>'.esc_html(wp_json_encode($item['reasons']??[$item['reason']??''])).'</code></p>';
-        echo '<p>'.esc_html($t('Recorded operations / transferred through: ','記録した操作数／保存先へ転送済み番号： ')).esc_html((string)($status['count']??'?').' / '.(string)($status['confirmed_through']??0)).'</p>';
-        echo '<p>'.esc_html($t('Transferred records may include unknown outcomes. Transfer does not turn them into successful registrations.','転送済みの記録にも結果不明の操作を含む場合があります。転送によって登録成功に変わることはありません。')).'</p>';
         $job=ConstructionJob::summary();
-        echo '<p>'.esc_html(self::stateText($job['state'])).'</p>';
+        if(!$source||$job['state']!=='not_requested')echo '<p>'.esc_html(self::stateText($job['state'])).'</p>';
         if(isset($job['counts'])){
             $n=$job['counts'];
             echo '<p>'.esc_html(sprintf(SetupReadiness::text('Operations: %d total / %d registered / %d verified / %d verification pending / %d outcome unknown / %d mismatches / %d verification errors','操作数：対象 %d / 登録済み %d / 照合一致 %d / 照合待ち %d / 結果不明 %d / 不一致 %d / 照合エラー %d'),$n['total'],$n['registered'],$n['verified'],$n['verification_pending'],$n['outcome_unknown'],$n['mismatch'],$n['verification_error'])).'</p>';
@@ -188,14 +201,12 @@ final class ConstructionAdmin {
             echo '</tbody></table></details>';
             if($job['state']==='partial')echo '<p>'.esc_html($t('Keep server access controls in place. Review recovered pages in WordPress, then resolve unfinished items. If starting again, retain this result and select the same confirmed point on a prepared private destination. No automatic publication or duplicate retry is performed.','サーバーの非公開制限を維持し、戻ったページをWordPressで確認してから未完了の対象を解決してください。やり直す場合はこの結果を控え、準備済みの非公開復旧先で同じ確定点を選びます。自動公開や重複再試行は行いません。')).'</p>';
         }
-        $saved=get_option(ConstructionPreservation::key(),null);
-        if(isset($saved['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($saved['commit'])).'</pre>';
+        if($source&&isset($status['commit']))echo '<p>'.esc_html($t('Confirmed reference (use only on a prepared separate destination):','確定記録の参照（準備した別の復旧先で使用）')).'</p><pre>'.esc_html(wp_json_encode($status['commit'])).'</pre>';
         $notice=get_option(ConstructionPreservation::key().'_notice');
         $attempts=ConstructionTransferAttempts::recent();
         ConstructionTransferAttempts::render($attempts);
-        if($notice==='incomplete'&&$attempts)echo '<p>'.esc_html($t('An earlier request has an incomplete notice. It is retained separately from the current transfer status above.','以前の要求に未完了通知があります。上の現在の転送状態とは別に保持しています。')).'</p>';
-        if($notice==='incomplete'&&!$attempts)echo '<p>'.esc_html($t('The request did not complete. Inspect local records, storage preparation and pending outcomes before retrying. No successful preservation is claimed.','処理は完了していません。記録・保存先の準備・結果不明の操作を確認してください。保全成功として扱いません。')).'</p>';
-        foreach(['initial'=>$t('Create initial preservation point','初回保存を作成'),'flush'=>$t('Confirm pending records in storage','未転送の記録を保存先で確定'),'new_stream'=>$t('Prepare a new initial save; retain earlier records','以前の記録を保全して、新しい初回保存を準備')] as $op=>$label){
+        if($notice==='incomplete')echo '<p>'.esc_html($t('An earlier request was incomplete. Check the current status before retrying.','以前の要求に未完了通知があります。再試行前に現在の状態を確認してください。')).'</p>';
+        if($source)foreach(['initial'=>$t('Create initial preservation point','初回保存を作成'),'flush'=>$t('Confirm pending records in storage','未転送の記録を保存先で確定'),'new_stream'=>$t('Prepare a new initial save; retain earlier records','以前の記録を保全して、新しい初回保存を準備')] as $op=>$label){
             echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('ozeki_resilience_construction');
             echo '<input type="hidden" name="action" value="ozeki_resilience_construction"><input type="hidden" name="operation" value="'.esc_attr($op).'">';
             if(in_array($op,['initial','new_stream'],true))echo '<label><input type="checkbox" name="trust_initial" value="1" required> '.esc_html($t('I trust this initial site and have paused editing.','初回保存の内容を確認し、編集を停止しました。')).'</label> ';
@@ -204,6 +215,10 @@ final class ConstructionAdmin {
         $reason=get_option(ConstructionPreservation::key().'_reason','');
         $reasons=['pause'=>['Pause editing and turn off protection in Storage and protection before preparing a new initial save. Existing records remain available.','新しい初回保存を準備する前に編集を止め、「保存先と保護」で保護をオフにしてください。既存の記録は保持されます。'],'software'=>['Install and activate the recorded supported plugin version separately, then retry preparation.','記録された対応プラグインの版を別途導入・有効化し、準備確認をやり直してください。'],'preparation'=>['Complete the destination preparation checklist before queueing.','予約前に復旧先の準備確認を完了してください。'],'existing'=>['A job already exists. Keep its evidence; use a new private destination to retry.','既存ジョブがあります。証跡を保持し、新しい非公開の復旧先でやり直してください。'],'material'=>['Material or application conditions are incomplete. Inspect the private preparation report; do not invent missing data.','素材または適用条件が不足しています。非公開の準備記録を確認し、不足を推測で補わないでください。'],'inspect'=>['Inspect private worker evidence and the selected original reference. No completion is claimed.','非公開の実行証跡と選択した原本参照を確認してください。完了として扱いません。']];
         if(isset($reasons[$reason]))echo '<p>'.esc_html($t(...$reasons[$reason])).'</p>';
+        if($source){
+            echo '<p>'.esc_html($t('Request reconstruction on a separate private site configured for recovery.','再構築は復旧用に設定した別の非公開サイトから要求してください。')).'</p></div>';
+            return;
+        }
         echo '<h2>'.esc_html($t('Destination preparation','復旧先の準備確認')).'</h2><p>'.esc_html($t('These are administrator confirmations, not an automatic firewall or IAM test. Confirm again after changes and within 24 hours before starting. The plugin never removes server access controls.','これは管理者による確認記録であり、ファイアウォールやIAMの自動検査ではありません。設定変更後、および開始前24時間以内に再確認してください。プラグインはサーバーのアクセス制限を解除しません。')).'</p>';
         echo '<p>'.esc_html(ConstructionPreparation::ready()?$t('Preparation confirmed for this administrator and destination.','この管理者と復旧先の準備確認は有効です。'):$t('Preparation incomplete, expired, or not a recovery-only destination.','準備未完了・期限切れ、または復旧専用の設定ではありません。')).'</p>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('ozeki_resilience_construction');

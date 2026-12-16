@@ -29,7 +29,14 @@ class Managed:
   self.action(site,'initial',trust_initial='1');s=self.state(site)
   self.configure(site,True)
   return {'cutoff':s['through'],'management_confirmed':True}
- def flush(self,site):self.action(site,'flush');return self.state(site)
+ def flush(self,site):
+  self.action(site,'flush')
+  state=self.state(site)
+  page=self.client(site).request('/wp-admin/tools.php?page=ozeki-construction')[0].decode()
+  assert 'Current recorded range is confirmed in storage.' in page or '現在の記録範囲は保存先で確定しています。' in page
+  assert 'transfer pending' not in page.lower() and '転送待ち' not in page
+  assert str(state['through'])+' / '+str(state['through']) in page
+  return state
  def reconstruct(self,source,target,state):
   self.configure(target,False,'recovery')
   local=self.b/('objects-'+str(time.time_ns()));local.mkdir(mode=0o700)

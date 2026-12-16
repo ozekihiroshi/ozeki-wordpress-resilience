@@ -16,6 +16,9 @@ class ConstructionMemory {
 $options=[];$memory=new ConstructionMemory();$store=new Store($memory,['bucket'=>'isolated','prefix'=>'new-stream/']);$s=new P($store,'storage-A');
 $files=['content.json'=>json_encode(['tables'=>['posts'=>[]]])];$manifest=['source_url'=>home_url()];
 check($s->status()['transfer']==='initial_required','Missing baseline hidden');
+update_option(P::key().'_lock','initial-test');
+check($s->status()['transfer']==='transfer_running','Initial transfer shown as missing');
+delete_option(P::key().'_lock');
 $first=$s->initial(fn()=>[$manifest,$files]);$originals=$memory->objects;
 check($s->status()['transfer']==='confirmed','Read-back not acknowledged');
 check(rejects(fn()=>$s->initial(fn()=>[$manifest,$files])),'Baseline replaced');
@@ -27,9 +30,20 @@ $memory->fail=false;$second=$s->flush();$after=$memory->objects;$again=$s->flush
 check($again['commit']===$second['commit']&&$memory->objects===$after,'Retry duplicated or changed objects');
 foreach($originals as $key=>$body)check($memory->objects[$key]===$body,'Original overwritten');
 check((new P($store,'storage-B'))->status()['transfer']==='destination_changed','Storage change hidden');
+$status=$s->status();
+check($status['state']==='recorded' && $status['transfer']==='confirmed','Local journal still reports pending after storage confirmation');
+check($status['confirmed_through']===1 && $status['commit']===$second['commit'],'Confirmed reference missing');
+check(!isset((new P($store,'storage-B'))->status()['commit']),'Foreign reference displayed');
+foreach (['through'=>2,'journal_sha256'=>str_repeat('0',64)] as $field=>$value) {
+    update_option(P::key(),[$field=>$value]+$second);
+    $bad=$s->status();
+    check($bad['transfer']==='record_error'&&!isset($bad['commit']),'Unverified reference shown as confirmed');
+}
+update_option(P::key(),$second);
 $observer=new ConstructionCapture();(new ReflectionMethod($observer,'effect'))->invoke($observer,'post',['id'=>19]);
 check($s->status()['state']==='gap','Unrecorded change hidden');
 $gapCommit=$s->flush();
+check($s->status()['state']==='gap' && $s->status()['transfer']==='confirmed','Transfer masked gap');
 check((new OzekiResilience\M1\ConstructionTransfer($store))->load($gapCommit['commit'])['interruptions']!==null,'Transfer hid preservation interruption');
 $before=$options;ConstructionAdmin::authorize();check($before===$options,'Authorization changed state');
 echo "PASS initial and daily confirmation through real Store with memory transport, outage/no acknowledgment, idempotent retry, original preservation, destination binding, unrecorded-change hold\n";
@@ -61,8 +75,10 @@ $s->initial(fn()=>[$manifest,$files]);
 $identity=['actor'=>7,'route'=>'/wp/v2/posts','method'=>'POST','body'=>[]];
 $n=O::start('rest',$identity);
 $prior=$s->flush();$snapshot=$memory->objects;
+check($s->status()['state']==='outcome_unknown' && $s->status()['transfer']==='confirmed','Transferred pending outcome reported as registered');
 $identity['body']=['title'=>'Confirmed after transfer'];
 O::finish($n,['response'=>['id'=>51]],true,$identity);
+check($s->status()['transfer']!=='confirmed','Late completion incorrectly included in earlier confirmation');
 $next=$s->flush();
 check($next['commit']!==$prior['commit'] && $s->status()['transfer']==='confirmed','Late owner material not transferred');
 foreach($snapshot as $key=>$body)check($memory->objects[$key]===$body,'Pending original overwritten');

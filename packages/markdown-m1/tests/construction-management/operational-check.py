@@ -14,6 +14,8 @@ def verify(run,wp,name,b):
    page=c.request('/wp-admin/tools.php?page=ozeki-construction')[0].decode()
    expected='管理者による確認記録' if locale=='ja' else 'administrator confirmations'
    assert needle in page and expected in page, {'locale':locale,'heading_found':needle in page,'attestation_found':expected in page}
+   assert 'Create initial preservation point' not in page and '初回保存を作成' not in page
+   assert 'Local journal:' not in page and '操作記録：' not in page
    checks[locale]=True
   # Crash simulation: stale contact must not unlock a job or claim completion.
   stale={**saved,'state':'running','heartbeat_at':1};stale.pop('result',None)

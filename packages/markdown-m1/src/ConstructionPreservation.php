@@ -95,16 +95,32 @@ final class ConstructionPreservation {
         if(isset($kit['effective_initial_references']))$files[ConstructionInitialReferences::PATH]=wp_json_encode($kit['effective_initial_references']);
         return ConstructionSourceAssessment::inspect($files,$kit['journal'],$kit['manifest']);
     }
+    /** One journal snapshot for both local counts and the acknowledged prefix. */
     public function status(): array {
-        $status=ConstructionJournal::status();
-        try{$s=$this->state();}catch(\Throwable $e){return $status+['transfer'=>'destination_changed'];}
-        $transfer=$s===null?'initial_required':'pending';
-        if($s!==null){
-            try{$j=ConstructionOperations::read();$p=$j;$p['entries']=array_slice($j['entries'],0,$s['through']);
-                if(ConstructionContract::hash($p)!==$s['journal_sha256'])$transfer='record_error';
-                elseif(count($j['entries'])===$s['through'])$transfer='confirmed';
-            }catch(\Throwable $e){$transfer='record_error';}
+        try{$journal=ConstructionOperations::read();}
+        catch(\Throwable $e){
+            return ['state'=>'record_error','count'=>null,'gap'=>get_option(ConstructionJournal::key().'_gap',null),'transfer'=>'record_error'];
         }
-        return $status+['transfer'=>$transfer,'confirmed_through'=>$s['through']??0,'confirmed_at'=>$s['confirmed_at']??null,'material_assessment'=>$s['material_assessment']??['state'=>'unassessed','items'=>[]],'reference_review'=>$s['reference_review']??['state'=>'unassessed'],'operation_contracts_complete'=>$s['operation_contracts_complete']??false];
+        $status=ConstructionJournal::status($journal);
+        try{$saved=$this->state();}
+        catch(\Throwable $e){return $status+['transfer'=>'destination_changed'];}
+        $busy=get_option(self::key().'_lock',null)!==null;
+        if($saved===null)return $status+['transfer'=>$busy?'transfer_running':'initial_required'];
+        $through=$saved['through']??null;
+        if(!is_int($through)||$through<0||$through>$status['count']||empty($saved['commit'])){
+            return $status+['transfer'=>'record_error'];
+        }
+        $prefix=$journal;
+        $prefix['entries']=array_slice($journal['entries'],0,$through);
+        if(ConstructionContract::hash($prefix)!==($saved['journal_sha256']??null)){
+            return $status+['transfer'=>'record_error'];
+        }
+        return $status+[
+            'transfer'=>$busy?'transfer_running':($through===$status['count']?'confirmed':'pending'),
+            'commit'=>$saved['commit'],'confirmed_through'=>$through,'confirmed_at'=>$saved['confirmed_at']??null,
+            'material_assessment'=>$saved['material_assessment']??['state'=>'unassessed','items'=>[]],
+            'reference_review'=>$saved['reference_review']??['state'=>'unassessed'],
+            'operation_contracts_complete'=>$saved['operation_contracts_complete']??false,
+        ];
     }
 }
