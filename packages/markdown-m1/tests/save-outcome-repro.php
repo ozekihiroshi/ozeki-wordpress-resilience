@@ -116,5 +116,16 @@ foreach (['0','1'] as $control) {
 }
 echo 'M4 deletion controls '.json_encode($observed)."\n";
 $results['M4']=$observed===['1','1'];
+// Same-value proof must belong to one user and one field at the owner decision.
+foreach ([[77,['Ada'],'Ada','unchanged'],[78,['Ada'],'Ada','unknown'],[77,['Other'],'Ada','unknown'],[77,['Ada','Ada'],'Ada','unknown']] as [$uid,$oldValues,$candidate,$expected]) {
+    $c=new Capture();
+    prop($c,'active',1);prop($c,'kind','admin');
+    prop($c,'pendingInput',['body'=>['action'=>'update','user_id'=>'77']]);
+    prop($c,'selected',['nickname'=>true]);
+    $GLOBALS['old']=['nickname'=>$oldValues];
+    check($c->beforeUserMeta(null,$uid,'nickname',$candidate,'')===null,'Changed owner filter');
+    $state=(new ReflectionMethod($c,'outcome'))->invoke($c,"user:$uid:nickname");
+    check($state===$expected,'Unproven member equality');
+}
 foreach ($results as $case=>$ok) echo ($ok?'PASS ':'FAIL ').$case."\n";
 exit(in_array(false,$results,true)?1:0);

@@ -13,10 +13,7 @@ final class AcfMaterials {
     public const DEFINITIONS_SCHEMA='owr-acf-definitions-1';
     public const SNAPSHOT_FORMAT='owr-separated-assets-acf-definitions-1';
     public const TYPES=['text','textarea','number','range','email','url','select','checkbox','radio','button_group','true_false','date_picker','date_time_picker','time_picker','color_picker'];
-    private array $dirty=[];
-    private bool $definitionsDirty=false;
     public static function enabled(): bool {return function_exists('acf_get_field_groups')&&!(defined('ACF_PRO')&&ACF_PRO)&&in_array(self::PLUGIN,(array)get_option('active_plugins'),true);}
-
 
     public static function capture(int $id): array {
         global $wpdb;
@@ -56,7 +53,6 @@ final class AcfMaterials {
             self::replay($data,Store::json(self::capture((int)$post['ID'])),['origin_id'=>(int)$post['ID']]);
     }
 
-
     public static function replay(array &$data,string $source,array $attributes): void {
         $v=json_decode($source,true,512,JSON_THROW_ON_ERROR);
         if(($v['schema']??'')===self::DEFINITIONS_SCHEMA){
@@ -75,7 +71,5 @@ final class AcfMaterials {
         $data['acf']['posts'][(string)$v['id']]=$v;
     }
     /** Prepare recognized definitions and values without touching the preserved state. */
-
-
 
 }

@@ -20,14 +20,6 @@ final class ConstructionJob {
     public const KEY='ozeki_resilience_construction_job_v1';
     public function __construct(private Store $store,private string $binding){}
     private function destination(): string {return hash('sha256',home_url());}
-    public static function requirePreparedSoftware(array $kit): void {
-        foreach($kit['manifest']['software_inventory']['plugins']??[] as $file=>$header){
-            if(!is_string($file)||!preg_match('~^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.php$~D',$file)||!is_string($header['version']??null))throw new \RuntimeException('Invalid prepared plugin requirement');
-            if(!in_array($file,(array)get_option('active_plugins'),true))throw new \RuntimeException(esc_html('Prepare and activate the recorded plugin before reconstruction: '.$file));
-            $data=get_file_data(WP_PLUGIN_DIR.'/'.$file,['Version'=>'Version']);
-            if(($data['Version']??'')!==$header['version'])throw new \RuntimeException(esc_html('Prepared plugin version differs: '.$file));
-        }
-    }
     private function read(): array {
         $s=get_option(self::KEY,null);
         if(!is_array($s)||($s['binding']??'')!==$this->binding||($s['destination']??'')!==$this->destination())throw new \RuntimeException('Reconstruction job destination/storage differs');

@@ -83,7 +83,7 @@ try {
     $before=$_POST;
     try {
         $input=['action'=>'update','user_id'=>(string)get_current_user_id(),'email'=>wp_get_current_user()->user_email,'nickname'=>'Fixture','display_name'=>"Name %20 A"];
-        $captured=Input::admin($input,'user-edit.php','',[]);
+        $captured=Input::body($input,'update',[]);
         foreach ([$input,$captured] as $registration) {
             $_POST=wp_slash($registration);
             $result=edit_user(get_current_user_id());

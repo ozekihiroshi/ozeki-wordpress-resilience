@@ -22,7 +22,7 @@ foreach([
     ['user-edit.php','',['action'=>'update','user_id'=>'9','email'=>'USER@example.test','url'=>'https://example.test/a?b=1&c=2','description'=>$raw,'display_name'=>$raw]],
     ['options-general.php','wpmem-settings',['wpmem_admin_a'=>'add_field','add_type'=>'textarea','add_name'=>$raw,'add_rows'=>'0','add_cols'=>'80','add_pattern'=>'[A-Z]+','add_terms_check_href'=>'https://example.test/?a=1&b=2']],
 ] as [$path,$page,$input]){
-    check(Input::admin($input+['secret'=>'exclude'],$path,$page,[])===$input,'Declared field material altered');
+    check(Input::body($input+['secret'=>'exclude'],Input::operation($path,$page,$input['action']??null,$input['wpmem_admin_a']??null,null),[])===$input,'Declared field material altered');
 }
 // REST owner failure after no writes vs after observed writes remain distinct.
 function get_post($id){return (object)['ID'=>$id,'post_type'=>'page','post_title'=>'Later unrelated title'];}

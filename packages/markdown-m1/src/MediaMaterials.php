@@ -11,11 +11,6 @@ final class MediaMaterials {
     public const SCHEMA='owr-media-access-1';
     public const OPTION='ozeki_resilience_media_hold';
     public const PENDING='ozeki_resilience_media_capture_pending';
-    private bool $dirty=false;
-    public static function scope(array $config): string {
-        return hash('sha256',serialize(array_intersect_key($config,array_flip(['bucket','prefix','region','owner']))));
-    }
-
     public static function validate(array $rules): array {
         foreach($rules as $path=>$rule){
             if(!is_string($path)||!BaselineMaterials::isInformationFile($path)||!is_array($rule)||array_keys($rule)!==['state']||!in_array($rule['state'],['public','held','unknown'],true))throw new \RuntimeException('Invalid media access contract.');
@@ -68,8 +63,5 @@ final class MediaMaterials {
         if($body===false||strlen($body)>32*1024*1024||!hash_equals($entry['sha256'],hash('sha256',$body)))throw new \RuntimeException('Held media integrity check failed.');
         return $body;
     }
-
-
-
 
 }

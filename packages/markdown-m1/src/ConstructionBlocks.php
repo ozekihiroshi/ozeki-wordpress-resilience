@@ -8,10 +8,6 @@ require_once __DIR__.'/PureReferenceClassifier.php';
 
 /** Classify only declared core attributes at capture time, never infer numeric IDs. */
 final class ConstructionBlocks {
-    public static function capture(string $text,array $path,array &$c): string {
-        [$state,$liveLookup]=ConstructionEmbeds::currentEvaluationContext();
-        return self::captureWithState($text,$path,$c,$state,$liveLookup);
-    }
     /** Pure block classifier against an explicit immutable point-in-time ReferenceState. */
     public static function captureWithState(string $text,array $path,array &$c,ReferenceState $state,?callable $liveLookup=null): string {
         $rest=$text;

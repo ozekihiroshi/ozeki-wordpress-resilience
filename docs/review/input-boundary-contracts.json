@@ -139,7 +139,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/AdminControl.php::read",
-      "sha256": "1599ff1717bec7587d347fe77455d660ce499395ee072bf29a9b30f17143c5cb",
+      "sha256": "c0f39f476a7ee45af7d35aa675f667152713aacf6583fd0552210e4545ab4271",
       "status": "reviewed",
       "purpose": "認証済み管理操作から固定制御値だけ取得し、サニタイズの変形を拒否。",
       "criteria": [
@@ -151,7 +151,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/AdminControl.php::read",
-          "sha256": "1599ff1717bec7587d347fe77455d660ce499395ee072bf29a9b30f17143c5cb"
+          "sha256": "c0f39f476a7ee45af7d35aa675f667152713aacf6583fd0552210e4545ab4271"
         },
         {
           "unit": "packages/markdown-m1/src/Plugin.php::action",
@@ -163,12 +163,14 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::@file",
-          "sha256": "ca38ef4e2f7e2063434907680092e0f92073f6ee68e31269374998d435f0f8ee"
+          "sha256": "12f37e9524e1daf5700588e1838fd0a50d30836c4da9f89f92ab71cd0fca37c7"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/admin-controls.php",
-        "packages/markdown-m1/tests/construction-input-boundary.php"
+        "packages/markdown-m1/tests/construction-input-boundary.php",
+        "packages/markdown-m1/tests/admin-intent-controls.php",
+        "packages/markdown-m1/tests/construction-follow/combined-operations.py"
       ]
     },
     {
@@ -699,7 +701,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::guarded",
-      "sha256": "b0989d51ecf2e99d1f82bd11089f22d27608445b394f5d3d1046514592ba0119",
+      "sha256": "9c2ace8711671fbb04bc8b7bcbe47eac55a46a5ba7a82b29eac8905960d583f2",
       "status": "reviewed",
       "purpose": "記録失敗のgap/通知を保持し、所有側の通常保存と後続独立記録を阻止しない。",
       "criteria": [
@@ -710,7 +712,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::guarded",
-          "sha256": "b0989d51ecf2e99d1f82bd11089f22d27608445b394f5d3d1046514592ba0119"
+          "sha256": "9c2ace8711671fbb04bc8b7bcbe47eac55a46a5ba7a82b29eac8905960d583f2"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionJournal.php::gap",
@@ -723,7 +725,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-      "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7",
+      "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f",
       "status": "reviewed",
       "purpose": "RESTはpermission後のdispatch、管理操作はnonce成功通知。ACF boolean sentinelは文字列入力扱いせず追加のaction/権限確認に接続。 認証済み操作内の書込み前後を対にし、受理された素材と通知順を区別。",
       "criteria": [
@@ -737,7 +739,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
+          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
         }
       ],
       "tests": [
@@ -915,7 +917,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-      "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4",
+      "sha256": "2b8ce516008324c4adefd9f8eae16ca828b101a7a9db5f54b6732de33e76271a",
       "status": "reviewed",
       "purpose": "認可と対象の一致を確認し、制御値と項目名を分離。通常取込みの実ファイルは別途検証。",
       "criteria": [
@@ -930,11 +932,11 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
+          "sha256": "2b8ce516008324c4adefd9f8eae16ca828b101a7a9db5f54b6732de33e76271a"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
-          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+          "sha256": "65417698a4102c30001c7cf79e850431552ba807162a251adcfb57d5b2a5937e"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedPost",
@@ -942,11 +944,11 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::beforeMeta",
-          "sha256": "af611d57059dbaf19bf2339b3a83fac32ef51436f4e737f1ef9139ebcdfb38bf"
+          "sha256": "9dba3db0b3f31f14f9c2e74ad2d982e2da9fdeafbf5f3b967cb17ae8399f3e2d"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::observeMeta",
-          "sha256": "54bc664fa7a4868dc6d274bb64cf524b80a39c2306312995b6045323d0027691"
+          "sha256": "21a2b524bc95061acd88c01af52c81d7f26a3450ed05bcfdfa7edbec3dca4feb"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::outcome",
@@ -955,6 +957,22 @@
         {
           "unit": "packages/markdown-m1/src/SaveOutcome.php::evaluate",
           "sha256": "128a83ff05ce135ea1a7ac1f484085adb538e6ff1d720c95240d92e58efd7591"
+        },
+        {
+          "unit": "packages/markdown-m1/src/AdminControl.php::read",
+          "sha256": "c0f39f476a7ee45af7d35aa675f667152713aacf6583fd0552210e4545ab4271"
+        },
+        {
+          "unit": "packages/markdown-m1/src/AdminControl.php::tableControl",
+          "sha256": "a38401423519bbed6ce304819dbf5ed88a91cc322647f3d00279396879447276"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::beforeUserMeta",
+          "sha256": "b622aab6ab89f3323fe8a71a7b8697f9dd6ee5b18c4ae866e2211628caa694f6"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::observeSame",
+          "sha256": "dd91c310c21f625bb8ab37fbc9c5b7e1dab6c3554d3eaa987eca18554fa871f1"
         }
       ],
       "tests": [
@@ -966,7 +984,8 @@
         "packages/markdown-m1/tests/construction-management/upload-continuation.py",
         "packages/markdown-m1/tests/construction-follow/combined-operations.py",
         "packages/markdown-m1/tests/save-outcome-repro.php",
-        "packages/markdown-m1/tests/save-outcome.php"
+        "packages/markdown-m1/tests/save-outcome.php",
+        "packages/markdown-m1/tests/admin-intent-controls.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -1227,62 +1246,6 @@
       "tests": [
         "packages/markdown-m1/tests/review-037-boundary.php"
       ]
-    },
-    {
-      "unit": "packages/markdown-m1/src/ConstructionInput.php::admin",
-      "sha256": "86b3676d44bb65532e4bb068bf1405ef6c96d9b10cc99b60966220837468221b",
-      "status": "reviewed",
-      "purpose": "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
-      "criteria": [
-        "R2",
-        "R3",
-        "R4",
-        "R5"
-      ],
-      "questions": [],
-      "evidence": [
-        {
-          "unit": "packages/markdown-m1/src/ConstructionInput.php::adminKeys",
-          "sha256": "c5a5413e897cf7aec0100827f5ef9179bd126114b103f42e789be85da8126ae9"
-        },
-        {
-          "unit": "packages/markdown-m1/src/ConstructionInput.php::select",
-          "sha256": "1f5e063412d32d52a61bdac17cbee45df100e2a6856714db8d1262ba86827257"
-        },
-        {
-          "unit": "packages/markdown-m1/src/ConstructionInput.php::values",
-          "sha256": "ed3e697b76f4197092c97da652ac1d0c3686e2ced0970d7cbc30afaefe8a13aa"
-        }
-      ],
-      "tests": [
-        "packages/markdown-m1/tests/review-037-boundary.php",
-        "packages/markdown-m1/tests/construction-input-boundary.php",
-        "packages/markdown-m1/tests/capture-completion-followup.php",
-        "packages/markdown-m1/tests/review-039-admin-fields.php"
-      ],
-      "assessment": {
-        "date": "2026-12-07",
-        "category": "確認不足",
-        "reason": "先にルート別許可キーとネストを限定。原文は非破壊のUTF-8/NUL/深さ/サイズ検査。固定actionとTable ID/ACF keyは検証。",
-        "limitation": "post_type/status/role/email/url等と項目定義の担当境界は下の6群に分解。全値サニタイズ済みとは言えない。",
-        "existing_tests": [
-          "packages/markdown-m1/tests/review-037-boundary.php",
-          "packages/markdown-m1/tests/construction-input-boundary.php"
-        ],
-        "result_records": "E1/E2",
-        "source_line": 37,
-        "method": "code-and-existing-records; no new test execution"
-      },
-      "followup": {
-        "record": "docs/review/boundary-followup-results-20261207.md",
-        "id": "U28",
-        "scope": "Evidence supplemented; remaining questions are NOT approved"
-      },
-      "reassessment_20261213": {
-        "category": "対応済み",
-        "reason": "共通のoperationとbodyに委譲。対象項目の選択・型検証は10操作164ケース。所有側の意味検証は下記各群で管理。",
-        "record": "remaining-input-review-0310.md"
-      }
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionPluginContract.php::describe",
@@ -1747,48 +1710,6 @@
       }
     },
     {
-      "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::recordedInputPlan",
-      "sha256": "a3107516eed355e956d211a8e80271707efab6ead4b0ee723b38a8535e944945",
-      "status": "reviewed",
-      "purpose": "hash/素材一致/後続変更を照合する独立reader。現行src/tools内に呼出しは検索で確認できない。",
-      "criteria": [
-        "R3",
-        "R5"
-      ],
-      "questions": [],
-      "evidence": [
-        {
-          "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::recordedInputPlan",
-          "sha256": "a3107516eed355e956d211a8e80271707efab6ead4b0ee723b38a8535e944945"
-        }
-      ],
-      "tests": [
-        "packages/markdown-m1/tests/receipt-reference-contract.php"
-      ],
-      "assessment": {
-        "date": "2026-12-07",
-        "category": "確認不足",
-        "reason": "hash/素材一致/後続変更を照合する独立reader。現行src/tools内に呼出しは検索で確認できない。",
-        "limitation": "歴史的形式の読取り関数。現行通常経路の試験合格をこの未呼出し経路の確認済みに流用しない。",
-        "existing_tests": [
-          "packages/markdown-m1/tests/receipt-reference-contract.php"
-        ],
-        "result_records": "E1",
-        "source_line": 85,
-        "method": "code-and-existing-records; no new test execution"
-      },
-      "followup": {
-        "record": "docs/review/boundary-followup-results-20261207.md",
-        "id": "U42",
-        "scope": "Evidence supplemented; remaining questions are NOT approved"
-      },
-      "reassessment_20261213": {
-        "category": "対応済み",
-        "reason": "製品内の呼出元なし。現行公開経路の判定対象外。再利用時には改めて評価する。",
-        "record": "remaining-input-review-0310.md"
-      }
-    },
-    {
       "unit": "packages/markdown-m1/src/FlamingoReconstruction.php::run",
       "sha256": "2706f175b34e733bac193c219abf738f423d4c0e6f269a9db4a8b37cdbb2d569",
       "status": "reviewed",
@@ -1824,49 +1745,6 @@
         "result_records": "E3/E4",
         "source_line": 107,
         "method": "code-and-existing-records; no new test execution"
-      }
-    },
-    {
-      "unit": "packages/markdown-m1/src/FormMaterials.php::receiptFieldRules",
-      "sha256": "eb5dcb54d26973c7f8f92e1fd7b3fd1e6cf9b780b809d63c565c25920a20a33a",
-      "status": "reviewed",
-      "purpose": "allowed_classes=falseとsanitize_key衝突検出は存在。通常src/toolsに呼出しが見当たらない。",
-      "criteria": [
-        "R3",
-        "R4",
-        "R5"
-      ],
-      "questions": [],
-      "evidence": [
-        {
-          "unit": "packages/markdown-m1/src/FormMaterials.php::receiptFieldRules",
-          "sha256": "eb5dcb54d26973c7f8f92e1fd7b3fd1e6cf9b780b809d63c565c25920a20a33a"
-        }
-      ],
-      "tests": [
-        "packages/markdown-m1/tests/receipt-reference-contract.php"
-      ],
-      "assessment": {
-        "date": "2026-12-07",
-        "category": "確認不足",
-        "reason": "allowed_classes=falseとsanitize_key衝突検出は存在。通常src/toolsに呼出しが見当たらない。",
-        "limitation": "未呼出し経路の残存目的と専用結果を確認する。現行initialPlanの別実装の合格で代用しない。",
-        "existing_tests": [
-          "packages/markdown-m1/tests/receipt-reference-contract.php"
-        ],
-        "result_records": "E1",
-        "source_line": 14,
-        "method": "code-and-existing-records; no new test execution"
-      },
-      "followup": {
-        "record": "docs/review/boundary-followup-results-20261207.md",
-        "id": "U44",
-        "scope": "Evidence supplemented; remaining questions are NOT approved"
-      },
-      "reassessment_20261213": {
-        "category": "対応済み",
-        "reason": "製品内の呼出元なし。現行公開経路の判定対象外。未使用関数自体の動作保証は含めない。",
-        "record": "remaining-input-review-0310.md"
       }
     },
     {
@@ -1994,7 +1872,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/AdminControl.php::read",
-          "sha256": "1599ff1717bec7587d347fe77455d660ce499395ee072bf29a9b30f17143c5cb"
+          "sha256": "c0f39f476a7ee45af7d35aa675f667152713aacf6583fd0552210e4545ab4271"
         },
         {
           "unit": "packages/markdown-m1/src/RecordingState.php::saveSettings",
@@ -2417,7 +2295,7 @@
     {
       "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
       "status": "reviewed",
-      "purpose": "Select route-specific fields before unslashing. Validate fields and retain original strings.",
+      "purpose": "受理済みの登録素材を操作別に検証する。管理画面の生入力やスラッシュ解除は扱わない。",
       "criteria": [
         "R2",
         "R3",
@@ -2427,13 +2305,13 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
-          "sha256": "8acd2b04981b15d54f374972035f1a78dfb1463a7a0c135e40fd81e993f13aaa"
+          "sha256": "7286a97abea21415f715ecf6d84a3df19a7a0f563ebf84a81fee708306b303bd"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "8acd2b04981b15d54f374972035f1a78dfb1463a7a0c135e40fd81e993f13aaa",
+      "sha256": "7286a97abea21415f715ecf6d84a3df19a7a0f563ebf84a81fee708306b303bd",
       "reassessment_20261213": {
         "category": "対応済み",
         "reason": "操作別の許可キーを抽出してからunslash。非対応キー・不正な入れ子・所有項目と会員項目の衝突を既存試験で照合。",
@@ -2598,11 +2476,11 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
+          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
+          "sha256": "2b8ce516008324c4adefd9f8eae16ca828b101a7a9db5f54b6732de33e76271a"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::writePair",
@@ -2616,7 +2494,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedAdmin",
-      "sha256": "d95cc183a769360e129bbae72753910010d20072fcfeeb213247a7121a854bc0",
+      "sha256": "db1a336cada691e99ab9a829334cd1be4a32a12e0b3e7477c926cadedcdcf6ca",
       "status": "reviewed",
       "purpose": "検証済み制御値と所有側の書込み結果から素材を構成。ACF取込み・定義・表IDも照合。",
       "criteria": [
@@ -2630,15 +2508,15 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedAdmin",
-          "sha256": "d95cc183a769360e129bbae72753910010d20072fcfeeb213247a7121a854bc0"
+          "sha256": "db1a336cada691e99ab9a829334cd1be4a32a12e0b3e7477c926cadedcdcf6ca"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
+          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
+          "sha256": "2b8ce516008324c4adefd9f8eae16ca828b101a7a9db5f54b6732de33e76271a"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::writePair",
@@ -2646,7 +2524,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
-          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+          "sha256": "65417698a4102c30001c7cf79e850431552ba807162a251adcfb57d5b2a5937e"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedPost",
@@ -2654,11 +2532,11 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::beforeMeta",
-          "sha256": "af611d57059dbaf19bf2339b3a83fac32ef51436f4e737f1ef9139ebcdfb38bf"
+          "sha256": "9dba3db0b3f31f14f9c2e74ad2d982e2da9fdeafbf5f3b967cb17ae8399f3e2d"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::observeMeta",
-          "sha256": "54bc664fa7a4868dc6d274bb64cf524b80a39c2306312995b6045323d0027691"
+          "sha256": "21a2b524bc95061acd88c01af52c81d7f26a3450ed05bcfdfa7edbec3dca4feb"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::outcome",
@@ -2673,7 +2551,8 @@
         "packages/markdown-m1/tests/construction-follow/combined-operations.py",
         "packages/markdown-m1/tests/construction-management/upload-continuation.py",
         "packages/markdown-m1/tests/save-outcome-repro.php",
-        "packages/markdown-m1/tests/save-outcome.php"
+        "packages/markdown-m1/tests/save-outcome.php",
+        "packages/markdown-m1/tests/admin-intent-controls.php"
       ]
     },
     {
@@ -2691,17 +2570,57 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
-          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+          "sha256": "65417698a4102c30001c7cf79e850431552ba807162a251adcfb57d5b2a5937e"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::validateField",
           "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824"
+        },
+        {
+          "unit": "packages/markdown-m1/src/AdminControl.php::read",
+          "sha256": "c0f39f476a7ee45af7d35aa675f667152713aacf6583fd0552210e4545ab4271"
+        },
+        {
+          "unit": "packages/markdown-m1/src/AdminControl.php::tableControl",
+          "sha256": "a38401423519bbed6ce304819dbf5ed88a91cc322647f3d00279396879447276"
         }
       ],
       "tests": [
-        "packages/markdown-m1/tests/save-outcome-repro.php"
+        "packages/markdown-m1/tests/save-outcome-repro.php",
+        "packages/markdown-m1/tests/admin-intent-controls.php",
+        "packages/markdown-m1/tests/construction-follow/combined-operations.py",
+        "packages/markdown-m1/tests/review-039-admin-fields.php",
+        "packages/markdown-m1/tests/construction-input-boundary.php"
       ],
-      "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+      "sha256": "65417698a4102c30001c7cf79e850431552ba807162a251adcfb57d5b2a5937e"
+    },
+    {
+      "unit": "packages/markdown-m1/src/AdminControl.php::tableControl",
+      "status": "reviewed",
+      "purpose": "表IDと取込み制御の許可キーだけを文字列として読み、標準サニタイズで変形する入力を拒否。セル本文は取得しない。",
+      "criteria": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/AdminControl.php::tableControl",
+          "sha256": "a38401423519bbed6ce304819dbf5ed88a91cc322647f3d00279396879447276"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
+          "sha256": "65417698a4102c30001c7cf79e850431552ba807162a251adcfb57d5b2a5937e"
+        }
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/admin-intent-controls.php",
+        "packages/markdown-m1/tests/construction-follow/combined-operations.py"
+      ],
+      "sha256": "a38401423519bbed6ce304819dbf5ed88a91cc322647f3d00279396879447276"
     }
   ],
   "fields": {
@@ -2926,9 +2845,9 @@
     ]
   },
   "test_sha256": {
-    "packages/markdown-m1/tests/review-037-boundary.php": "88d0ecaee8ec753ab57831394b70d6c7547279f10c8e3fa06ac79428063e5d82",
+    "packages/markdown-m1/tests/review-037-boundary.php": "206037c7c522586593cf6a7d3ddf0cee34a7c3b2498d20026ba353b182355b15",
     "packages/markdown-m1/tests/admin-controls.php": "466343a1254d7dc0946701ac9691f162b9108bf4c236907f457abc88c0350e82",
-    "packages/markdown-m1/tests/construction-input-boundary.php": "d5969ee278d5aea96983a8654186fce87eec0f12022ba55c6a7bcf1de43be64f",
+    "packages/markdown-m1/tests/construction-input-boundary.php": "ba0ddef3d8c570d1496e8e045c5c8ce61c7436615373c7d20241e1987dd2fd1e",
     "packages/markdown-m1/tests/construction-preparation.php": "d58857482cdda33773d897b4a8f04f41c05850a1caaba3a5d86f134aeac4d3aa",
     "packages/markdown-m1/tests/construction-safety.php": "fa18e4ebd705b468227da2d9d84cce1a95a5c60e6da65a2ccd995d67c6408536",
     "packages/markdown-m1/tests/protection-settings.php": "1bb4d7c0fc27e21c0e7d1e39cb164f026a3a86c6efe7238c2ea64d65fb98db16",
@@ -2948,7 +2867,7 @@
     "packages/markdown-m1/tests/construction-recording-boundary.php": "7011e65798e5f7dbc03fd378ddc3ef5572c542953f660244f359462250881b49",
     "packages/markdown-m1/tests/construction-receipt-boundary.php": "41c48e8580efc0bc258d2db2be37d6462db08b54f0f366472c2ecc410b2d873e",
     "packages/markdown-m1/tests/construction-acf-notices.py": "413cd53915bdf3a41804496112283941bd7f42de9ee57d0eaef82d9303849841",
-    "packages/markdown-m1/tests/construction-live-input-boundary.php": "16629f0c32cf40b9b78d0a4c38976a10c27fe9d04ec5312571b25fadefd35c98",
+    "packages/markdown-m1/tests/construction-live-input-boundary.php": "37169e375912b1b10c48c125f48c2d5490d98606f14a4c28f1f011779a09e7cd",
     "packages/markdown-m1/tests/receipt-reference-contract.php": "c5b834937296be8baf464550c8097b8e8350e8daff0f324f2b7641bb1430d7e5",
     "packages/markdown-m1/tests/cf7-settings-parity.py": "9feeef3691c8c559936248dc093a5324630e6b63550afecfe0d561e5eeae3013",
     "packages/markdown-m1/tests/construction-shipping.py": "a1ef5ef7a27da358ba9dfebdd22289e36a60ae07fdaede94a2071ab5fe44a9de",
@@ -2958,28 +2877,29 @@
     "packages/markdown-m1/tests/construction-plugin-contract.php": "e8419f916a700fed2fa84aad28b95ac1492de29032d83574caef8e877e1636a0",
     "packages/markdown-m1/tests/construction-ordinary-content.php": "a21822daab98b0934c53c6e7adb2546531d1a907da1d0791cf116b65e4cdaa51",
     "packages/markdown-m1/tests/construction-results.php": "81457e4fec3a8515f60e3069129887fa17f3aa0eb94dd3f32ad1ce2940106fbd",
-    "packages/markdown-m1/tests/construction-reference-review.php": "ec8ee2b4ca7c2f82adbddeb6727f7ed8de7c36e67730bd734a8789d4b4a6e31c",
+    "packages/markdown-m1/tests/construction-reference-review.php": "755f21437680f5239fb9e899b35ff0d6e25bb78f80503667b7a1172c54c60a66",
     "packages/markdown-m1/tests/construction-source-patterns.php": "2f8cc579710e7f79de9d7e8615dfa4ef3c5e804195b40a74131529a1eb124276",
     "packages/markdown-m1/tests/member-reference-contract.php": "f35a4daf6f7f0f46d133efb62f03a3fa26de5cc38cd294a1945644caec79fd3f",
     "packages/markdown-m1/tests/current-reference-contract.php": "7072e9022f2db6af7509d5d6ad56c8894d6b3151d289020a2b7dce1fefea1302",
     "packages/markdown-m1/tests/construction-continuation.php": "630347c429148ac2a7ec20ebdc2847811f93597c91fbbaaf6af00ad33706d263",
     "packages/markdown-m1/tests/construction-transfer-attempts.php": "c9045a8013c496782807e77b37a4af9e77f85a4d46f3aab6c6de103cc8015d73",
-    "packages/markdown-m1/tests/construction-dependencies.php": "efb6fe2e1e65fcf28e6f0fccb0401d388130a2759cc837fcbb98446ed3af2bde",
+    "packages/markdown-m1/tests/construction-dependencies.php": "4d243cfbf7f43139262606a79c6e3d9fd4638ea6034964a6a48fb564675562ac",
     "packages/markdown-m1/tests/pure-url-boundary.php": "257e502fc7b9568fa4e3d81f816931940787ef34dcaaed200e777b9adbb88f7c",
     "packages/markdown-m1/tests/recording-state.php": "e36a55115da43af4f59b947d6bc8c5ed478d0c33ea3875d3d0c7a55f342f5bc6",
     "packages/markdown-m1/tests/material-boundary-followup.php": "5782c2c7d8d9dd05e0a10a2fd8a6344b732dd1734b8aa83c4e447ad1ba28cbb7",
     "packages/markdown-m1/tests/construction-plan-preparation.php": "f768ec52f0cca4c8c36acd25f40ac2d36692defe1dfd02f9aafa996e9bfc6e5a",
-    "packages/markdown-m1/tests/capture-completion-followup.php": "b20adeaa1bb413d89b66a0cadce31924942406c2ea0531aee43835e92cfe79cc",
+    "packages/markdown-m1/tests/capture-completion-followup.php": "99fbb82aeb65551ac0e0e665ee5a2ba182c21e80933762403542b8575c81abf4",
     "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
-    "packages/markdown-m1/tests/review-039-admin-fields.php": "b8e7aedc75942c8ccce60775de126eec42e94fc90568f902aa64c1ef0ae69e61",
+    "packages/markdown-m1/tests/review-039-admin-fields.php": "0166e3ba5443c458b89f174cbdf26c8df3a539e476356cf1d32e01b27447ba72",
     "packages/markdown-m1/tests/construction-opaque-source.php": "d538821725982973115d020c23b60b2864ad55be6d25a21cf44fe00769728281",
     "packages/markdown-m1/tests/rest-controls-followup.php": "0c8970081d276f530eca54efad63a10f7f993470a4764f5972196ecab3aab23a",
-    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "ed41681b707d5bac9dc84ce11528972ccd0081b00e7d4867a0e97ec19211d7c5",
+    "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "e86e9ee1cf559158d4e76571bee7bf16d34d282ce9d06509c545c31a39f63047",
     "packages/markdown-m1/tests/construction-management/upload-continuation.py": "f7f05628c04698921598d1e1e98ff5a4d0e46a088e79202907c9df4236e37c81",
-    "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php": "6281c909a0e7a76bd7652143d15510609b85cab53a3f609b8d7a1f28b5510514",
-    "packages/markdown-m1/tests/construction-follow/combined-operations.py": "047789f5ef3d03ae51c800fdf0bd11fdea2b3b13f827b14ae60a249d74320208",
-    "packages/markdown-m1/tests/save-outcome-repro.php": "cc20ade6f42104678095c70bade6cb881b0304c716d6f072aaca079a87f35a1a",
-    "packages/markdown-m1/tests/save-outcome.php": "1b23f80b7204b6dd5673af9d356153ef04608c18f2e5aa5dc545d9b7c9f89c33"
+    "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php": "2ad79af35ca3093a26b11e3a2ca031f0c3b5d0095945f0d62ab878f6de200e57",
+    "packages/markdown-m1/tests/construction-follow/combined-operations.py": "887131aa4f8097c9641d6aa7eb4978bb87f448ce9a1d095ab58741eb658164e0",
+    "packages/markdown-m1/tests/save-outcome-repro.php": "0ad5b27b8e52e02d6512b0d5ee6208d5ab3f9206467c539db507c487d99e14aa",
+    "packages/markdown-m1/tests/save-outcome.php": "1b23f80b7204b6dd5673af9d356153ef04608c18f2e5aa5dc545d9b7c9f89c33",
+    "packages/markdown-m1/tests/admin-intent-controls.php": "ac5d981d94f460e45de45d8fd0d222326837c2ef1523ed995e4b1b6fa0a59793"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

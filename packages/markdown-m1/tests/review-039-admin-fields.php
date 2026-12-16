@@ -39,25 +39,28 @@ $total=0;
 foreach($cases as [$path,$page,$sample]){
     $op=Input::operation($path,$page,$sample['action']??null,$sample['wpmem_admin_a']??null,$sample['import_type']??null);
     check($op!=='','Missing operation');
-    check(Input::body($slash($sample),$op,$types,true)===$sample,'Value changed for '.$op);
+    $_POST=$slash($sample);
+    [$controls,$selected]=Input::intent($op,$types);
+    check(!array_diff_key($sample,$selected),'Selection lost for '.$op);
+    check(Input::body($sample,$op,$types)===$sample,'Value changed for '.$op);
     foreach($sample as $key=>$value){
         $nested=in_array($key,['import','tablepress'],true)?array_keys($value):[null];
         foreach($nested as $sub){
             $invalid=$sample;
             if($sub===null)$invalid[$key]=$key==='acf'?'wrong shape':['unexpected'=>'shape'];
             else $invalid[$key][$sub]=$sub==='number'?'wrong shape':['unexpected'=>'shape'];
-            check(rejects(fn()=>Input::body($invalid,$op,$types,false)),'Wrong type accepted for '.$op.'.'.$key.'.'.$sub);
+            check(rejects(fn()=>Input::body($invalid,$op,$types)),'Wrong type accepted for '.$op.'.'.$key.'.'.$sub);
             $total++;
         }
     }
 }
 foreach (['acf','import','tablepress','import_type','wpmem_admin_a'] as $name) {
     $sample=[$name=>$raw];
-    check(Input::body($sample,'update',[$name=>['type'=>'textarea']],false)===$sample,'Owner field collision: '.$name);
+    check(Input::body($sample,'update',[$name=>['type'=>'textarea']])===$sample,'Owner field collision: '.$name);
 }
 foreach (['acf','tablepress','import'] as $name) {
     $op=match($name){'acf'=>'editpost','tablepress'=>'tablepress_save_table','import'=>'tablepress_import'};
-    check(rejects(fn()=>Input::body([$name=>null],$op,[],false)),'Null container accepted');
+    check(rejects(fn()=>Input::body([$name=>null],$op,[])),'Null container accepted');
 }
 foreach(['/wp-admin/../options-general.php','../post.php','/other/wp-admin/post.php'] as $bad)check(Input::adminScript($bad,'/wp-admin/')==='','Invalid path');
 check(Input::adminScript('/site/wp-admin/post.php','/site/wp-admin/')==='post.php','Subdirectory route lost');

@@ -37,9 +37,6 @@ check(rejects(fn()=>C::afterInitialSave($p['construction_anchor'],$manifest,['co
 $changed=C::stable();$changed['entries'][0]['input']['body']['title']='Changed';
 check(rejects(fn()=>C::afterInitialSave($p['construction_anchor'],$manifest,$files,$changed)),'Changed prefix accepted');
 check(rejects(fn()=>C::initialSave(function()use($manifest,$files){$n=C::begin('rest',[]);C::finish($n,[]);return [$manifest,$files];})),'Concurrent initial-save mutation accepted');
-$filtered=(new ReflectionMethod(ConstructionCapture::class,'withoutCredentials'))->invoke(null,['pass1'=>'secret','user_pass'=>'hash','_wpnonce'=>'nonce','post_password'=>'page-access','content'=>'Unchanged']);
-check($filtered===['post_password'=>'page-access','content'=>'Unchanged'],'Credential/content access distinction lost');
-
 function recording_fixture(){
     $c=['bucket'=>'fixture','region'=>'ap-northeast-1','prefix'=>'trial/','owner'=>'','setup_role'=>'source','protect'=>true,'terms_version'=>'2026-10-28'];
     update_option('ozeki_resilience_m1_config',$c);

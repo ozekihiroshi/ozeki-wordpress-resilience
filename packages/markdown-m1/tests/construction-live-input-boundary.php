@@ -39,7 +39,7 @@ try{
  parse_str(wp_parse_url($acfUrl,PHP_URL_QUERY),$query);
  if(($query['page']??null)!=='acf-tools')throw new RuntimeException('Wrong ACF page');
  $url='example.org/style.css';
- $args=OzekiResilience\M1\ConstructionInput::body(['wpmem_settings_cssurl'=>$url],'update_settings',[],false);
+ $args=OzekiResilience\M1\ConstructionInput::body(['wpmem_settings_cssurl'=>$url],'update_settings',[]);
  if($args['wpmem_settings_cssurl']!==$url||esc_url_raw($args['wpmem_settings_cssurl'])!=='http://'.$url)throw new RuntimeException('Owner URL normalization differs');
  echo 'PASS installed WP-Members and ACF '.acf_get_setting('version').' form targets and scheme-less CSS URL normalization'.PHP_EOL;
  // Real WordPress sanitizer, plus the installed owner's ID implementation.

@@ -1,4 +1,6 @@
 [
+  ["php", "admin-intent-controls.php"],
+  ["php", "flamingo-initial-contract.php"],
   ["php", "save-outcome.php"],
   ["php", "save-outcome-repro.php"],
   ["python3", "-B", "construction-follow/table-operation-start.py"],

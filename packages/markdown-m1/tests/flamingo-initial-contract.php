@@ -22,7 +22,7 @@ $d=['tables'=>['posts'=>[
  'term_relationships'=>[['object_id'=>80,'term_taxonomy_id'=>9]]]];
 foreach($values as $k=>$v)$d['tables']['postmeta'][]=['post_id'=>80,'meta_key'=>$k,'meta_value'=>is_array($v)?serialize($v):$v];
 $files=['content.json'=>wp_json_encode($d)];$before=$files;
-$p=F::plan($manifest,$files);$r=$p['receipts'][0];
+$p=F::initialPlan($manifest,$files);$r=$p['receipts'][0];
 must(!$p['held']&&count($p['receipts'])===1,'Initial state incorrectly requires later inputs');
 must($files===$before,'Original changed');
 must($r['registration_basis']==='initial-state'&&$r['form_origin_id']===75,'Initial basis/channel lost');

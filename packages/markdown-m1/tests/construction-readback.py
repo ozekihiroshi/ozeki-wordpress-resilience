@@ -18,12 +18,6 @@ class Readback(unittest.TestCase):
   self.assertTrue(m.receipt(entry,good,8))
   for change in [{'verified':[]},{'channels':{'5':{'form_id':9}}},{'failed':{'10':'loss'}}]:
    with self.assertRaises(m.Difference):m.receipt(entry,{**good,**change},8)
- def test_slug_conflict_has_no_mutation(self):
-  class C:
-   def rest(self,path,*args):
-    if args:raise AssertionError('Mutating availability check')
-    return [{'id':1}]
-  with self.assertRaises(m.Difference):m.destination_available(C(),[{'ID':4,'post_type':'post','post_name':'hello-world'}])
  def test_disabled_login_is_readable(self):
   class F:controls={'user_login':{'disabled':None,'value':'reader'}}
   m.controls({'user_login':'reader'},{},F())

@@ -10,11 +10,6 @@ final class ReceiptMaterials {
     public const PREFIX='ozeki_resilience_receipt_input_';
     public const RELATION_PREFIX='ozeki_resilience_receipt_relation_';
     public const RELATION_SCHEMA='owr-flamingo-relationships-1';
-    private ?string $active=null;
-
-
-
-
 
     public static function result(int $id): array {
         $m=new \Flamingo_Inbound_Message($id);$r=[];
@@ -22,15 +17,12 @@ final class ReceiptMaterials {
         $r['received_gmt']=get_post($id)->post_date_gmt;$r['posted_data_hash']=get_post_meta($id,'_hash',true);return $r;
     }
 
-
-
     public static function all(): array {
         global $wpdb;$out=[];
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only inventory of fixed tables/keys; a fresh preservation/diagnostic snapshot must not use a stale query cache.
         $keys=$wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",$wpdb->esc_like(self::PREFIX).'%'));
         foreach($keys as $k){$r=get_option($k);if(is_array($r))$out[]=$r;}return $out;
     }
-
 
     /** Record normal registration outputs in our own ledger, never CF7 metadata. */
     public static function relate(int $receipt,int $form,int $channel): void {

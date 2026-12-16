@@ -37,7 +37,10 @@ check($selected===['content'=>$raw,'password'=>'content-password'],'Original or 
 check(OzekiResilience\M1\ConstructionInput::rest(['name'=>'Category','parent'=>4,'secret'=>'omit'],'/wp/v2/categories')===['name'=>'Category','parent'=>4],'Category input lost');
 check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>"bad\0text"],['content'])),'NUL accepted');
 check(rejects(fn()=>OzekiResilience\M1\ConstructionInput::select(['content'=>new stdClass()],['content'])),'Object accepted');
-$member=OzekiResilience\M1\ConstructionInput::admin(['action'=>'createuser','email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'user-new.php','',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
+$_POST=['action'=>'editpost','pass1'=>'secret','user_pass'=>'hash','_wpnonce'=>'nonce','post_password'=>'page-access','content'=>'Unchanged'];
+[$controls,$selected]=OzekiResilience\M1\ConstructionInput::intent('editpost',[]);
+check($controls===['action'=>'editpost'] && !array_intersect(['pass1','user_pass','_wpnonce'],array_keys($selected)) && isset($selected['post_password'],$selected['content']),'Credential/content access distinction lost');
+$member=OzekiResilience\M1\ConstructionInput::body(['action'=>'createuser','email'=>'member@example.test','pass1'=>'private','custom_pass'=>'private','department'=>'Power'],'createuser',['pass1'=>['type'=>'text'],'custom_pass'=>['type'=>'password'],'department'=>['type'=>'text']]);
 check($member===['action'=>'createuser','email'=>'member@example.test','department'=>'Power'],'Member password recorded or ordinary field lost');
 $options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/post.php';$_POST=['action'=>'editpost','post_ID'=>77,'ozmd_source'=>$raw,'ozmd_source_nonce'=>'invalid'];
 (new Capture())->adminBefore('update-post_77',1);check(O::read()['entries']===[],'Core nonce authorized invalid metabox nonce');

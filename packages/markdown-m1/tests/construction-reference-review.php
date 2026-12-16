@@ -112,28 +112,28 @@ check($followed['arguments']['content']==='<a href="https://target.invalid/core/
 echo "PASS initial and daily navigation use the same saved reference kind\n";
 
 // Recheck only captured source input. Never suppress another incomplete reason.
-$extend=new ReflectionMethod(R::class,'extend');
+use OzekiResilience\M1\ReferenceState;
 foreach(['','new API key',null,[],0] as $value){
     $c=['endpoint'=>'members.profile','arguments'=>['body'=>['new_application_password_name'=>$value]],'coverage'=>'incomplete','reasons'=>['Unclassified input field: new_application_password_name']];
-    $next=$extend->invoke(null,$c,[]);
+    $next=R::extendWithState($c,new ReferenceState(home_url()));
     check(($next['coverage']==='complete')===($value===''),'Application credential boundary widened');
     check($next['arguments']===$c['arguments'],'Profile source input altered');
 }
 $c['arguments']['body']['new_application_password_name']='';$c['reasons'][]='Unclassified input field: custom';
-check($extend->invoke(null,$c,[])['coverage']==='incomplete','Other profile input silently accepted');
+check(R::extendWithState($c,new ReferenceState(home_url()))['coverage']==='incomplete','Other profile input silently accepted');
 $c=['endpoint'=>'/contact-form-7/v1/contact-forms','arguments'=>['additional_settings'=>'flamingo_subject: "Technical inquiry"'],'coverage'=>'incomplete','reasons'=>['safety:form_setting_requires_review']];
-$next=$extend->invoke(null,$c,[]);check($next['coverage']==='complete'&&$next['arguments']===$c['arguments'],'Literal form input not rechecked unchanged');
+$next=R::extendWithState($c,new ReferenceState(home_url()));check($next['coverage']==='complete'&&$next['arguments']===$c['arguments'],'Literal form input not rechecked unchanged');
 echo "PASS unchanged input review, empty profile control and nonempty credential refusal\n";
 $url='https://fixture.invalid/?page_id=8';
 $c=['endpoint'=>'members.settings','arguments'=>['body'=>['wpmem_admin_a'=>'update_settings','wpmem_settings_logpage'=>'8','wpmem_settings_logurl'=>$url]],'spans'=>[],'coverage'=>'incomplete','reasons'=>['Member URL requires a source URL contract: logurl']];
 foreach([['type'=>'post-url','id'=>8],['type'=>'post-url','id'=>9],null] as $ref){
- $next=$extend->invoke(null,$c,['links'=>$ref?[$url=>$ref]:[]]);
+ $next=R::extendWithState($c,new ReferenceState(home_url(),links:$ref?[$url=>$ref]:[]));
  check(($next['coverage']==='complete')===($ref!==null&&$ref['id']===8),'Member page URL reference inferred or mismatched');
  check($next['arguments']===$c['arguments'],'Member settings input changed');
  if($next['coverage']==='complete')check($next['spans'][0]['literal']===$url&&$next['spans'][0]['id']===8,'Paired URL not recorded');
 }
 echo "PASS paired member page URLs require exact preceding source reference; original unchanged\n";
-$next=$extend->invoke(null,$c,['links'=>[$url=>['type'=>'post-url','id'=>8]]]);
+$next=R::extendWithState($c,new ReferenceState(home_url(),links:[$url=>['type'=>'post-url','id'=>8]]));
 $next['target']=null;$next['references']=[['path'=>['body','wpmem_settings_logpage'],'type'=>'post','id'=>8]];
 $args=(new ReflectionMethod(F::class,'arguments'))->invoke(null,$next,['post:8'=>108,'post-url:8'=>'https://target.invalid/?page_id=108'],0);
 check($args['arguments']['body']['wpmem_settings_logpage']===108&&$args['arguments']['body']['wpmem_settings_logurl']==='https://target.invalid/?page_id=108','Generic recorded reference following differs');

@@ -36,3 +36,10 @@ The separate `protection-settings-live.php` runs through actual settings actions
 - `docs/proposals/single-path-fixed-sites-s3-20261203.md`: existing test-web → actual S3 → existing backup-web, 20 confirmed source operations, 24/24 registrations and comparisons, normal member use/admin resave.
 
 Neither entry is a claim of comprehensive browser-JavaScript or version-matrix coverage. Optional partial-result diagnostics in the simulation never turn an incomplete main scenario into a pass. Main-branch merge is not publication approval.
+
+## Current entry points after the 0.3.11 review
+
+- For administrative requests, test routing with `operation()` and pass the slashed form to `intent()`. Only controls and selected field names belong there. Exercise `body()` separately with unslashed registration material. A field validation test alone does not demonstrate capture. The managed simulation covers the actual owner callbacks and journal.
+- `save-outcome-repro.php` covers same-value evidence for an exact user ID, field and single prior value. Duplicate rows, different values and another account cannot establish equality. No later DB read supplies the recorded value.
+- `construction-dependencies.php` checks active versions and conflicting slugs through `ConstructionPreflight::inspect()`. These findings are notices. A missing private destination attestation remains a preparation issue.
+- `construction-reference-review.php` passes explicit historical state to `extendWithState()`. `flamingo-initial-contract.php` calls `initialPlan()` and checks that an unsuccessful recorded operation cannot be applied. Keep the separate CF7 receipt input path.
