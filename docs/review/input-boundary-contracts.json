@@ -163,7 +163,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::@file",
-          "sha256": "7de6eaf30105955941ab79966b0fc9fca2af2d89138b9d1b9a007c5b5ca3b692"
+          "sha256": "ca38ef4e2f7e2063434907680092e0f92073f6ee68e31269374998d435f0f8ee"
         }
       ],
       "tests": [
@@ -699,7 +699,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::guarded",
-      "sha256": "972a6a6c1dd7280256ba31b61b9efaee6fca5ef2aa717bf53d71d02c69f1ee54",
+      "sha256": "b0989d51ecf2e99d1f82bd11089f22d27608445b394f5d3d1046514592ba0119",
       "status": "reviewed",
       "purpose": "記録失敗のgap/通知を保持し、所有側の通常保存と後続独立記録を阻止しない。",
       "criteria": [
@@ -710,7 +710,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::guarded",
-          "sha256": "972a6a6c1dd7280256ba31b61b9efaee6fca5ef2aa717bf53d71d02c69f1ee54"
+          "sha256": "b0989d51ecf2e99d1f82bd11089f22d27608445b394f5d3d1046514592ba0119"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionJournal.php::gap",
@@ -723,7 +723,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-      "sha256": "234516c7a04f4b28b9c2144418069d3c18c9196e8c4342c94d5cf841e3c388e3",
+      "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7",
       "status": "reviewed",
       "purpose": "RESTはpermission後のdispatch、管理操作はnonce成功通知。ACF boolean sentinelは文字列入力扱いせず追加のaction/権限確認に接続。 認証済み操作内の書込み前後を対にし、受理された素材と通知順を区別。",
       "criteria": [
@@ -737,7 +737,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "234516c7a04f4b28b9c2144418069d3c18c9196e8c4342c94d5cf841e3c388e3"
+          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
         }
       ],
       "tests": [
@@ -915,9 +915,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-      "sha256": "0a4eb736537527925187f92f1d8406d7df4b8703c6d1c0bc8b227b1dc8d1369c",
+      "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4",
       "status": "reviewed",
-      "purpose": "実multipartの不正拡張子で確定なし。直後の正規Markdown取込みと原文エクスポートが一致。 開始時は操作識別子のみ。許可項目は要求内で保留し、所有側の結果に結び付ける。",
+      "purpose": "認可と対象の一致を確認し、制御値と項目名を分離。通常取込みの実ファイルは別途検証。",
       "criteria": [
         "R1",
         "R2",
@@ -930,7 +930,31 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "0a4eb736537527925187f92f1d8406d7df4b8703c6d1c0bc8b227b1dc8d1369c"
+          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
+          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedPost",
+          "sha256": "4bd3a92ac87605cf74c9ac81c1d34a15a44121d9a24693cb1f2f11faeccc21f9"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::beforeMeta",
+          "sha256": "af611d57059dbaf19bf2339b3a83fac32ef51436f4e737f1ef9139ebcdfb38bf"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::observeMeta",
+          "sha256": "54bc664fa7a4868dc6d274bb64cf524b80a39c2306312995b6045323d0027691"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::outcome",
+          "sha256": "ddd952458e0365b6bcae6f8b537dff9a56bff21033df1676085f428e83bbeb42"
+        },
+        {
+          "unit": "packages/markdown-m1/src/SaveOutcome.php::evaluate",
+          "sha256": "128a83ff05ce135ea1a7ac1f484085adb538e6ff1d720c95240d92e58efd7591"
         }
       ],
       "tests": [
@@ -940,7 +964,9 @@
         "packages/markdown-m1/tests/review-039-admin-fields.php",
         "packages/markdown-m1/tests/rest-controls-followup.php",
         "packages/markdown-m1/tests/construction-management/upload-continuation.py",
-        "packages/markdown-m1/tests/construction-follow/combined-operations.py"
+        "packages/markdown-m1/tests/construction-follow/combined-operations.py",
+        "packages/markdown-m1/tests/save-outcome-repro.php",
+        "packages/markdown-m1/tests/save-outcome.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -1217,7 +1243,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::adminKeys",
-          "sha256": "fb407acf5a9165e7c8108b9dd1631adb0839c18323b83633bbce995bee298f9a"
+          "sha256": "c5a5413e897cf7aec0100827f5ef9179bd126114b103f42e789be85da8126ae9"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::select",
@@ -2401,13 +2427,13 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionInput.php::body",
-          "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485"
+          "sha256": "8acd2b04981b15d54f374972035f1a78dfb1463a7a0c135e40fd81e993f13aaa"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/review-039-admin-fields.php"
       ],
-      "sha256": "c02a6ff4c5f5da8343c2f3b67d94d7edfa66aab0f5cc1de84590c63852a77485",
+      "sha256": "8acd2b04981b15d54f374972035f1a78dfb1463a7a0c135e40fd81e993f13aaa",
       "reassessment_20261213": {
         "category": "対応済み",
         "reason": "操作別の許可キーを抽出してからunslash。非対応キー・不正な入れ子・所有項目と会員項目の衝突を既存試験で照合。",
@@ -2572,15 +2598,15 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "234516c7a04f4b28b9c2144418069d3c18c9196e8c4342c94d5cf841e3c388e3"
+          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "0a4eb736537527925187f92f1d8406d7df4b8703c6d1c0bc8b227b1dc8d1369c"
+          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::writePair",
-          "sha256": "1cef4e009dfc996b4a568d93e519b49938ac77ceb13e19327acb00ca1842d624"
+          "sha256": "611f12c2cb8926199fae3376a7edbac46dca8be40432ac309e7363bb2bcbf658"
         }
       ],
       "tests": [
@@ -2590,9 +2616,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedAdmin",
-      "sha256": "f059e40cecf4a9c5f4f6714ab5cb6498f513dbe8d76521af2049c93f7d316778",
+      "sha256": "d95cc183a769360e129bbae72753910010d20072fcfeeb213247a7121a854bc0",
       "status": "reviewed",
-      "purpose": "通常登録後に要求内の許可列と書込み結果を照合。ACFは取込み準備・フィールド登録・完了通知を検証し、表のIDも照合。",
+      "purpose": "検証済み制御値と所有側の書込み結果から素材を構成。ACF取込み・定義・表IDも照合。",
       "criteria": [
         "R1",
         "R2",
@@ -2604,25 +2630,78 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedAdmin",
-          "sha256": "f059e40cecf4a9c5f4f6714ab5cb6498f513dbe8d76521af2049c93f7d316778"
+          "sha256": "d95cc183a769360e129bbae72753910010d20072fcfeeb213247a7121a854bc0"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "234516c7a04f4b28b9c2144418069d3c18c9196e8c4342c94d5cf841e3c388e3"
+          "sha256": "32a4ebb758b1ae11212eef34f7ab82aa86df27353d3987e8ec35ff1ec7dcd9b7"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
-          "sha256": "0a4eb736537527925187f92f1d8406d7df4b8703c6d1c0bc8b227b1dc8d1369c"
+          "sha256": "44355f9a6b234cb16a366128bd0397c0a63527162bdd876bbe6298c26d620cc4"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::writePair",
-          "sha256": "1cef4e009dfc996b4a568d93e519b49938ac77ceb13e19327acb00ca1842d624"
+          "sha256": "611f12c2cb8926199fae3376a7edbac46dca8be40432ac309e7363bb2bcbf658"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
+          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::acceptedPost",
+          "sha256": "4bd3a92ac87605cf74c9ac81c1d34a15a44121d9a24693cb1f2f11faeccc21f9"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::beforeMeta",
+          "sha256": "af611d57059dbaf19bf2339b3a83fac32ef51436f4e737f1ef9139ebcdfb38bf"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::observeMeta",
+          "sha256": "54bc664fa7a4868dc6d274bb64cf524b80a39c2306312995b6045323d0027691"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionCapture.php::outcome",
+          "sha256": "ddd952458e0365b6bcae6f8b537dff9a56bff21033df1676085f428e83bbeb42"
+        },
+        {
+          "unit": "packages/markdown-m1/src/SaveOutcome.php::evaluate",
+          "sha256": "128a83ff05ce135ea1a7ac1f484085adb538e6ff1d720c95240d92e58efd7591"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-follow/combined-operations.py",
-        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py",
+        "packages/markdown-m1/tests/save-outcome-repro.php",
+        "packages/markdown-m1/tests/save-outcome.php"
       ]
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
+      "status": "reviewed",
+      "purpose": "所有側の認可後に制御値だけを用途別に検証。本文、会員自由記述、表素材、ACF は値を取り込まず送信キーを選別する。",
+      "criteria": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::intent",
+          "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionInput.php::validateField",
+          "sha256": "a602be1fa2a85af6ebf1913c48ab67d1458aa194aed922770cab8bd4d5a56824"
+        }
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/save-outcome-repro.php"
+      ],
+      "sha256": "fd6cac1ea8678ef9f21ac791f678acb591b03b132bd451207a207614f903d8bf"
     }
   ],
   "fields": {
@@ -2893,17 +2972,22 @@
     "packages/markdown-m1/tests/capture-completion-followup.php": "b20adeaa1bb413d89b66a0cadce31924942406c2ea0531aee43835e92cfe79cc",
     "packages/markdown-m1/tests/store-boundary-followup.php": "bfe118771f514b7c8fddcf1b13b5f39d2841a39ac37502c9124a840c0c6f2af7",
     "packages/markdown-m1/tests/review-039-admin-fields.php": "b8e7aedc75942c8ccce60775de126eec42e94fc90568f902aa64c1ef0ae69e61",
-    "packages/markdown-m1/tests/construction-opaque-source.php": "efd2268e6ebc36982315722aad8d06b929b34da04fb62031ad7a4d972c47ac6c",
+    "packages/markdown-m1/tests/construction-opaque-source.php": "d538821725982973115d020c23b60b2864ad55be6d25a21cf44fe00769728281",
     "packages/markdown-m1/tests/rest-controls-followup.php": "0c8970081d276f530eca54efad63a10f7f993470a4764f5972196ecab3aab23a",
     "packages/markdown-m1/tests/construction-management/input-boundaries-runtime.php": "ed41681b707d5bac9dc84ce11528972ccd0081b00e7d4867a0e97ec19211d7c5",
-    "packages/markdown-m1/tests/construction-management/upload-continuation.py": "6657c811e6c4756768241e18c5fd34a23161ca837ad2367c8d143c4b31798e67",
+    "packages/markdown-m1/tests/construction-management/upload-continuation.py": "f7f05628c04698921598d1e1e98ff5a4d0e46a088e79202907c9df4236e37c81",
     "packages/markdown-m1/tests/construction-management/owner-field-roundtrip.php": "6281c909a0e7a76bd7652143d15510609b85cab53a3f609b8d7a1f28b5510514",
-    "packages/markdown-m1/tests/construction-follow/combined-operations.py": "375960716faa1e9f45c7554803a8019779e1842c40355d030c79a0b35446ba8f"
+    "packages/markdown-m1/tests/construction-follow/combined-operations.py": "047789f5ef3d03ae51c800fdf0bd11fdea2b3b13f827b14ae60a249d74320208",
+    "packages/markdown-m1/tests/save-outcome-repro.php": "cc20ade6f42104678095c70bade6cb881b0304c716d6f072aaca079a87f35a1a",
+    "packages/markdown-m1/tests/save-outcome.php": "1b23f80b7204b6dd5673af9d356153ef04608c18f2e5aa5dc545d9b7c9f89c33"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",
     "packages/markdown-m1/src/ConstructionPartial.php": "46155acd377d4c337a621f35feadb99671d64934ee0a28e521ede369fd105fe9",
-    "packages/markdown-m1/tools/reconstruct-kit.py": "6f2922a50ea4687ca79e5d7609c78068d35529e85240628248ebae63700cdb1f",
-    "packages/markdown-m1/tests/construction-continuation.py": "7816092362cf7bd4f4d4e0fad6b10ec43bce5edcaafc66ca9e58e381ac53feb2"
+    "packages/markdown-m1/tools/reconstruct-kit.py": "6128e9812a022c14c06d268523aac3c908b624d2782145377335ef7ad5b39a9f",
+    "packages/markdown-m1/tests/construction-continuation.py": "7816092362cf7bd4f4d4e0fad6b10ec43bce5edcaafc66ca9e58e381ac53feb2",
+    "packages/markdown-m1/tools/reconstruct-operations.py": "dba74ebdfe4d2299878f8f68ca0d580d2224b1e8cba1d2c93538a6d9adfa677e",
+    "packages/markdown-m1/tests/construction-follow/table-resume-repro.py": "050f042817335bc8395c133c8260e8d2614ded2716a58be72c2268202b916f79",
+    "packages/markdown-m1/tests/construction-management/managed-bridge.py": "e29776ae34af02613a27230fb1b6a9991f9fc2046cd9650405de2b99f5602427"
   }
 }

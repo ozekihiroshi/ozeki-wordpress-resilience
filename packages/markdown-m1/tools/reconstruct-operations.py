@@ -17,6 +17,24 @@ def flatten(value,prefix=''):
   for n,v in enumerate(value):pairs+=flatten(v,prefix+'['+str(n)+']')
  else:pairs.append((prefix,'' if value is None else str(value)))
  return pairs
+def table_material(q,client):
+  # Reuse the identical source-only calculation when replaying a registered prefix.
+  body=q['arguments']['body']
+  if q['endpoint']=='tablepress.import':return json.loads(body['import']['form-field'])
+  if q['endpoint']!='tablepress.save':raise ValueError('Not a table operation')
+  id=q['target']
+  t=body['tablepress']
+  data={k:t[k] for k in ['name','description']}
+  omitted=[k for k in ['options','visibility'] if k not in t]
+  if t.get('inherit',[])!=omitted:raise RuntimeError('Invalid table change record')
+  for k in ['data','options','visibility']:
+   if k in omitted:
+    prior=getattr(client,'confirmed',{}).get(str(id),{})
+    if k not in prior:raise RuntimeError('Missing earlier table registration: '+k)
+    data[k]=prior[k]
+   else:data[k]=json.loads(t[k])
+  return data
+
 def dispatch(q,e,clients,modules,receipt,api=None):
  ep=q['endpoint'];a=q['arguments'];id=q['target'];c=clients['markdown']
  def post_result(new):
@@ -62,19 +80,10 @@ def dispatch(q,e,clients,modules,receipt,api=None):
  if ep=='markdown.import':
   import base64
   f=a['files']['ozmd_file'];return post_result(c.import_document(base64.b64decode(f['base64']),f['name']))
- if ep=='tablepress.import':return clients['tablepress'].import_table(json.loads(body['import']['form-field']))
+ if ep=='tablepress.import':return clients['tablepress'].import_table(table_material(q,clients['tablepress']))
  if ep=='tablepress.save':
-  t=body['tablepress'];client=clients['tablepress']
-  data={k:t[k] for k in ['name','description']}
-  omitted=[k for k in ['options','visibility'] if k not in t]
-  if t.get('inherit',[])!=omitted:raise RuntimeError('Invalid table change record')
-  for k in ['data','options','visibility']:
-   if k in omitted:
-    prior=getattr(client,'confirmed',{}).get(str(id),{})
-    if k not in prior:raise RuntimeError('Missing earlier table registration: '+k)
-    data[k]=prior[k]
-   else:data[k]=json.loads(t[k])
-  client.save_table(str(id),data);return str(id)
+  client=clients['tablepress']
+  client.save_table(str(id),table_material(q,client));return str(id)
  if ep=='acf.import':
   import base64
   import_acf(clients['acf'],modules,json.loads(base64.b64decode(a['files']['acf_import_file']['base64'])));return True

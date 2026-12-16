@@ -58,8 +58,50 @@ final class ConstructionInput {
         $operation=self::operation($path,$page,$p['action']??null,$p['wpmem_admin_a']??null,$p['import_type']??null);
         return self::body($p,$operation,$memberFields,$slashed);
     }
+    /** Only routing controls and field names survive the request boundary. */
+    public static function intent(string $operation,array $memberFields): array {
+        $names=array_keys($_POST);
+        $keys=self::adminKeys($names,$operation,$memberFields);
+        $selected=array_fill_keys(array_intersect($keys,$names),true);
+        $controls=match($operation) {
+            'editpost'=>['action','post_ID','user_ID','original_post_status','edit_date','_acf_screen','_acf_post_id'],
+            'update','createuser'=>['action','user_id','checkuser_id','role','from','admin_color','admin_bar_front','locale','pw_weak'],
+            'update_settings','add_field','edit_field'=>['wpmem_admin_a','add_option','field_arr'],
+            'acf_import'=>['import_type'],
+            default=>['action'],
+        };
+        $body=[];
+        foreach ($controls as $key) {
+            if (!isset($selected[$key])) continue;
+            if (!is_scalar($_POST[$key])) throw new \RuntimeException('Invalid control type');
+            $value=wp_unslash($_POST[$key]);
+            self::validateField($key,$value);
+            $body[$key]=$value;
+        }
+        if ($operation==='tablepress_save_table') {
+            $body['tablepress']=['id'=>self::tableId(wp_unslash($_POST['tablepress']['id']))];
+        } elseif ($operation==='tablepress_import') {
+            $body['import']=[];
+            foreach (['source','type','format','table_id'] as $key) {
+                if (!isset($_POST['import'][$key])) continue;
+                $value=wp_unslash($_POST['import'][$key]);
+                self::validateField("import.$key",$value);
+                $body['import'][$key]=$value;
+            }
+        }
+        if ($operation==='editpost' && isset($selected['acf'])) {
+            if (!is_array($_POST['acf'])) throw new \RuntimeException('Invalid ACF input');
+            $selected['acf']=[];
+            foreach (array_keys($_POST['acf']) as $key) {
+                if (!self::fieldKey($key)) throw new \RuntimeException('Invalid ACF field key');
+                $selected['acf'][$key]=true;
+            }
+        }
+        return [self::select($body,array_merge($controls,['tablepress','import'])),$selected];
+    }
+
     public static function body(array $p,string $operation,array $memberFields,bool $slashed): array {
-        $keys=self::adminKeys($p,$operation,$memberFields);
+        $keys=self::adminKeys(array_keys($p),$operation,$memberFields);
         $p=array_intersect_key($p,array_flip($keys));
         $container=match($operation){'tablepress_import'=>'import','tablepress_save_table'=>'tablepress',default=>null};
         if ($container !== null) {
@@ -138,7 +180,7 @@ final class ConstructionInput {
         if (!$valid) throw new \RuntimeException('Invalid registration field');
     }
 
-    private static function adminKeys(array $p,string $operation,array $memberFields): array {
+    private static function adminKeys(array $names,string $operation,array $memberFields): array {
         if($operation==='editpost'){
             return self::POST;
         }
@@ -156,7 +198,7 @@ final class ConstructionInput {
             return ['action','tablepress'];
         }
         if($operation==='acf_import')return ['import_type'];
-        if($operation==='update_settings')return array_values(array_filter(array_keys($p),fn($k)=>self::memberSetting((string)$k)));
+        if($operation==='update_settings')return array_values(array_filter($names,fn($k)=>self::memberSetting((string)$k)));
         if(in_array($operation,['add_field','edit_field'],true))return self::FIELD;
         return [];
     }

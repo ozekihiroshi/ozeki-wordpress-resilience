@@ -42,7 +42,7 @@ $observer->shutdown();
 check(O::read()['entries'][0]['state']==='attempting'&&!isset(O::read()['entries'][0]['completion_sha256']),'Rejected Markdown declared successful');
 $options=[];recording_fixture();$observer=new Capture();$_POST['ozmd_source']='[download id="121"]';$storedMarkdown=$_POST['ozmd_source'];$observer->adminBefore('update-post_77',1);
 foreach(['savedPosts'=>[77=>get_post(77)],'effects'=>[['type'=>'post','id'=>77,'post_type'=>'ozmd_document']],'redirect'=>true] as $key=>$value)(new ReflectionProperty($observer,$key))->setValue($observer,$value);
-foreach([false,true] as $done)(new ReflectionMethod($observer,'sourceEvent'))->invoke($observer,77,'_ozmd_source',$storedMarkdown,$done,'update');
+foreach([false,true] as $done)(new ReflectionMethod($observer,'observeMeta'))->invoke($observer,'post',77,'_ozmd_source',$storedMarkdown,'update',$done);
 $storedMarkdown='Other operation';
 $observer->shutdown();check(O::read()['entries'][0]['input']['body']['ozmd_source']==='[download id="121"]' && O::read()['entries'][0]['state']==='registered','Accepted opaque Markdown was not registered');
 foreach(['rest','admin'] as $kind){
