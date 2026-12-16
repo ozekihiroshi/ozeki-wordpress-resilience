@@ -483,7 +483,7 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionAdmin.php::page",
-      "sha256": "3a18595b8e130ba932bac5930eebe80fd961984e3a8ce81054e6780482b23535",
+      "sha256": "a4121b5ef3e96f36417a94d77248df0401f878129c4052358da2cd9484140f8f",
       "status": "reviewed",
       "purpose": "Follow-up U12: Follow-up limited checks passed; see boundary-followup-results-20261207.md for exact scope and exceptions.",
       "criteria": [
@@ -493,16 +493,31 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionAdmin.php::stateText",
-          "sha256": "37c95c354ac6eca2ef43e3b65d0e18fb39d58a2404b232560c0af23519db0d33"
+          "sha256": "8634f94aa25591688f7f3dc8ec45cf4064d0120add1f6f436b3d1b8bdccfbc81"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionAdmin.php::recoveryGuidance",
           "sha256": "63dd2cc17834c2413575876ea39109eda516574887137a845982d6e46595e969"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionAdmin.php::preservationText",
+          "sha256": "a0c593d0de440600adac70d6a2afbd4cc715334c7466e7b811750ece6e52028a"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionPreservation.php::status",
+          "sha256": "933c2ee2492ddc8c303ab2512dea766a279cc182dfeb0b2ec510f7dfe90fad7b"
+        },
+        {
+          "unit": "packages/markdown-m1/src/ConstructionJournal.php::status",
+          "sha256": "896de3ca67ca77b1ca3f97e96b8fe468b96c232afbfaae5919a01ffa0f9274a5"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-preparation.php",
-        "packages/markdown-m1/tests/construction-continuation.py"
+        "packages/markdown-m1/tests/construction-continuation.py",
+        "packages/markdown-m1/tests/construction-management/managed-bridge.py",
+        "packages/markdown-m1/tests/construction-management/operational-check.py",
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -1582,9 +1597,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionTransferAttempts.php::render",
-      "sha256": "c4e58cc2e8ff58d1c4f3ea8c08e4a7c9223ab2557c0c852cbd2d3ebc6757a675",
+      "sha256": "71905059788bb7d6310e28e5a3f752bbab51e1e0d564524578f15c938f98ebd4",
       "status": "reviewed",
-      "purpose": "ID/期間/理由/工程/日時を組み立ててesc_html。日英と過去失敗が成功後も見える既存試験あり。",
+      "purpose": "過去の転送試行と理由をエスケープして表示。現在の保存先の確定状態は判定しない。",
       "criteria": [
         "R6"
       ],
@@ -1592,7 +1607,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionTransferAttempts.php::render",
-          "sha256": "c4e58cc2e8ff58d1c4f3ea8c08e4a7c9223ab2557c0c852cbd2d3ebc6757a675"
+          "sha256": "71905059788bb7d6310e28e5a3f752bbab51e1e0d564524578f15c938f98ebd4"
         }
       ],
       "tests": [
@@ -2854,7 +2869,7 @@
     "packages/markdown-m1/tests/baseline-materials.php": "85bdcde4a658b9299569b189ecdb92f3cd1570e7946b8259c9b995e1a2fee841",
     "packages/markdown-m1/tests/construction-preflight.php": "3ccbf0566761cc166bb1ab48c6451cca3ae3b3f6f412e4c23a83c961c2baee49",
     "packages/markdown-m1/tests/construction-stop-boundaries.py": "784dbdbe363d0821fca8395e2fe5a32584e4fc9091ce0371f471fe8168b1e3a5",
-    "packages/markdown-m1/tests/construction-management.php": "c29965be16c1f789d0a36e5fbf238cf483647e64fde1f7fabe7b42e5bf8e6a73",
+    "packages/markdown-m1/tests/construction-management.php": "d9d8fe116b0e9105bd09b7e036cae487a83664a3bf0a26bd7ba808b68387f866",
     "packages/markdown-m1/tests/no-software-install.php": "81d30f5f80c6f7e4a5612d2ab8dbb84a2bb8524184ac82e0acf220b46102ea34",
     "packages/markdown-m1/tests/single-path-boundary.php": "74283f787d47d791c6d9a9de3fe1b81af366f90356d37d94ad47397e5f18c26a",
     "packages/markdown-m1/tests/construction-continuation.py": "7816092362cf7bd4f4d4e0fad6b10ec43bce5edcaafc66ca9e58e381ac53feb2",
@@ -2882,7 +2897,7 @@
     "packages/markdown-m1/tests/member-reference-contract.php": "f35a4daf6f7f0f46d133efb62f03a3fa26de5cc38cd294a1945644caec79fd3f",
     "packages/markdown-m1/tests/current-reference-contract.php": "7072e9022f2db6af7509d5d6ad56c8894d6b3151d289020a2b7dce1fefea1302",
     "packages/markdown-m1/tests/construction-continuation.php": "630347c429148ac2a7ec20ebdc2847811f93597c91fbbaaf6af00ad33706d263",
-    "packages/markdown-m1/tests/construction-transfer-attempts.php": "c9045a8013c496782807e77b37a4af9e77f85a4d46f3aab6c6de103cc8015d73",
+    "packages/markdown-m1/tests/construction-transfer-attempts.php": "f4e8c015f7de10e902a05c0ca731eca07b4a4aabd1dc7722c111b6db16193c26",
     "packages/markdown-m1/tests/construction-dependencies.php": "4d243cfbf7f43139262606a79c6e3d9fd4638ea6034964a6a48fb564675562ac",
     "packages/markdown-m1/tests/pure-url-boundary.php": "257e502fc7b9568fa4e3d81f816931940787ef34dcaaed200e777b9adbb88f7c",
     "packages/markdown-m1/tests/recording-state.php": "e36a55115da43af4f59b947d6bc8c5ed478d0c33ea3875d3d0c7a55f342f5bc6",
@@ -2899,7 +2914,9 @@
     "packages/markdown-m1/tests/construction-follow/combined-operations.py": "887131aa4f8097c9641d6aa7eb4978bb87f448ce9a1d095ab58741eb658164e0",
     "packages/markdown-m1/tests/save-outcome-repro.php": "0ad5b27b8e52e02d6512b0d5ee6208d5ab3f9206467c539db507c487d99e14aa",
     "packages/markdown-m1/tests/save-outcome.php": "1b23f80b7204b6dd5673af9d356153ef04608c18f2e5aa5dc545d9b7c9f89c33",
-    "packages/markdown-m1/tests/admin-intent-controls.php": "ac5d981d94f460e45de45d8fd0d222326837c2ef1523ed995e4b1b6fa0a59793"
+    "packages/markdown-m1/tests/admin-intent-controls.php": "ac5d981d94f460e45de45d8fd0d222326837c2ef1523ed995e4b1b6fa0a59793",
+    "packages/markdown-m1/tests/construction-management/managed-bridge.py": "89039dc61b591962c9691127fd1f000a985d107124dff9f41e94af3d78c42b20",
+    "packages/markdown-m1/tests/construction-management/operational-check.py": "368c3f32b8a00e02eac60e89151af79f0374bbebe55a95319a7acb5969dfd0f0"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",
@@ -2908,6 +2925,6 @@
     "packages/markdown-m1/tests/construction-continuation.py": "7816092362cf7bd4f4d4e0fad6b10ec43bce5edcaafc66ca9e58e381ac53feb2",
     "packages/markdown-m1/tools/reconstruct-operations.py": "dba74ebdfe4d2299878f8f68ca0d580d2224b1e8cba1d2c93538a6d9adfa677e",
     "packages/markdown-m1/tests/construction-follow/table-resume-repro.py": "050f042817335bc8395c133c8260e8d2614ded2716a58be72c2268202b916f79",
-    "packages/markdown-m1/tests/construction-management/managed-bridge.py": "e29776ae34af02613a27230fb1b6a9991f9fc2046cd9650405de2b99f5602427"
+    "packages/markdown-m1/tests/construction-management/managed-bridge.py": "89039dc61b591962c9691127fd1f000a985d107124dff9f41e94af3d78c42b20"
   }
 }

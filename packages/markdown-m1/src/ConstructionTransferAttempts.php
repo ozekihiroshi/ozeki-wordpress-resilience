@@ -33,16 +33,6 @@ final class ConstructionTransferAttempts {
         }
         return $out;
     }
-    public static function current(): array {
-        if(get_option(ConstructionPreservation::key().'_lock',null)!==null)return ['state'=>'running'];
-        $saved=get_option(ConstructionPreservation::key(),null);
-        if($saved===null)return ['state'=>'initial_required'];
-        try{
-            $journal=ConstructionOperations::read();
-            if(count($journal['entries'])===$saved['through']&&ConstructionContract::hash($journal)===$saved['journal_sha256'])return ['state'=>'confirmed'];
-        }catch(\Throwable $e){return ['state'=>'record_error'];}
-        return ['state'=>'pending'];
-    }
     public static function failureReason(\Throwable $error,string $stage): string {
         if(in_array($error->getMessage(),['S3 content mismatch.','Initial material read-back differs','Reference review read-back differs','Transfer acknowledgment read-back differs'],true))return 'readback_mismatch';
         if($error->getMessage()==='S3 write failed or key conflict.')return 'object_conflict';
@@ -71,9 +61,7 @@ final class ConstructionTransferAttempts {
             'acknowledgment_error'=>['Check storage and the local confirmation record before retrying.','再試行前に保存先とローカルの確定記録を確認してください。'],
             'inspect_attempt'=>['Inspect the private execution record; no success is inferred.','非公開の実行記録を確認してください。成功とは推定しません。'],
             'preparation_error'=>['Review source storage settings and consent.','保存元の保存先設定と利用条件の確認を見直してください。'],
-            'confirmed'=>['Current recorded range is confirmed in storage.','現在の記録範囲は保存先で確定しています。'],
-            'pending'=>['Recorded changes await storage confirmation.','記録済みの変更は保存先での確定待ちです。'],
-            'initial_required'=>['Create initial preservation first.','先に初回保存を作成してください。'],
+            'confirmed'=>['This attempt confirmed its recorded range.','この試行の対象範囲は確定済みです。'],
             'scheduled'=>['Automatic transfer','自動転送'],'manual'=>['Administrator request','管理者の要求'],'service'=>['Transfer service','転送処理'],
             'lock'=>['Concurrent execution check','同時実行の確認'],'read_source'=>['Read saved material','保存素材の読取り'],'validate'=>['Validate recorded inputs','記録入力の確認'],
             'transfer'=>['Store and verify resources','保存・資源の照合'],'readback'=>['Read back the confirmed reference','確定参照の読み戻し'],'acknowledgment'=>['Record local confirmation','ローカル確定の記録'],'preparation'=>['Storage preparation','保存先の準備'],'unknown'=>['Stage unknown','工程不明'],
@@ -82,7 +70,7 @@ final class ConstructionTransferAttempts {
     }
     public static function render(array $attempts): void {
         if(!$attempts)return;
-        echo '<h2>'.esc_html(SetupReadiness::text('Transfer attempts','転送の試行記録')).'</h2><p>'.esc_html(self::label(self::current()['state'])).'</p>';
+        echo '<h2>'.esc_html(SetupReadiness::text('Transfer attempts','転送の試行記録')) .'</h2>';
         echo '<p>'.esc_html(SetupReadiness::text('Latest 20 requests shown (UTC). Earlier records are retained; success does not erase earlier findings.','直近20要求をUTC時刻で表示します。以前の記録も保持され、成功後も以前の判定は消えません。')).'</p>';
         foreach($attempts as $a)echo '<p>'.esc_html($a['id'].' / '.$a['started_at'].' / '.self::label($a['trigger']).' / '.$a['from'].' → '.$a['through'].' / '.self::label($a['state']).' / '.self::label($a['reason']).' / '.self::label($a['stage']).' / '.($a['finished_at']??'')).'</p>';
     }

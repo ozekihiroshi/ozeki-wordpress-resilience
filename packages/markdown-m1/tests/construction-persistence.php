@@ -10,7 +10,7 @@ $input=$options[J::key().'_input_1'];
 check(O::read()['entries'][0]['state']==='attempting','Pending input missing');
 O::finish($n,['response'=>['id'=>31]]);
 check($options[J::key().'_input_1']===$input,'Completion rewrote original input');
-check(J::status()['state']==='transfer_pending','Local registration called protected');
+check(J::status()['state']==='recorded','Local registration called protected');
 $first=O::read();$n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts/31','body'=>['title'=>'Edited']]);
 O::finish($n,['response'=>['id'=>31]]);
 check(O::read()['entries'][0]===$first['entries'][0],'Later operation changed earlier input/result');

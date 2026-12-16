@@ -91,12 +91,12 @@ final class ConstructionJournal {
             if(!update_option(self::key(),$head,false)||get_option(self::key(),null)!==$head)throw new \RuntimeException('Construction head write failed');
         }
     }
-    public static function status(): array {
+    public static function status(?array $j=null): array {
         $gap=get_option(self::key().'_gap',null);
-        try{$j=self::read();}catch(\Throwable $e){return ['state'=>'record_error','count'=>null,'gap'=>$gap];}
+        try{$j??=self::read();}catch(\Throwable $e){return ['state'=>'record_error','count'=>null,'gap'=>$gap];}
         $pending=0;$unsupported=0;
         foreach($j['entries'] as $e){$pending+=(int)($e['state']==='attempting');$unsupported+=(int)($e['state']!=='rejected'&&($e['contract']['coverage']??'')!=='complete');}
         $locked=get_option(ConstructionOperations::KEY.'_lock',null)!==null;
-        return ['state'=>$gap?'gap':($locked?'writer_busy_or_interrupted':($pending?'outcome_unknown':($unsupported?'unsupported':(count($j['entries'])?'transfer_pending':'not_started')))),'count'=>count($j['entries']),'pending'=>$pending,'unsupported'=>$unsupported,'gap'=>$gap];
+        return ['state'=>$gap?'gap':($locked?'writer_busy_or_interrupted':($pending?'outcome_unknown':($unsupported?'unsupported':(count($j['entries'])?'recorded':'not_started')))),'count'=>count($j['entries']),'pending'=>$pending,'unsupported'=>$unsupported,'gap'=>$gap];
     }
 }
