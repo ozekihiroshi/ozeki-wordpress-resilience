@@ -45,6 +45,16 @@ final class ConstructionJournal {
             $r=get_option(self::key().'_result_'.$n,null);
             if($r!==null){
                 if(!is_array($r)||array_diff(array_keys($r),['state','result','outputs','completion_sha256'])||!in_array($r['state']??'',['registered','rejected'],true)||ConstructionContract::hash([$r['state'],$r['result']??null,$r['outputs']??null])!==($r['completion_sha256']??''))throw new \RuntimeException('Changed construction completion');
+                if (!empty($e['input']['material_pending']) && $r['state']==='registered') {
+                    $material=get_option(self::key().'_material_'.$n,null);
+                    if (!is_array($material) || array_keys($material)!==['input','input_sha256','contract','contract_sha256']
+                        || ($r['result']['material_digest']??null)!==ConstructionContract::hash([$e['input_sha256'],$material])
+                        || hash('sha256',wp_json_encode($material['input']))!==$material['input_sha256']
+                        || ConstructionContract::hash($material['contract'])!==$material['contract_sha256']) {
+                        throw new \RuntimeException('Missing or changed accepted material');
+                    }
+                    $e=array_replace($e,$material);
+                }
                 $e=array_replace($e,$r);
             }
             $out['entries'][]=$e;
@@ -58,6 +68,14 @@ final class ConstructionJournal {
         for($i=0;$i<$count;$i++){
             $before=$old['entries'][$i];$after=$next['entries'][$i];if($before===$after)continue;
             $base=$after;foreach(['result','outputs','completion_sha256'] as $k)unset($base[$k]);$base['state']='attempting';
+            if ($before['state']==='attempting' && !empty($before['input']['material_pending']) && $after['state']==='registered') {
+                $material=array_intersect_key($base,array_flip(['input','input_sha256','contract','contract_sha256']));
+                if (array_replace($before,$material)!==$base || ($after['result']['material_digest']??null)!==ConstructionContract::hash([$before['input_sha256'],$material])) {
+                    throw new \RuntimeException('Invalid accepted material');
+                }
+                self::immutable(self::key().'_material_'.($i+1),$material);
+                $base=$before;
+            }
             if($before['state']!=='attempting'||$base!==$before||!in_array($after['state'],['registered','rejected'],true))throw new \RuntimeException('Construction input/result overwrite refused');
             self::immutable(self::key().'_result_'.($i+1),array_intersect_key($after,array_flip(['state','result','outputs','completion_sha256'])));
         }

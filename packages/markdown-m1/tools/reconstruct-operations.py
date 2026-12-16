@@ -64,7 +64,17 @@ def dispatch(q,e,clients,modules,receipt,api=None):
   f=a['files']['ozmd_file'];return post_result(c.import_document(base64.b64decode(f['base64']),f['name']))
  if ep=='tablepress.import':return clients['tablepress'].import_table(json.loads(body['import']['form-field']))
  if ep=='tablepress.save':
-  t=body['tablepress'];data={k:t[k] for k in ['name','description']};data.update({k:json.loads(t[k]) for k in ['data','options','visibility']});clients['tablepress'].save_table(str(id),data);return str(id)
+  t=body['tablepress'];client=clients['tablepress']
+  data={k:t[k] for k in ['name','description']}
+  omitted=[k for k in ['options','visibility'] if k not in t]
+  if t.get('inherit',[])!=omitted:raise RuntimeError('Invalid table change record')
+  for k in ['data','options','visibility']:
+   if k in omitted:
+    prior=getattr(client,'confirmed',{}).get(str(id),{})
+    if k not in prior:raise RuntimeError('Missing earlier table registration: '+k)
+    data[k]=prior[k]
+   else:data[k]=json.loads(t[k])
+  client.save_table(str(id),data);return str(id)
  if ep=='acf.import':
   import base64
   import_acf(clients['acf'],modules,json.loads(base64.b64decode(a['files']['acf_import_file']['base64'])));return True

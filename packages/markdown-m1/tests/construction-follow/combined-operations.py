@@ -54,7 +54,7 @@ def execute(run,wp,name,b,managed=None):
  m.save_field({'0':17,'1':'Company','2':'company','3':'text','4':'y','5':'n','6':'n','profile':True,'placeholder':'','pattern':'','title':''})
  member=m.create_member({'user':{'user_login':'reader','user_email':'reader@example.invalid','display_name':'Reader','user_url':''},'meta':{'nickname':['reader'],'company':['42 Incorporated']}})
  m.save_field({'0':17,'1':'Company updated','2':'company','3':'text','4':'y','5':'n','6':'n','profile':True,'placeholder':'Company','pattern':'','title':''})
- source['contact-form'].cf7(cf,{'title':'Updated inquiry','context':'save'})
+ source['contact-form'].cf7(cf,{'title':'Updated inquiry','context':'save','form':'[text your-name]\n[textarea probe]\n[submit "Send now"]','additional_settings':'skip_mail: on'})
  controls=mods['markdown'].Fields(source['markdown'].request('/?page_id='+str(page))[0].decode()).values
  pairs={k:v for k,v in controls.items() if k.startswith('_wpcf7')};pairs.update({'your-name':'Synthetic reader','probe':r'C:\manual\42 日本語'})
  boundary='----RecordedReceipt';body=b''
@@ -73,6 +73,90 @@ def execute(run,wp,name,b,managed=None):
  req=urllib.request.Request(source['markdown'].url+'/?rest_route=/wp/v2/media/'+str(rotated['id'])+'&force=true',headers={'X-WP-Nonce':source['markdown'].nonce},method='DELETE')
  assert json.loads(source['markdown'].op.open(req).read())['deleted']
  source['markdown'].rest('pages/'+str(imagepage),{'title':'Resaved lifecycle','content':block(replacement)})
+ article_text='<p>First article &amp; 001 日本語</p>'
+ article=source['markdown'].rest('posts',{'title':'Journal article','status':'publish','content':article_text})['id']
+ added_table={**table,'name':'Table after baseline','data':[['Item','Value'],['PLC','<strong>42</strong> %20']]}
+ added_id=source['tablepress'].import_table(added_table)
+ added_table['data'][1][1]='<strong>Edited 42</strong> %20'
+ source['tablepress'].save_table(added_id,added_table)
+ extra_form={'title':'After initial save','locale':'en_US','form':'[text extra]\n[submit "Send"]','additional_settings':'skip_mail: on'}
+ extra_id=source['contact-form'].cf7(payload={**extra_form,'context':'save'})['id']
+ if managed:
+  # Freeze A inside the owner, not the recorder. B must finish before A resumes.
+  from concurrent.futures import ThreadPoolExecutor
+  hook=b"""<?php
+function test_order_pause($case) {
+    touch('/tmp/order-'.$case);
+    for($i=0;$i<440;$i++) {
+        if(file_exists('/tmp/release-'.$case)) return;
+        usleep(50000);
+    }
+    touch('/tmp/expired-'.$case);
+}
+add_action('update_option',function($key){
+    if($key==='wpmembers_settings' && isset($_POST['wpmem_show_reg_post']))test_order_pause('settings');
+},1);
+add_filter('wp_pre_insert_user_data',function($data){
+    if(($data['display_name']??'')==='Reader first')test_order_pause('member');
+    return $data;
+},1);
+add_action('pre_post_update',function($id,$data){
+    if(($data['post_type']??'')==='page' && ($_POST['acf']['field_follow']??'')==='Earlier ACF')test_order_pause('acf');
+},1,2);
+add_action('wp_after_insert_post',function($id,$post){
+    if($post->post_type==='tablepress_table' && $post->post_title==='First table')test_order_pause('table');
+},999,2);
+"""
+  run('exec','-i',name+'-source','sh','-c','cat > /var/www/html/wp-content/mu-plugins/test-order.php',raw=hook)
+  left=clients('source');right=clients('source')
+  initial_login='wpmem_show_login_post' in m.form(m.settingsurl,'updatesettings').values
+  def submit_order(c,case,first):
+   if case=='settings':
+    mc=c['members'];form=mc.form(mc.settingsurl,'updatesettings');params=form.values.copy()
+    if first:
+     params['wpmem_show_reg_post']='1'
+     if initial_login:params.pop('wpmem_show_login_post',None)
+     else:params['wpmem_show_login_post']='1'
+    else:params.pop('wpmem_show_reg_post',None)
+    mc.submit(form,params)
+    return
+   if case=='member':
+    mc=c['members'];form=mc.form('/wp-admin/user-edit.php?user_id='+str(member),'your-profile')
+    mc.submit(form,dict(form.values,action='update',user_id=member,role='subscriber',display_name='Reader first' if first else 'Reader second',company='Company first' if first else 'Company second',pass1='',pass2=''))
+   elif case=='acf':
+    c['acf'].save_values(page,'page',{'field_follow':'Earlier ACF' if first else 'Later ACF'})
+   else:
+    tc=c['tablepress']
+    markup=tc.request('/wp-admin/admin.php?page=tablepress&action=edit&table_id='+str(added_id))[0].decode()
+    token=re.search(r"edit_table:\s*'([^']+)'",markup)[1]
+    data={'action':'tablepress_save_table','_ajax_nonce':token,'tablepress[id]':added_id,'tablepress[number][rows]':2,'tablepress[number][columns]':2,'tablepress[name]':'First table' if first else 'Second table','tablepress[description]':added_table['description']}
+    data['tablepress[data]']=json.dumps([['Item','Value'],['PLC','Cell A' if first else 'Cell B']])
+    data['tablepress[options]']=json.dumps(dict(added_table['options'],table_foot=int(first),row_hover=True))
+    data['tablepress[visibility]']=json.dumps({'rows':[1,int(first)],'columns':[1,1]})
+    response=json.loads(tc.request('/wp-admin/admin-ajax.php',data)[0]);assert response['success'],str(response)[:300]
+  for case in ('settings','member','acf','table'):
+   with ThreadPoolExecutor(1) as pool:
+    future=pool.submit(submit_order,left,case,True)
+    try:
+     run('exec',name+'-source','sh','-c','for i in $(seq 1 130); do test -f /tmp/order-'+case+' && exit 0; sleep 0.1; done; exit 1')
+     submit_order(right,case,False)
+     if case=='table':
+      interim=right['tablepress'].export_table(added_id)
+      b.joinpath('order-between.json').write_text(json.dumps(interim))
+     if case=='settings':assert 'wpmem_show_reg_post' not in m.form(m.settingsurl,'updatesettings').values
+    finally:run('exec',name+'-source','touch','/tmp/release-'+case)
+    future.result()
+    run('exec',name+'-source','test','!','-f','/tmp/expired-'+case)
+  def final_state(c,uid,pid,table_id):
+   user=c['members'].form('/wp-admin/user-edit.php?user_id='+str(uid),'your-profile').values
+   markup=c['acf'].request('/wp-admin/post.php?post='+str(pid)+'&action=edit')[0].decode()
+   value=mods['acf'].Controls(markup).values()['acf[field_follow]']
+   tab=c['tablepress'].export_table(str(table_id))
+   fields=c['members'].form(c['members'].settingsurl,'updatesettings').values
+   return ['wpmem_show_reg_post' in fields,'wpmem_show_login_post' in fields,user['display_name'],user['company'],value,tab['name'],tab['data'][1][1],tab['options']['table_foot'],tab['options']['row_hover'],tab['visibility']['rows']]
+  expected_order=final_state(source,member,page,added_id)
+  b.joinpath('order-source.json').write_text(json.dumps(expected_order))
+  assert expected_order[:-1]==[True,not initial_login,'Reader first','Company first','Earlier ACF','Second table','Cell B',1,True],expected_order
  journal=json.loads(wp('source','eval','echo wp_json_encode(OzekiResilience\\M1\\ConstructionOperations::stable());'))
  b.joinpath('plugin-journal.json').write_text(json.dumps(journal,ensure_ascii=False,indent=2))
  stages=[{'sequence':e['sequence'],'command':e['contract']['endpoint'],'coverage':e['contract']['coverage'],'reasons':e['contract']['reasons'],'outputs':e.get('outputs')} for e in journal['entries']]
@@ -100,6 +184,9 @@ def execute(run,wp,name,b,managed=None):
   assert len(result['result_ledger']['items'])>len(completed), 'Initial-save registrations must accompany the operation tail'
  else:
   assert baseline['cutoff']>0 and len(completed)<len(journal['entries'])
+ target['contact-form'].verify(identities['post:'+str(extra_id)],extra_form)
+ newarticle=identities['post:'+str(article)]
+ assert target['markdown'].rest('posts/'+str(newarticle)+'?context=edit')['content']['raw']==article_text
  imagecontent=target['markdown'].rest('pages/'+str(identities['post:'+str(imagepage)])+'?context=edit')['content']['raw']
  assert 'wp-image-'+str(identities['post:'+str(replacement['id'])]) in imagecontent
  assert identities['image-url:full:'+str(replacement['id'])] in imagecontent
@@ -110,6 +197,17 @@ def execute(run,wp,name,b,managed=None):
  assert newurl!=image_url and newthumb!=thumb and newhash!=cfhash
  assert actual['content']['raw']==f'[table id="{newtable}" /]\n[ozeki_markdown_document id="{newdoc}"]\n[contact-form-7 id="{newhash}"]\n<img class="wp-image-{identities["post:"+str(image_id)]}" src="{newthumb}" alt="縮小"/><img src="{newurl}"/><img src="{external}" alt="external"/>'
  target['tablepress'].verify(str(newtable),table)
+ if managed:
+  settings_ops=journal['entries'][-8:-6]
+  assert [e['input']['body']['wpmem_show_reg_post'] for e in settings_ops]==['1','0']
+  recorded=[e['input']['body'] for e in journal['entries'][-6:]]
+  assert [(v['display_name'],v['company']) for v in recorded[:2]]==[('Reader first','Company first'),('Reader second','Company second')]
+  assert [v['acf']['field_follow'] for v in recorded[2:4]]==['Earlier ACF','Later ACF']
+  assert [json.loads(v['tablepress']['data'])[1][1] for v in recorded[4:]]==['Cell A','Cell B']
+  observed_order=final_state(target,newmember,newpage,identities['table:'+str(added_id)])
+  b.joinpath('order-target.json').write_text(json.dumps(observed_order))
+  assert expected_order==observed_order,(expected_order,observed_order)
+ else:target['tablepress'].verify(str(identities['table:'+str(added_id)]),added_table)
  assert target['markdown'].export(newdoc)[0]==raw.replace(image_url,newurl).replace(thumb,newthumb).encode()
  assert target['markdown'].request(newurl)[0]==png
  assert target['markdown'].request(newthumb)[0]==source['markdown'].request(thumb)[0]
@@ -121,8 +219,8 @@ def execute(run,wp,name,b,managed=None):
  assert settings['wpmem_settings_mspage']==str(identities['post:'+str(profile)])
  editor=target['markdown'].request('/wp-admin/post.php?post='+str(newpage)+'&action=edit')[0].decode()
  assert target['acf'].export(['group_follow'])==source_groups,'Normal ACF definition results differ'
- assert '42 is text; not a post ID' in editor and mods['members'].block_control(editor)=='1'
- assert target['members'].form('/wp-admin/user-edit.php?user_id='+str(newmember),'your-profile').values['company']=='42 Incorporated'
+ assert ('Earlier ACF' if managed else '42 is text; not a post ID') in editor and mods['members'].block_control(editor)=='1'
+ assert target['members'].form('/wp-admin/user-edit.php?user_id='+str(newmember),'your-profile').values['company']==('Company first' if managed else '42 Incorporated')
  assert wp('target','option','get','fixture_submission_count').strip()=='0','Destination resent a form'
  # Exercise the reconstructed member via the ordinary password-reset flow.
  import http.cookiejar
@@ -153,4 +251,4 @@ def execute(run,wp,name,b,managed=None):
  # Ordinary later resave is another observed operation, not output correction.
  target['markdown'].rest('pages/'+str(newpage),{'title':'Ordinary resave'})
  assert target['markdown'].rest('pages/'+str(newpage)+'?context=edit')['content']['raw']==actual['content']['raw']
- return {'test_objects':{'page':newpage,'document':newdoc,'table':newtable,'form':newcf,'member':newmember,'login':identities['post:'+str(login)],'profile':identities['post:'+str(profile)],'imagepage':identities['post:'+str(imagepage)]},'passed':True,'baseline':baseline,'transfer':transfer,'image_lifecycle':True,'member_password_reset_login_access':True,'receipt_view_without_resending':True,'stages':stages,'completed':completed,'seconds':round(time.monotonic()-start,3),'image_original_and_thumbnail':True,'cf7_hash_embeds':True,'external_url_unchanged':True,'normal_rendering':True,'source_image_sha256':hashlib.sha256(png).hexdigest(),'typed_embeds':True,'settings_references':True,'structured_values_unchanged':True,'ordinary_resave':True,'identities_from_actual_results':identities}
+ return {'test_objects':{'article':newarticle,'page':newpage,'document':newdoc,'table':newtable,'form':newcf,'member':newmember,'login':identities['post:'+str(login)],'profile':identities['post:'+str(profile)],'imagepage':identities['post:'+str(imagepage)]},'passed':True,'baseline':baseline,'transfer':transfer,'image_lifecycle':True,'member_password_reset_login_access':True,'receipt_view_without_resending':True,'stages':stages,'completed':completed,'seconds':round(time.monotonic()-start,3),'image_original_and_thumbnail':True,'cf7_hash_embeds':True,'external_url_unchanged':True,'normal_rendering':True,'source_image_sha256':hashlib.sha256(png).hexdigest(),'typed_embeds':True,'settings_references':True,'structured_values_unchanged':True,'ordinary_resave':True,'identities_from_actual_results':identities}

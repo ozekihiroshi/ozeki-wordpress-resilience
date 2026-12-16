@@ -12,6 +12,7 @@ foreach(['complete','partial','duplicate','malformed'] as $case){
     $capture->acfImported(['ID'=>11,'key'=>'group_a']);
     if($case==='complete')$capture->acfImported(['ID'=>12,'key'=>'group_b']);
     $capture->shutdown();
+    if ($case==='accepted') check(Ops::read()['entries'][0]['input']['body']['title']==='Owner accepted','Request title persisted instead of accepted title');
     check(Ops::read()['entries'][0]['state']===($case==='complete'?'registered':'attempting'),'Incorrect multi-group completion: '.$case);
 }
 // Record only declared inputs; preserve legitimate original-field values.
@@ -24,6 +25,7 @@ foreach([
     check(Input::admin($input+['secret'=>'exclude'],$path,$page,[])===$input,'Declared field material altered');
 }
 // REST owner failure after no writes vs after observed writes remain distinct.
+function get_post($id){return (object)['ID'=>$id,'post_type'=>'page','post_title'=>'Later unrelated title'];}
 class FollowupResponse {function __construct(private $status,private $data=[]){}function get_status(){return $this->status;}function get_data(){return $this->data;}}
 function rest_ensure_response($r){return $r;}
 foreach(['rejected','partial','accepted'] as $case){
@@ -31,8 +33,11 @@ foreach(['rejected','partial','accepted'] as $case){
     $request=new class extends FixtureJsonRequest {function get_method(){return 'POST';}function get_route(){return '/wp/v2/pages/9';}function get_json_params(){return ['title'=>'Original'];}};
     $capture->restBefore(null,null,$request);
     if($case==='partial')(new ReflectionMethod($capture,'effect'))->invoke($capture,'post',['id'=>9]);
+    if ($case==='accepted') (new ReflectionMethod($capture,'postInput'))->invoke($capture,['post_type'=>'page','post_title'=>'Owner accepted'],9);
+    if ($case==='accepted') (new ReflectionProperty($capture,'savedPosts'))->setValue($capture,[9=>get_post(9)]);
     $response=new FollowupResponse($case==='accepted'?200:400,['id'=>9]);
     check($capture->restAfter($response,null,$request)===$response,'Observer altered normal response');
+    if ($case==='accepted') check(Ops::read()['entries'][0]['input']['body']['title']==='Owner accepted','Request title persisted instead of accepted title');
     check(Ops::read()['entries'][0]['state']===match($case){'rejected'=>'rejected','partial'=>'attempting','accepted'=>'registered'},'Owner outcome misclassified');
 }
 echo "PASS multi-group import completion, exact declared fields, REST rejection/partial write/success\n";

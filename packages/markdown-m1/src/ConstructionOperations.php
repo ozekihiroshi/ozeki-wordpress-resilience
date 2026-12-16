@@ -14,7 +14,13 @@ final class ConstructionOperations {
     public static function read(): array {return ConstructionJournal::read();}
     private static function locked(callable $fn): mixed {
         if(!add_option(self::KEY.'_lock',wp_generate_uuid4(),'',false))throw new \RuntimeException('Construction journal busy; no inferred retry');
-        try{return $fn();}finally{delete_option(self::KEY.'_lock');}
+        try {
+            // Another request may have appended operations while this owner
+            // was saving. Refresh only our non-autoloaded journal head under
+            // the writer lock before checking for orphaned inputs.
+            if (function_exists('wp_cache_delete')) wp_cache_delete(ConstructionJournal::key(),'options');
+            return $fn();
+        } finally{delete_option(self::KEY.'_lock');}
     }
     public static function begin(string $operation,array $input): int {
         return self::locked(function()use($operation,$input){
@@ -27,10 +33,35 @@ final class ConstructionOperations {
             self::write($s);return $n;
         });
     }
-    public static function finish(int $n,array $result,bool $accepted=true): void {
-        self::locked(function()use($n,$result,$accepted){
+    public static function start(string $operation,array $identity): int {
+        $identity['material_pending']=true;
+        $identity['started_gmt']=gmdate('c');
+        return self::begin($operation,$identity);
+    }
+    public static function finish(int $n,array $result,bool $accepted=true,?array $material=null): void {
+        self::locked(function()use($n,$result,$accepted,$material){
             $s=self::read();$e=$s['entries'][$n-1]??null;
             if(!$e || $e['state']!=='attempting')throw new \RuntimeException('Unexpected construction completion');
+            $pending=!empty($e['input']['material_pending']);
+            if (($pending && $accepted)!==($material!==null)) throw new \RuntimeException('Unexpected material state');
+            if ($material!==null) {
+                foreach (['actor','route','method','path'] as $key) {
+                    if (($material[$key]??null)!==($e['input'][$key]??null)) throw new \RuntimeException('Material identity changed');
+                }
+                foreach (['action','post_ID','user_id','import_type','wpmem_admin_a','field_arr'] as $key) {
+                    if (($material['body'][$key]??null)!==($e['input']['body'][$key]??null)) throw new \RuntimeException('Material target changed');
+                }
+                if (($material['body']['tablepress']['id']??null)!==($e['input']['body']['tablepress']['id']??null)) throw new \RuntimeException('Material table changed');
+                $contract=ConstructionSourceAssessment::operation(ConstructionContract::describe($e['operation'],$material));
+                $e['input']=$material;
+                $e['input_sha256']=hash('sha256',wp_json_encode($material));
+                $e['contract']=$contract;
+                $e['contract_sha256']=ConstructionContract::hash($contract);
+                $fields=array_intersect_key($e,array_flip(['input','input_sha256','contract','contract_sha256']));
+                $result['material_digest']=ConstructionContract::hash([$s['entries'][$n-1]['input_sha256'],$fields]);
+                $s['entries'][$n-1]=$e;
+            }
+            if (isset($result['write_order'])) $result['write_order']['overlap_through']=count($s['entries']);
             $row=&$s['entries'][$n-1];$row['result']=$result;$row['outputs']=ConstructionContract::outputs($e['contract'],$result,$accepted);$row['state']=$accepted?'registered':'rejected';$row['completion_sha256']=ConstructionContract::hash([$row['state'],$row['result'],$row['outputs']]);unset($row);self::write($s);
             if(ConstructionJournal::enabled()&&class_exists(ConstructionAdmin::class))ConstructionAdmin::scheduleTransfer();
         });

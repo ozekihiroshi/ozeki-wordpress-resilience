@@ -55,7 +55,7 @@ $request=new class extends FixtureJsonRequest {
 $observer->restBefore(null,null,$request);
 $later=count(O::read()['entries']);
 check($later===$pending+1,'Later ordinary request not recorded');
-O::finish($later,['response'=>['id'=>32]]);
+O::finish($later,['response'=>['id'=>32]],true,['actor'=>7,'method'=>'POST','route'=>'/wp/v2/posts/32','body'=>['title'=>'Independent update']]);
 check(O::read()['entries'][$pending-1]===$uncertain,'Unknown outcome changed by later success');
 check(O::read()['entries'][$later-1]['state']==='registered','Later completion missing');
 check(J::status()['pending']===1,'Unknown outcome hidden');
@@ -65,3 +65,28 @@ O::finish($pending,['response'=>['id'=>31]]);
 check(O::stable()['entries'][$later-1]['result']['response']['id']===32,'Late response changed later result');
 $options=$clean;
 echo "PASS segmented immutable input/result, legacy refusal, sticky gap, lock ownership, orphan/missing/tampered record refusal\n";
+
+$options=[];recording_fixture();
+$start=['actor'=>7,'route'=>'/wp/v2/pages','method'=>'POST','body'=>[]];
+$accepted=$start;
+$accepted['body']=['title'=>'Accepted only'];
+$missing=O::start('rest',$start);
+$n=O::start('rest',$start);
+check(!str_contains(json_encode($options),'Accepted only'),'Early material persisted');
+$other=$accepted;
+$other['body']['post_ID']='123';
+check(rejects(fn()=>O::finish($n,[],true,$other)),'Changed material identity accepted');
+O::finish($n,['response'=>['id'=>32]],true,$accepted);
+$rows=O::read()['entries'];
+check($rows[0]['state']==='attempting' && $rows[1]['input']===$accepted,'Interrupted predecessor blocked accepted material');
+check(!str_contains(json_encode($options[J::key().'_input_2']),'Accepted only'),'Start rewritten');
+$complete=$options;
+unset($options[J::key().'_result_2']);
+check(O::read()['entries'][1]['state']==='attempting','Material alone committed');
+$options=$complete;
+unset($options[J::key().'_material_2']);
+check(rejects(fn()=>O::read()),'Missing material accepted');
+$options=$complete;
+echo "PASS immutable start, accepted material and separate completion\n";
+
+$options=$clean;
