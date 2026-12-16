@@ -12,13 +12,7 @@ final class AttachmentMaterials {
     public const PENDING='ozeki_resilience_attachment_pending';
     public const ERRORS='ozeki_resilience_attachment_errors';
     public const DELETED='ozeki_resilience_deleted_media';
-    private array $deleting=[];
     public static function deletedPaths(): array {return (array)get_option(self::DELETED,[]);}
-
-
-    private static bool $running=false;
-
-
 
     public static function assertComplete(array $data,array $files): void {
         $paths=FileScope::paths($data,true);$rules=MediaMaterials::validate($data['media_access']??[]);
@@ -29,15 +23,4 @@ final class AttachmentMaterials {
             if(!isset($rules[$path]))throw new \RuntimeException('Attachment viewing condition missing: '.$path);
         }
     }
-    public static function missing(array $data,array $files): array {
-        return array_keys(array_diff_key(FileScope::paths($data,true)+($data['media_access']??[]),$files));
-    }
-
-
-    /** Reconcile access-only changes and newly recognised registered media too. */
-
-
-
-
-
 }

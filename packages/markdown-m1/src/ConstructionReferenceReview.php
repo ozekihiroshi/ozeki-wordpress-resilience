@@ -87,17 +87,6 @@ final class ConstructionReferenceReview {
         }
         return array_values(array_unique($why));
     }
-    private static function extend(array $c,array $context): array {
-        $sourceUrl=is_string($context['source_url']??null)&&$context['source_url']!==''?$context['source_url']:(function_exists('home_url')?(string)home_url():'');
-        $state=(new ReferenceState(
-            sourceUrl:$sourceUrl,
-            media:is_array($context['media']??null)?$context['media']:[],
-            links:is_array($context['links']??null)?$context['links']:[],
-            navigation:is_array($context['navigation']??null)?$context['navigation']:[],
-            formHashes:is_array($context['form_hashes']??null)?$context['form_hashes']:[],
-        ))->applyOperations(is_array($context['recorded_operations']??null)?$context['recorded_operations']:[]);
-        return self::extendWithState($c,$state);
-    }
     /** Pure re-evaluation against an explicit immutable point-in-time ReferenceState. */
     public static function extendWithState(array $c,ReferenceState $state): array {
         // Only known input languages have an acquisition rule. Other adapters

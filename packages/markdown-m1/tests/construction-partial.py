@@ -6,7 +6,6 @@ class Partial(unittest.TestCase):
  def test_empty_php_deferred_map_still_runs_normal_registration(self):
   with tempfile.TemporaryDirectory() as d:
    r=kit.Reconstruction({'markdown':SimpleNamespace(url='https://destination.test')},lambda q:True,pathlib.Path(d)/'journal.json')
-   r.readback.destination_available=lambda core,posts:None
    p={'policy_sha256':r.results.FINGERPRINT,'result_targets':{'authors':{'comparison':'normal-author-material','skip':False}},'deferred':[],'source':'https://source.test','posts':[],'meta':{},'authors':{},'terms':[],'taxonomies':[],'tables':{'tables':[]},'forms':{'forms':[]},'acf':None,'members':None,'receipts':[],'anchor':{'through':0},'tail':[]}
    result=r.run(p,lambda:{})
    self.assertEqual(result['state'],'registered_pending_remaining_scope_review')

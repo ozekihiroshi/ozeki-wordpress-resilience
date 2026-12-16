@@ -22,8 +22,25 @@ final class AdminControl {
         if(!array_key_exists($key,$_POST))return $default;
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Caller verifies its action nonce. Compare unslashed input with the standard sanitizer below; reject changes instead of converting malformed controls into valid actions.
         $raw=wp_unslash($_POST[$key]);
+        // WordPress handlers can replace numeric request IDs with integers.
+        if(is_int($raw) && in_array($key,['post_ID','user_ID','user_id','checkuser_id'],true))return (string)$raw;
         if(!is_string($raw))return null;
         $clean=sanitize_text_field($raw);
         return $clean===$raw?$clean:null;
+    }
+
+    /** Read a single TablePress control after the owner nonce check. Never read table data here. */
+    public static function tableControl(string $group,string $key): string {
+        if (!(($group==='tablepress' && $key==='id') ||
+            ($group==='import' && in_array($key,['source','type','format','table_id'],true)))) {
+            throw new \RuntimeException('Unknown table control');
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called only after owner authorization.
+        if (!isset($_POST[$group][$key]) || !is_string($_POST[$group][$key])) throw new \RuntimeException('Invalid table control type');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare before and after sanitizing to reject transformed identifiers.
+        $raw=wp_unslash($_POST[$group][$key]);
+        $clean=sanitize_text_field($raw);
+        if ($raw!==$clean) throw new \RuntimeException('Invalid table control');
+        return $clean;
     }
 }

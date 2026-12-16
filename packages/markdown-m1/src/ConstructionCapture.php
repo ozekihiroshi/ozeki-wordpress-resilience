@@ -27,7 +27,7 @@ final class ConstructionCapture {
     private array $postWrites=[];
     /** Request-local only. The owner receives its original filter value unchanged. */
     // Request-local candidates only. Never read another request's latest row.
-    private array $unchangedCandidates=[], $before=[], $after=[], $userWrites=[], $tableWrites=[], $acfNames=[], $groupsBefore=[];
+    private array $before=[], $after=[], $userWrites=[], $tableWrites=[], $acfNames=[], $groupsBefore=[];
     private array $optionConfirmed=[], $optionSame=[];
     private array $writeMarks=[];
     // Only comparable for overlapping requests on this host. These are
@@ -66,7 +66,8 @@ final class ConstructionCapture {
         if (!$done && $key==='_wpmem_block' && $event==='delete') {
             global $wpmem;
             $type=get_post_type($id);
-            $this->defaults[$id]=$wpmem->block[$type]??null;
+            $this->defaults[$id]=is_object($wpmem) && is_array($wpmem->block??null) && is_string($type)
+                ? ($wpmem->block[$type]??null) : null;
         }
         if ($done) $this->after[$slot][]=[$event,$value];
         else $this->before[$slot][]=[$event,$value];
@@ -87,11 +88,25 @@ final class ConstructionCapture {
         if ($check!==null || !$this->active || $this->kind!=='admin' || !empty($previous)
             || (int)($this->pendingInput['body']['post_ID']??0)!==(int)$id
             || !(isset($this->acfNames[$key]) || ($key==='_ozmd_source' && isset($this->selected['ozmd_source'])))) return $check;
-        $old=get_metadata_raw('post',$id,$key,false);
-        if (is_array($old) && count($old)===1 && $old[0]===$candidate) {
-            $this->same["post:$id:$key"][]=[$old[0],$candidate];
+        $this->observeSame('post',(int)$id,$key,$candidate);
+        return $check;
+    }
+
+    public function beforeUserMeta($check,$id,$key,$candidate,$previous) {
+        $body=$this->pendingInput['body']??[];
+        if ($check===null && $this->active && $this->kind==='admin' && empty($previous)
+            && ($body['action']??'')==='update' && (int)($body['user_id']??0)===(int)$id
+            && isset($this->selected[$key]) && in_array($key,['nickname','first_name','last_name','description'],true)) {
+            $this->observeSame('user',(int)$id,$key,$candidate);
         }
         return $check;
+    }
+
+    private function observeSame(string $kind,int $id,string $key,$candidate): void {
+        $old=get_metadata_raw($kind,$id,$key,false);
+        if (is_array($old) && count($old)===1 && $old[0]===$candidate) {
+            $this->same["$kind:$id:$key"][]=[$old[0],$candidate];
+        }
     }
 
     private function tableValues(string $id,bool $import): array {
@@ -135,7 +150,7 @@ final class ConstructionCapture {
         if (isset($input['body']['tablepress']['id'])) $identity['body']['tablepress']['id']=$input['body']['tablepress']['id'];
         $this->pendingInput=$input;
         $this->writeMarks=[];
-        $this->unchangedCandidates=$this->before=$this->after=$this->userWrites=$this->tableWrites=$this->groupsBefore=[];
+        $this->before=$this->after=$this->userWrites=$this->tableWrites=$this->groupsBefore=[];
         $this->optionConfirmed=$this->optionSame=$this->optionExpected=[];
         $this->savedPosts=$this->postWrites=$this->same=$this->defaults=[];
         return ConstructionOperations::start($kind,$identity);
@@ -271,7 +286,7 @@ final class ConstructionCapture {
                 $body[$row[3]==='select'?'add_dropdown_value':'add_radio_value']=$csv;
             }
         }
-        return ConstructionInput::body($body,$mode,[],false);
+        return ConstructionInput::body($body,$mode,[]);
     }
 
     private function acceptedAdmin(): array {
@@ -298,7 +313,8 @@ final class ConstructionCapture {
                     || (isset($input['member_fields'][$key]) && !in_array($key,ConstructionInput::USER,true))) {
                     $pair=$this->writePair("user:$id:$key");
                     if ($pair) $body[$key]=$pair[0]==='delete'?'':$pair[1];
-                    elseif (count($this->unchangedCandidates["user:$id:$key"]??[])===1) $body[$key]=$this->unchangedCandidates["user:$id:$key"][0];
+                    elseif ($this->outcome("user:$id:$key")==='unchanged') $body[$key]=$this->same["user:$id:$key"][0][1];
+                    elseif (isset($this->same["user:$id:$key"])) throw new \RuntimeException('Ambiguous member field');
                     elseif ($action==='update') unset($body[$key]);
                     else throw new \RuntimeException('Missing member creation field');
                 }
@@ -344,7 +360,7 @@ final class ConstructionCapture {
             if (!$id && count($this->savedPosts)===1) $id=array_key_first($this->savedPosts);
             return $this->acceptedPost($id);
         }
-        $input['body']=ConstructionInput::body($body,$action?:'acf_import',$input['member_fields'],false);
+        $input['body']=ConstructionInput::body($body,$action?:'acf_import',$input['member_fields']);
         if ($action==='tablepress_save_table') {
             $input['body']['tablepress']['inherit']=array_values(array_diff(['options','visibility'],array_keys($table)));
         }
@@ -444,7 +460,7 @@ final class ConstructionCapture {
                     update_option(ConstructionStream::key('ozeki_resilience_construction_preservation_v2').'_notice','incomplete',false);
                 // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last-resort fixed diagnostic when the durable failure record cannot be written; no input, credential or exception text is logged.
                 }catch(\Throwable $recordError){error_log('Ozeki Resilience: preservation interruption could not be recorded');}
-                return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore','beforeMeta'],true)?($args[0]??null):null;
+                return in_array($method,['restBefore','restDispatch','restAfter','receiptBefore','optionBefore','beforeMeta','beforeUserMeta'],true)?($args[0]??null):null;
             }
         };
     }
@@ -525,15 +541,7 @@ final class ConstructionCapture {
                 },PHP_INT_MAX,4);
             }
         }
-        // WordPress sanitizes before this filter, then skips writes for identical
-        // values. Keep only submitted controls needed by the ordinary profile form.
-        add_filter('update_user_metadata',function($check,$id,$key,$value){
-            if ($check===null && $this->active && ($this->pendingInput['body']['action']??'')==='update'
-                && isset($this->selected[$key]) && in_array($key,['nickname','first_name','last_name','description'],true)) {
-                $this->unchangedCandidates["user:$id:$key"][]=$value;
-            }
-            return $check;
-        },PHP_INT_MAX,4);
+        add_filter('update_user_metadata',$this->guarded('beforeUserMeta'),PHP_INT_MAX,5);
         add_filter('wp_pre_insert_user_data',function($data,$update,$id){
             if ($this->active && in_array($this->pendingInput['body']['action']??'',['createuser','update'],true)) {
                 $this->userWrites[]=[(int)$id,array_intersect_key($data,array_flip(['user_login','user_email','user_url','display_name']))];
@@ -576,11 +584,6 @@ final class ConstructionCapture {
         },PHP_INT_MAX,4);
         add_filter('wpcf7_flamingo_inbound_message_parameters',$this->guarded('receiptBefore'),PHP_INT_MAX);
         add_action('wpcf7_after_flamingo',$this->guarded('receiptAfter'),PHP_INT_MAX);
-    }
-    private static function withoutCredentials(array $p): array {
-        // post_password is a content access condition, not an account credential.
-        foreach(array_keys($p) as $key)if(preg_match('/nonce|^password$|^pass[12]$|^pwd$|^user_pass$|^_wp_http_referer$/i',(string)$key))unset($p[$key]);
-        return $p;
     }
     private function effect(string $type,array $data): void {
         if($this->active!==null){$this->effects[]=['type'=>$type]+$data;return;}
@@ -715,7 +718,7 @@ final class ConstructionCapture {
         elseif($operation==='update'&&(is_string($userId)||is_int($userId))&&ctype_digit((string)$userId)){$object=(int)$userId;$expected='update-user_'.$object;$capability='edit_user';}
         elseif($operation==='tablepress_import'&&class_exists('TablePress')){$expected=\TablePress::nonce('import');$capability='tablepress_import_tables';}
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Owner verification has succeeded; tableId rejects standard-sanitizer changes and validates the TablePress ID format before nonce construction.
-        elseif($operation==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=ConstructionInput::tableId(wp_unslash($_POST['tablepress']['id']));$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
+        elseif($operation==='tablepress_save_table'&&is_string($_POST['tablepress']['id']??null)&&class_exists('TablePress')){$object=ConstructionInput::tableId(AdminControl::tableControl('tablepress','id'));$expected=\TablePress::nonce('edit',$object);$capability='tablepress_edit_table';}
         elseif($operation==='acf_import'){$expected='acf.import.validated';$capability=function_exists('acf_get_setting')?acf_get_setting('capability'):'manage_options';}
         if($expected===null||$verifiedAction!==$expected||($capability&&!current_user_can($capability,$object)))return;
         // Core's post nonce does not authorize another plugin's metabox input.

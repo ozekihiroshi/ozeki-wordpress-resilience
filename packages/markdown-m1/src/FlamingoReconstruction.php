@@ -78,32 +78,6 @@ final class FlamingoReconstruction {
         if(is_array($v)){foreach($v as $child)self::plain($child);return;}
         if(!is_scalar($v)&&$v!==null)throw new \RuntimeException('Unsupported object in receipt');
     }
-    public static function plan(array $manifest,array $files): array {
-        return self::initialPlan($manifest,$files);
-    }
-    /** Explicit recorded-input validation, not the initial snapshot route. */
-    public static function recordedInputPlan(array $manifest,array $files): array {
-        $d=json_decode($files['content.json'],true,512,JSON_THROW_ON_ERROR);
-        $meta=[];foreach($d['tables']['postmeta'] as $m)$meta[(int)$m['post_id']][$m['meta_key']][]=$m['meta_value'];
-        $out=['schema'=>'owr-normal-flamingo-registration-2','source_url'=>$manifest['source_url'],'through'=>$manifest['through'],'receipts'=>[],'held'=>[]];
-        foreach($d['tables']['posts'] as $p){
-            if($p['post_type']!=='flamingo_inbound')continue;$id=(int)$p['ID'];
-            try {
-                if(!in_array($p['post_status'],['publish','flamingo-spam'],true))throw new \RuntimeException('Receipt lifecycle is not a new registration; held.');
-                $r=$d['flamingo_inputs'][(string)$id]??null;
-                if(!$r)throw new \RuntimeException('Legacy stored output only: original registration input is unavailable; not inferred.');
-                ReceiptMaterials::validate($r);
-                if($r['receipt_origin_id']!==$id)throw new \RuntimeException('Input identity mismatch.');
-                if(($p['post_status']==='flamingo-spam')!==$r['result']['spam'])throw new \RuntimeException('Receipt status changed after registration; original input cannot reproduce that later operation.');
-                $frozen=[];foreach($r['items'] as $item)if((int)$item['post']['ID']===$id)foreach($item['meta'] as $m)$frozen[$m['meta_key']][]=$m['meta_value'];
-                $stored=$meta[$id]??[];ksort($stored);ksort($frozen);
-                if($stored!==$frozen)throw new \RuntimeException('Receipt metadata changed after recorded registration; later input is unavailable and is not inferred.');
-                $a=json_decode($r['input_json'],true,512,JSON_THROW_ON_ERROR);self::plain($a);
-                $out['receipts'][]=['origin_id'=>$id,'form_origin_id'=>$r['form_origin_id'],'input'=>$a,'input_json'=>$r['input_json'],'input_sha256'=>$r['input_sha256'],'expected'=>$r['result'],'dependencies'=>$r['dependencies']];
-            }catch(\Throwable $e){$out['held'][(string)$id]=$e->getMessage();}
-        }
-        return $out;
-    }
     public static function run(array $plan,array $formMap,string $journal,bool $isolated=false): array {
         if(!$isolated||($plan['schema']??'')!=='owr-normal-flamingo-registration-2'||untrailingslashit($plan['source_url'])===untrailingslashit(home_url()))throw new \RuntimeException('Isolated destination and valid plan required');
         if(!current_user_can('flamingo_edit_inbound_messages')||!current_user_can('wpcf7_edit_contact_forms'))throw new \RuntimeException('Prepared administrator permissions required');

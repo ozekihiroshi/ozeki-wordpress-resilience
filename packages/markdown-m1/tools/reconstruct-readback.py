@@ -161,12 +161,3 @@ def acf_plan(client,plan,pages):
     types={f['key']:f['type'] for g in plan['groups'] for f in g['fields']}
     for item in plan['posts']:acf_values(client,pages[str(item['origin_id'])],item['values'],types)
     return True
-
-
-def destination_available(client,posts):
-    for post in posts:
-        if post['post_type'] not in ('post','page') or not post['post_name']:continue
-        endpoint='pages' if post['post_type']=='page' else 'posts'
-        found=client.rest(endpoint+'?context=edit&status=any&slug='+urllib.parse.quote(post['post_name']))
-        if found:raise Difference('Prepared destination has a slug collision: '+post['post_type']+':'+str(post['ID']))
-    return True

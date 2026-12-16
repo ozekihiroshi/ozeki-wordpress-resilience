@@ -90,11 +90,6 @@ final class ConstructionEmbeds {
         return [$state, $liveLookup];
     }
 
-    /** @return array{0:ReferenceState,1:?callable} */
-    public static function currentEvaluationContext(): array {
-        return self::buildEvaluationContext(null);
-    }
-
     public static function capture(string $text, array $path, array &$contract, string $format = 'html'): void {
         [$state, $liveLookup] = self::buildEvaluationContext(null);
         $contract = PureReferenceClassifier::classify($text, $path, $state, $format, $liveLookup, $contract);
@@ -114,11 +109,6 @@ final class ConstructionEmbeds {
             return null;
         }
         return PureReferenceClassifier::resolveImage($absolute, $state, $liveLookup);
-    }
-
-    public static function imageState(int $id): string {
-        [$state] = self::buildEvaluationContext(null);
-        return $state->imageState($id);
     }
 
     private static function makeLiveLookup(ReferenceState $state, array $ctx, bool $offline): ?callable {

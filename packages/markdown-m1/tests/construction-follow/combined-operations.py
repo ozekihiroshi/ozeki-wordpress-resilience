@@ -82,6 +82,29 @@ def execute(run,wp,name,b,managed=None):
  extra_form={'title':'After initial save','locale':'en_US','form':'[text extra]\n[submit "Send"]','additional_settings':'skip_mail: on'}
  extra_id=source['contact-form'].cf7(payload={**extra_form,'context':'save'})['id']
  if managed:
+  # Optional member fields must not prevent registration when left blank.
+  optional_ids=[]
+  optional_keys=['lab_text','lab_area','lab_check']
+  for i,kind in enumerate(['text','textarea','checkbox']):
+   extra=[{},dict(rows='3',cols='30'),{'7':'yes','8':'n','checkbox_label':'0'}][i]
+   m.save_field({'0':18+i,'1':'Lab '+kind,'2':optional_keys[i],'3':kind,'4':'y','5':'n','6':'n','profile':True,'placeholder':'','pattern':'','title':'',**extra})
+  for i,value in enumerate(['','Example']):
+   form=m.form('/wp-admin/user-new.php','createuser')
+   params=form.values.copy()
+   assert set(optional_keys)<=set(form.controls) and 'lab_check' not in params
+   assert params['lab_text']==params['lab_area']==''
+   pw=form.controls['pass1'].get('data-pw') or params['pass1']
+   login_name='lab_reader_'+str(i)
+   params.update(user_login=login_name,email=login_name+'@example.invalid',role='subscriber',pass1=pw,pass2=pw,pw_weak='on',lab_text=value)
+   params.pop('send_user_notification',None)
+   m.submit(form,params)
+   optional_ids.append(int(wp('source','user','get',login_name,'--field=ID').strip()))
+  def check_optional(client,ids):
+   for uid,value in zip(ids,['','Example']):
+    edit=client.form('/wp-admin/user-edit.php?user_id='+str(uid),'your-profile')
+    assert set(optional_keys)<=set(edit.controls)
+    assert edit.values['lab_text']==value and edit.values['lab_area']=='' and 'lab_check' not in edit.values
+  check_optional(m,optional_ids)
   # Editor deltas with unchanged owner fields. Keep the concurrency tail intact.
   def edit(pid,kind,title,extra):
    c=source['markdown']
@@ -189,6 +212,11 @@ add_action('wp_after_insert_post',function($id,$post){
  b.joinpath('plugin-journal.json').write_text(json.dumps(journal,ensure_ascii=False,indent=2))
  stages=[{'sequence':e['sequence'],'command':e['contract']['endpoint'],'coverage':e['contract']['coverage'],'reasons':e['contract']['reasons'],'outputs':e.get('outputs')} for e in journal['entries']]
  if managed:
+  for i,value in enumerate(['','Example']):
+   creates=[e for e in journal['entries'] if isinstance(e['input'].get('body'),dict) and e['input']['body'].get('user_login')=='lab_reader_'+str(i)]
+   assert len(creates)==1 and creates[0]['state']=='registered'
+   fields=creates[0]['input']['body']
+   assert fields['lab_text']==value and fields['lab_area']==''
   transfer=managed.flush('source');plan,result=managed.reconstruct('source','target',transfer)
  else:
   transfer=json.loads(wp('source','eval-file','/tmp/integrated-operation.php','publish'))
@@ -226,6 +254,7 @@ add_action('wp_after_insert_post',function($id,$post){
  assert actual['content']['raw']==f'[table id="{newtable}" /]\n[ozeki_markdown_document id="{newdoc}"]\n[contact-form-7 id="{newhash}"]\n<img class="wp-image-{identities["post:"+str(image_id)]}" src="{newthumb}" alt="縮小"/><img src="{newurl}"/><img src="{external}" alt="external"/>'
  target['tablepress'].verify(str(newtable),table)
  if managed:
+  check_optional(target['members'],[identities['user:'+str(uid)] for uid in optional_ids])
   check_deltas(target,newdoc,[identities['post:'+str(pid)] for pid in extra_pages])
   settings_ops=journal['entries'][-8:-6]
   assert [e['input']['body']['wpmem_show_reg_post'] for e in settings_ops]==['1','0']

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace OzekiResilience\M1;
 if(!defined('ABSPATH'))exit;
+require_once __DIR__.'/AdminControl.php';
 
 /** Capture only supported registration arguments, not the surrounding request. */
 final class ConstructionInput {
@@ -53,13 +54,9 @@ final class ConstructionInput {
         return in_array($action, $allowed[$path] ?? [], true) ? $action : '';
     }
 
-    /** Select before unslashing/validating: unlisted request values never enter the record. */
-    public static function admin(array $p,string $path,string $page,array $memberFields,bool $slashed=false): array {
-        $operation=self::operation($path,$page,$p['action']??null,$p['wpmem_admin_a']??null,$p['import_type']??null);
-        return self::body($p,$operation,$memberFields,$slashed);
-    }
     /** Only routing controls and field names survive the request boundary. */
     public static function intent(string $operation,array $memberFields): array {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Names only after owner verification, intersected with the operation allowlist below.
         $names=array_keys($_POST);
         $keys=self::adminKeys($names,$operation,$memberFields);
         $selected=array_fill_keys(array_intersect($keys,$names),true);
@@ -73,25 +70,32 @@ final class ConstructionInput {
         $body=[];
         foreach ($controls as $key) {
             if (!isset($selected[$key])) continue;
-            if (!is_scalar($_POST[$key])) throw new \RuntimeException('Invalid control type');
-            $value=wp_unslash($_POST[$key]);
+            $value=AdminControl::read($key);
+            if ($value===null) throw new \RuntimeException('Invalid registration control');
             self::validateField($key,$value);
             $body[$key]=$value;
         }
         if ($operation==='tablepress_save_table') {
-            $body['tablepress']=['id'=>self::tableId(wp_unslash($_POST['tablepress']['id']))];
+            $body['tablepress']=['id'=>self::tableId(AdminControl::tableControl('tablepress','id'))];
         } elseif ($operation==='tablepress_import') {
             $body['import']=[];
-            foreach (['source','type','format','table_id'] as $key) {
-                if (!isset($_POST['import'][$key])) continue;
-                $value=wp_unslash($_POST['import'][$key]);
+            if (isset($selected['import'])) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Type guard only after owner authorization.
+                if (!isset($_POST['import']) || !is_array($_POST['import'])) throw new \RuntimeException('Invalid import container');
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Names only. Values go through tableControl.
+                $fields=array_keys($_POST['import']);
+            }
+            foreach (array_intersect(['source','type','format','table_id'],$fields??[]) as $key) {
+                $value=AdminControl::tableControl('import',$key);
                 self::validateField("import.$key",$value);
                 $body['import'][$key]=$value;
             }
         }
         if ($operation==='editpost' && isset($selected['acf'])) {
-            if (!is_array($_POST['acf'])) throw new \RuntimeException('Invalid ACF input');
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Metabox nonce checked in adminBefore.
+            if (!isset($_POST['acf']) || !is_array($_POST['acf'])) throw new \RuntimeException('Invalid ACF input');
             $selected['acf']=[];
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Only field keys, validated individually below.
             foreach (array_keys($_POST['acf']) as $key) {
                 if (!self::fieldKey($key)) throw new \RuntimeException('Invalid ACF field key');
                 $selected['acf'][$key]=true;
@@ -100,7 +104,8 @@ final class ConstructionInput {
         return [self::select($body,array_merge($controls,['tablepress','import'])),$selected];
     }
 
-    public static function body(array $p,string $operation,array $memberFields,bool $slashed): array {
+    /** Validate already accepted material, never a slashed request. */
+    public static function body(array $p,string $operation,array $memberFields): array {
         $keys=self::adminKeys(array_keys($p),$operation,$memberFields);
         $p=array_intersect_key($p,array_flip($keys));
         $container=match($operation){'tablepress_import'=>'import','tablepress_save_table'=>'tablepress',default=>null};
@@ -112,7 +117,6 @@ final class ConstructionInput {
                 $p[$name]=array_intersect_key($p[$name],array_flip($nested));
             }
         }
-        if($slashed)$p=wp_unslash($p);
         $p=self::select($p,$keys);
         foreach ($p as $key => $value) {
             if ($operation === 'editpost' && $key === 'acf') continue;

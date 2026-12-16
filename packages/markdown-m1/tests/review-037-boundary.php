@@ -10,16 +10,20 @@ check(A::commitReference($json)===$ref,'Pretty JSON changed reference');
 foreach(['<b>'.$json.'</b>',str_replace('v+','v%41+',$json),str_replace('v+','v  +',$json),str_repeat(' ',4097),'{"key":[]}'] as $bad)check(rejects(fn()=>A::commitReference($bad)),'Malformed JSON normalized into reference');
 $material=['action'=>'editpost','post_ID'=>'77','post_name'=>'%e6%97%a5','post_title'=>"Title & \\ <x>",'post_password'=>' a \\ b ','content'=>$raw,'ozmd_source'=>$raw];
 $slash=static function($v)use(&$slash){return is_array($v)?array_map($slash,$v):(is_string($v)?addslashes($v):$v);};
-check(I::admin($slash($material+['unexpected_secret'=>new stdClass()]),'post.php','',[],true)===$material,'Selected raw assets changed or unselected secret inspected');
+$_POST=$slash($material+['unexpected_secret'=>new stdClass()]);
+[$controls,$selected]=I::intent('editpost',[]);
+check(!isset($selected['unexpected_secret']) && $controls===['action'=>'editpost','post_ID'=>'77'],'Raw asset reached controls');
+check(I::body($material+['unexpected_secret'=>new stdClass()],'editpost',[])===$material,'Selected raw assets changed or unselected secret inspected');
 $member=['action'=>'createuser','department'=>"Line1\nLine2 \\ %20"];
-check(I::admin($slash($member),'user-new.php','',['department'=>['type'=>'textarea']],true)===$member,'Member textarea changed');
-$seen=[];function acf_get_field($key){$GLOBALS['seen'][]=$key;return ['key'=>$key,'type'=>'text'];}
-check(rejects(fn()=>I::admin(['action'=>'editpost','acf'=>['<b>field_bad</b>'=>'value']],'post.php','',[])),'Malformed ACF key accepted');
+check(I::body($member,'createuser',['department'=>['type'=>'textarea']])===$member,'Member textarea changed');
+$seen=[];function acf_get_field($key){$GLOBALS['seen'][]=$key;return ['key'=>$key,'name'=>'review_caption','type'=>'text'];}
+$_POST=['action'=>'editpost','acf'=>['<b>field_bad</b>'=>'value']];
+check(rejects(fn()=>I::intent('editpost',[])),'Malformed ACF key accepted');
 check($seen===[],'Malformed ACF key reached owner lookup');
 $acf=['action'=>'editpost','acf'=>['field_review037'=>['text'=>$raw,'items'=>['%20',"a\nb"]]]];
-check(I::admin($slash($acf),'post.php','',[],true)===$acf&&$seen===['field_review037'],'Valid ACF structure changed');
+check(I::body($acf,'editpost',[])===$acf&&$seen===['field_review037'],'Valid ACF structure changed');
 $table=['action'=>'tablepress_save_table','tablepress'=>['id'=>'Table_9','name'=>"Table & \\ value",'description'=>"Line1\nLine2",'data'=>'[["<strong>A</strong>","%20"]]']];
-check(I::admin($slash($table),'admin-ajax.php','',[],true)===$table,'TablePress original values changed');
+check(I::body($table,'tablepress_save_table',[])===$table,'TablePress original values changed');
 $options=[];recording_fixture();$_SERVER['SCRIPT_NAME']='/wp-admin/admin-ajax.php';$_POST=['action'=>'tablepress_save_table','tablepress'=>['id'=>'invalid%41']];
 $observer=new OzekiResilience\M1\ConstructionCapture();
 $guard=(new ReflectionMethod($observer,'guarded'))->invoke($observer,'adminBefore');

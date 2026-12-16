@@ -7,12 +7,9 @@ if (!defined('ABSPATH')) exit;
 final class MemberMaterials
 {
 
-
     public const PLUGIN='wp-members/wp-members.php';
     public const OPTIONS=['wpmembers_settings','wpmembers_fields','wpmembers_dialogs','wpmembers_tos'];
-    private array $dirty=[];
     public static function enabled(): bool {return in_array(self::PLUGIN,(array)get_option('active_plugins'),true);}
-
 
     public static function metaKeys(?array $fields=null): array {
         $keys=['first_name','last_name','nickname','description','active','_wpmem_user_confirmed','_wpmem_activation_confirm'];
@@ -31,8 +28,6 @@ final class MemberMaterials
         $users=[];foreach(get_users(['role'=>'subscriber','fields'=>'ID']) as $id){$u=self::user((int)$id);if($u)$users[(string)$id]=$u;}
         return ['version'=>get_file_data(WP_PLUGIN_DIR.'/'.self::PLUGIN,['Version'=>'Version'])['Version'],'settings'=>self::settings(),'users'=>$users];
     }
-
-
 
     /** Validate every identity before destination mutation; never claim a pre-existing account. */
 
