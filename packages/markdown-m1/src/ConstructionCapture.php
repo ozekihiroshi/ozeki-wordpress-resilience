@@ -71,7 +71,7 @@ final class ConstructionCapture {
 
     private function writePair(string $slot): ?array {
         $writes=$this->before[$slot]??[];
-        if ($writes!==($this->after[$slot]??[]) || count($writes)>1) throw new \RuntimeException('Unconfirmed or ambiguous write: '.$slot);
+        if ($writes!==($this->after[$slot]??[]) || count($writes)>1) throw new \RuntimeException('Unconfirmed or ambiguous write');
         return $writes[0]??null;
     }
 
