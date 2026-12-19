@@ -54,11 +54,11 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**WordPress.org accepted the 0.3.10 update. We replied to the original review email on December 13, 2026 (JST) and are awaiting reviewer feedback. Publication has not been approved.**
+**WordPress.org approved Ozeki Resilience on December 19, 2026. Version 0.3.11 awaits its first SVN publication.**
 
-See [candidate verification and preparation status](docs/releases/wordpress-org-0310.md). The [submitted 0.3.6 record](docs/releases/wordpress-org-036.md) and earlier artifacts remain preserved.
+See the [approval record and verified package hashes](docs/releases/wordpress-org-0311.md).
 
-1. Use the verified candidate plugin ZIP and its matching worker identified in the candidate record, not GitHub's source archive.
+1. Use the release ZIP and the matching reconstruction worker. Deploy the worker separately on the private destination. The GitHub source archive is for development.
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).
 3. Configure preservation, create an initial Baseline and confirm protection. Activation alone does not protect a site.
 4. Check recorded operations and results during ordinary use. Prepare and exercise reconstruction before you need it in an emergency.
@@ -70,7 +70,7 @@ Use matching supported plugin/worker versions. Transfer format 3 requires the up
 - [Setup and recovery](packages/markdown-m1/docs/user-guide.md)
 - [AWS preparation](packages/markdown-m1/docs/aws-setup.md)
 - [Terms of use](packages/markdown-m1/docs/terms-of-use.md)
-- [Submission and verification scope](docs/releases/wordpress-org-0310.md)
+- [Submission and verification scope](docs/releases/wordpress-org-0311.md)
 - [Questions and bug reports](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 Describe the operation, expected result, actual result and versions. Issues are public; omit credentials and private content.
