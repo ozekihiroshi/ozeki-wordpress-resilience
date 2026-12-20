@@ -1,6 +1,6 @@
 # WordPress.org申請記録 — Ozeki Resilience
 
-**2026年12月19日、WordPress.orgが0.3.11の審査を完了し、掲載を承認しました。** SVNへの初回登録と一般公開はこれからです。[承認記録・提出物・試験範囲](wordpress-org-0311.md)を参照してください。
+**2026年12月19日に掲載承認、12月20日に[WordPress.orgで0.3.11を正式公開](https://wordpress.org/plugins/ozeki-resilience/)しました。** SVNのtrunkはr3879732、タグはr3879758です。[GitHub正式リリース](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.11)で公式ZIPと対応実行器を配布しています。[提出物・公開版の照合記録](wordpress-org-0311.md)も参照してください。
 
 ## 過去の申請状況
 

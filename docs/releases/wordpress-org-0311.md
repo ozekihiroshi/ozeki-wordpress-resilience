@@ -1,6 +1,18 @@
-# Ozeki Resilience 0.3.11 | WordPress.org approval
+# Ozeki Resilience 0.3.11 | First public release
 
-WordPress.org approved the hosting request on December 19, 2026 (JST), completing review P0TDX394541HGN. The [directory page](https://wordpress.org/plugins/ozeki-resilience/) awaits the first [SVN](https://plugins.svn.wordpress.org/ozeki-resilience/) publication.
+WordPress.org approved the hosting request on December 19, 2026 (JST), completing review P0TDX394541HGN. The [directory page](https://wordpress.org/plugins/ozeki-resilience/) and [GitHub release v0.3.11](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.11) went live on December 20.
+
+## Public downloads and verification
+
+- [Installable plugin ZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.11.zip) SHA-256 `fd4a712ff2940587743b5b6f6860b290c6415e25e7706789f4f5f4c751248751`
+- [Reconstruction worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.11/ozeki-resilience-worker-0.3.11.tar.gz) SHA-256 `9b37f4d2f23fc6e4848913032f2cd7dbf6abd961d8e0283e16bb46ca291bc482`
+- Download [SHA256SUMS.txt](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.11/SHA256SUMS.txt) alongside both files and run `sha256sum -c SHA256SUMS.txt`. Keep the original filenames. The [worker guide](../../packages/markdown-m1/docs/construction-operation-guide.md) covers deployment outside web-served directories.
+
+[Trunk](https://plugins.svn.wordpress.org/ozeki-resilience/trunk/) committed at r3879732 despite a client timeout. We exported that revision and compared all 3,855 files before creating [tag 0.3.11](https://plugins.svn.wordpress.org/ozeki-resilience/tags/0.3.11/) by SVN copy at r3879758. WordPress.org repackaged the files, so the archive digest differs from the submission below. All paths and file contents matched. The versioned download matched the public ZIP used for installation byte for byte.
+
+Isolated installation and activation passed on WordPress 7.1.5 with PHP 8.3.37 and WP_DEBUG. All 3,855 installed files matched. Core update requests warned because outbound access was disabled. The separate worker matched all 72 source files including LICENSE. All three GitHub assets were downloaded anonymously and verified.
+
+[Next release investigation: AWS SDK packaging](../proposals/aws-sdk-packaging-20261220.md)
 
 ## Approved submission
 

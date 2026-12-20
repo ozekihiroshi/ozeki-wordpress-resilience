@@ -54,11 +54,11 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**2026年12月19日、WordPress.orgの審査が完了し、Ozeki Resilienceが承認されました。0.3.11はSVNへの初回登録前です。**
+**2026年12月20日、[Ozeki Resilience 0.3.11](https://wordpress.org/plugins/ozeki-resilience/) をWordPress.orgで正式公開しました。**
 
-[承認記録と提出物の照合結果](docs/releases/wordpress-org-0311.md)を参照してください。
+[プラグインZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.11.zip) ・ [再構築実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.11/ozeki-resilience-worker-0.3.11.tar.gz) ・ [GitHub正式リリースと照合用ハッシュ](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.11)
 
-1. 配布用ZIPと同じ版の再構築実行器を使います。実行器は非公開の復旧先に別途配置してください。GitHubのソースアーカイブは開発用です。
+1. プラグインZIPを導入します。再構築時は[実行器のガイド](packages/markdown-m1/docs/construction-operation-guide-ja.md)に従い、同じ版の実行器を非公開の復旧先でWeb公開領域の外に展開してください。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
 3. 保存設定、初回保存、保護状態の確認を行います。有効化だけでは保護は始まりません。
 4. 通常利用の記録と結果を確認します。緊急時に必要になる前に、再構築の準備と利用確認を行ってください。
@@ -70,7 +70,7 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 - [導入・復旧](packages/markdown-m1/docs/user-guide-ja.md)
 - [AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)
 - [利用条件](packages/markdown-m1/docs/terms-of-use-ja.md)
-- [申請状況と確認範囲](docs/releases/wordpress-org-0311.md)
+- [正式公開・申請・確認記録](docs/releases/wordpress-org-0311.md)
 - [質問・不具合の報告](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/issues)
 
 操作、期待した結果、実際の結果、使用した版を記載してください。Issuesは公開されるため、認証情報や非公開の内容は記載しないでください。
