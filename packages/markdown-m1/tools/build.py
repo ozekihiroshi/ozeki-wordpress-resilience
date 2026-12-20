@@ -1,6 +1,13 @@
 """Build the current Ozeki Resilience product for WordPress.org."""
 from pathlib import Path
 import hashlib,json,sys,zipfile
+# One output argument is the release path. The two-argument form only
+# packages a prepared vendor tree (also used by the shipping fixture).
+if len(sys.argv) == 2:
+ import subprocess
+ sys.exit(subprocess.call([sys.executable, str(Path(__file__).with_name('build-distribution.py')), sys.argv[1]]))
+if len(sys.argv) != 3:
+ sys.exit('Usage: python3 tools/build.py [prepared-vendor] output.zip')
 root=Path(__file__).resolve().parents[1];vendor=Path(sys.argv[1]).resolve();output=Path(sys.argv[2]).resolve()
 assert (vendor/'autoload.php').is_file()
 assert not output.exists(), 'Use a new output filename; preserve earlier evidence'
