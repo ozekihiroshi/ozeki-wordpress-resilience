@@ -4,7 +4,7 @@ Tags: backup, recovery, amazon s3
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.3.11
+Stable tag: 0.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,9 @@ The matching Python/PHP/WP-CLI worker is required for normal-registration recons
 Yes, but their own data and behaviour are not automatically covered. Their presence alone does not prevent independent supported reconstruction. Unknown text is not a reason to silently remove original content.
 
 == Changelog ==
+
+= 0.3.12 =
+* Reduce the download and installation size by excluding unused AWS SDK services. Preservation, reconstruction and the reconstruction worker are unchanged.
 
 = 0.3.11 =
 * Confirm recorded materials after normal saves and preserve the observed order of overlapping updates. Use the matching reconstruction worker.
