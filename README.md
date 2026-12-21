@@ -54,9 +54,9 @@ Keep the whole destination private, including attachments, until review is compl
 
 ## Get started
 
-**[Ozeki Resilience 0.3.11](https://wordpress.org/plugins/ozeki-resilience/) was released on WordPress.org on December 20, 2026.**
+**[Ozeki Resilience 0.3.12](https://wordpress.org/plugins/ozeki-resilience/) was released on WordPress.org.**
 
-[Plugin ZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.11.zip) · [Reconstruction worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.11/ozeki-resilience-worker-0.3.11.tar.gz) · [GitHub release and checksums](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.11)
+[Plugin ZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.12.zip) · [Reconstruction worker](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.12/ozeki-resilience-worker-0.3.12.tar.gz) · [GitHub release and checksums](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.12)
 
 1. Install the plugin ZIP. For reconstruction, extract the matching worker outside web-served directories on the private destination. Follow the [worker guide](packages/markdown-m1/docs/construction-operation-guide.md).
 2. Follow the [setup and recovery guide](packages/markdown-m1/docs/user-guide.md) and [AWS preparation](packages/markdown-m1/docs/aws-setup.md).

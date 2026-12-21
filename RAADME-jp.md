@@ -54,9 +54,9 @@ Ozeki Resilienceは、対応する情報を、それを生み出したシステ�
 
 ## 利用を始める
 
-**2026年12月20日、[Ozeki Resilience 0.3.11](https://wordpress.org/plugins/ozeki-resilience/) をWordPress.orgで正式公開しました。**
+**[Ozeki Resilience 0.3.12](https://wordpress.org/plugins/ozeki-resilience/) をWordPress.orgで正式公開しました。**
 
-[プラグインZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.11.zip) ・ [再構築実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.11/ozeki-resilience-worker-0.3.11.tar.gz) ・ [GitHub正式リリースと照合用ハッシュ](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.11)
+[プラグインZIP](https://downloads.wordpress.org/plugin/ozeki-resilience.0.3.12.zip) ・ [再構築実行器](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/download/v0.3.12/ozeki-resilience-worker-0.3.12.tar.gz) ・ [GitHub正式リリースと照合用ハッシュ](https://github.com/ozekihiroshi/ozeki-wordpress-resilience/releases/tag/v0.3.12)
 
 1. プラグインZIPを導入します。再構築時は[実行器のガイド](packages/markdown-m1/docs/construction-operation-guide-ja.md)に従い、同じ版の実行器を非公開の復旧先でWeb公開領域の外に展開してください。
 2. [導入・復旧ガイド](packages/markdown-m1/docs/user-guide-ja.md)と[AWSの準備](packages/markdown-m1/docs/aws-setup-ja.md)に従って環境を整えます。
