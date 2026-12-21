@@ -94,7 +94,8 @@ $options=$clean;
 // A later operation can finish independently. Full reads still reject corruption.
 $journal=O::read();
 $anchor=['source'=>'https://example.org/','label'=>'原文'];
-foreach([$journal,array_replace($journal,['entries'=>[]])] as $view){
+foreach([$journal,array_replace($journal,['entries'=>[]]),array_replace($journal,['entries'=>[1=>'gap']]),
+         array_replace($journal,['entries'=>[1=>'last',0=>'first']]),array_replace($journal,['entries'=>['key'=>'value']])] as $view){
     $class=\OzekiResilience\M1\ConstructionContract::class;
     check($class::journalHash($view)===$class::hash($view),'Journal digest changed');
     check($class::journalHash($view,$anchor)===$class::hash(['anchor'=>$anchor,'journal'=>$view]),'Binding changed');
@@ -117,3 +118,23 @@ $past=J::mediaHistory('https://fixture.invalid');
 check(isset($past->deletedMedia[12])&&$past->media[12]['image-url:full']==='https://fixture.invalid/uploads/diagram.png','Missing deleted media identity');
 echo "PASS operation isolation, compatible digests and media history\n";
 $options=$clean;
+
+// Each critical section needs a live acquisition. A failed attempt must never release another writer's lock.
+if(!defined('DB_NAME'))define('DB_NAME','fixture');
+$previousDb=$wpdb??null;
+$wpdb=new class {
+    public string $options='fixture_options';
+    public array $calls=[];
+    public array $answers=['1','1','0','1','1'];
+    public function prepare($sql,$name){return [$sql,$name];}
+    public function get_var($query){$this->calls[]=$query;return array_shift($this->answers);}
+};
+try{
+    check(rejects(fn()=>J::exclusive(static function(){throw new RuntimeException('worker failure');})),'Exception lost');
+    check(rejects(fn()=>J::exclusive(static fn()=>true)),'Busy writer admitted');
+    check(J::exclusive(static fn()=>42)===42,'Later writer blocked');
+    $acquire='SELECT GET_LOCK(%s, 2)';$release='SELECT RELEASE_LOCK(%s)';
+    check(array_column($wpdb->calls,0)===[$acquire,$release,$acquire,$acquire,$release],'Unexpected lock sequence');
+    check(count(array_unique(array_column($wpdb->calls,1)))===1,'Lock ownership key changed');
+}finally{$wpdb=$previousDb;}
+echo "PASS live acquisition, bounded contention, exception release and retry\n";

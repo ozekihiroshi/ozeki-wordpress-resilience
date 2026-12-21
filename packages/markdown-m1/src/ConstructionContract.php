@@ -76,7 +76,7 @@ final class ConstructionContract {
     }
     /** Same bytes as the original JSON digest, with only one encoded entry in memory. */
     public static function journalHash(array $journal,?array $anchor=null): string {
-        if(array_keys($journal)!==['schema','source','entries']||!array_is_list($journal['entries'])){
+        if(array_keys($journal)!==['schema','source','entries']||$journal['entries']!==array_values($journal['entries'])){
             return self::hash($anchor===null?$journal:['anchor'=>$anchor,'journal'=>$journal]);
         }
         $ctx=hash_init('sha256');
