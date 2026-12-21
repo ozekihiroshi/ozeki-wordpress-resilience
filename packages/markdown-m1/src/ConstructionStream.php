@@ -17,13 +17,16 @@ final class ConstructionStream {
     }
     public static function key(string $base): string {return $base.(self::id()===''?'':'_'.self::id());}
     public static function restart(): void {
+        ConstructionJournal::exclusive(static function(){self::switchStream();});
+    }
+    private static function switchStream(): void {
         $lock=self::KEY.'_lock';$owner=wp_generate_uuid4();
         if(!add_option($lock,$owner,'',false))throw new \RuntimeException('Stream change already running');
         try {
             $config=(array)get_option('ozeki_resilience_m1_config',[]);
             if(($config['setup_role']??'source')!=='source')throw new \RuntimeException('A recovery destination does not start source recording streams');
             if(RecordingState::recording())throw new \RuntimeException('Pause protection before starting a new initial save');
-            foreach([ConstructionOperations::KEY.'_lock',ConstructionPreservation::key().'_lock',ConstructionPreservation::key().'_capture'] as $key)
+            foreach([ConstructionPreservation::key().'_lock',ConstructionPreservation::key().'_capture'] as $key)
                 if(get_option($key,null)!==null)throw new \RuntimeException('Inspect the running or interrupted operation before changing streams');
             $old=self::id();$next=bin2hex(random_bytes(16));
             $record=['previous'=>$old,'stream'=>$next,'at'=>gmdate('c'),'actor'=>get_current_user_id()];

@@ -42,6 +42,9 @@ foreach($originals as $key=>$value)check($memory->objects[$key]===$value,'Origin
 foreach(['ja','en_US'] as $locale){$GLOBALS['test_locale']=$locale;check(T::label('busy')!=='busy'&&T::label('storage_error')!=='storage_error','Translation missing');}
 foreach(['ja','en_US'] as $locale){
  $GLOBALS['test_locale']=$locale;$text=A::preservationText($s->status());
+ $gapText=A::preservationText(['state'=>'gap','transfer'=>'confirmed']);
+ check(str_contains($gapText,$locale==='ja'?'未記録の変更':'Changes are missing')&&str_contains($gapText,$locale==='ja'?'新しい初回保存':'new initial save'),'Gap or recovery instruction missing');
+ check(!str_contains($gapText,$locale==='ja'?'現在の記録範囲は保存先で確定':'Current recorded range is confirmed'),'Gap shown as complete');
  check(!str_contains($text,$locale==='ja'?'転送待ち':'pending'),'Confirmed range also shown as pending');
  ob_start();T::render(T::recent());$html=ob_get_clean();
  check(str_contains($text,$locale==='ja'?'現在の記録範囲は保存先で確定':'Current recorded range is confirmed'),'Current state absent');
@@ -49,6 +52,17 @@ foreach(['ja','en_US'] as $locale){
 }
 $_POST=['operation'=>'flush'];try{A::action();}catch(LogicException $e){check($e->getMessage()==='redirect','Unexpected redirect');}
 check(T::recent()[0]['trigger']==='manual'&&T::recent()[0]['state']==='succeeded','Manual entry bypassed recording');
+// REST normalizes an angle to float. The stored JSON represents 90.0 as 90.
+$same=new ReflectionMethod(P::class,'sameObservation');
+foreach([91,90.5,'90',null,false] as $different)check(!$same->invoke(null,['angle'=>90.0],['angle'=>$different]),'Changed angle accepted');
+$angle=['src'=>'https://fixture.invalid/x.png','modifiers'=>[['type'=>'rotate','args'=>['angle'=>90.0]]]];
+$edit=O::begin('rest',['method'=>'POST','route'=>'/wp/v2/media/12/edit','body'=>$angle]);
+O::finish($edit,['response'=>['id'=>31],'reference_values'=>['image-url:full'=>'https://fixture.invalid/edited.png']]);
+$s->flush();
+$follow=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/pages','body'=>['title'=>'After image edit']]);
+O::finish($follow,['response'=>['id'=>32]]);
+check($s->flush()['through']===$follow,'Integral REST number blocked next transfer');
+check(O::read()['entries'][$edit-1]['input']['body']===$angle,'REST input rewritten');
 // Real nested calls reproduce cron/manual overlap without threads or S3.
 $nested=new class extends ConstructionMemory {
  public bool $inject=false;

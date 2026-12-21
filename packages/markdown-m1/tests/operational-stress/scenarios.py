@@ -504,6 +504,14 @@ def run_p2_alternate_paths(lab) -> dict:
 
     results['p2_8_plugin_temporarily_disabled'] = evaluate_case('Edit published page while Resilience is temporarily disabled', p2_8_plugin_temporarily_disabled)
 
+    # MU fixture bypasses the normal plugin loader. Exercise its registered
+    # deactivation callback separately, retaining the no-hook control above.
+    def p2_8_deactivation_event():
+        lab.wp('eval', "do_action('deactivate_'.plugin_basename('/tmp/product/ozeki-wordpress-resilience.php'),false);")
+        return p2_8_plugin_temporarily_disabled()
+
+    results['p2_8_deactivation_event'] = evaluate_case('Deactivation hook, then unmonitored edit', p2_8_deactivation_event)
+
     silent_misses = [k for k, v in results.items() if v['verdict'] == 'SILENT_MISS']
     detected_gaps = [k for k, v in results.items() if v['verdict'] == 'DETECTED_AS_GAP']
     recorded_ops = [k for k, v in results.items() if v['verdict'] == 'RECORDED']
@@ -634,6 +642,10 @@ def run_p3_journal_scaling(lab) -> dict:
 # ---------------------------------------------------------------------------
 def run_p4_fault_and_misuse(lab) -> dict:
     out = {}
+
+    # Exit inside the critical section without running its finally clause.
+    lab.wp('eval', r"OzekiResilience\M1\ConstructionJournal::exclusive(static function(){echo 'held';exit;});")
+    out['p4_session_release'] = lab.wp('eval', r"echo OzekiResilience\M1\ConstructionJournal::exclusive(static fn()=>'released');").strip()
 
     # P4-a: Stuck journal writer lock (simulates PHP SIGKILL / OOM before finally).
     lab.initialize_and_protect()

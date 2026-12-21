@@ -269,18 +269,33 @@ def run_p5_misuse_and_ops(lab) -> dict:
             return {'image_editor_supported': False}
         before_file = lab.wp('eval', f'echo get_attached_file({media_id});').strip()
         before_j = lab.journal_summary()['counts']['total']
-        err = None
-        edited = None
+        route = f'media/{media_id}/edit'
+        rotate = {'modifiers': [{'type': 'rotate', 'args': {'angle': 90}}]}
         try:
-            edited = c.rest(f'media/{media_id}/edit', {'modifiers': [{'type': 'rotate', 'args': {'angle': 90}}]})
-        except Exception as exc:
-            err = str(exc)
-        after_file = lab.wp('eval', f'echo get_attached_file({media_id});').strip()
-        after_j = lab.journal_summary()['counts']['total']
+            c.rest(route, rotate)
+        except urllib.error.HTTPError as exc:
+            rejection = json.loads(exc.read())
+            if exc.code != 400 or rejection.get('code') != 'rest_missing_callback_param' or 'src' not in rejection['data']['params']:
+                raise
+        else:
+            raise AssertionError('edit without src unexpectedly succeeded')
+        if lab.journal_summary()['counts']['total'] != before_j:
+            raise AssertionError('Rejected edit was recorded')
+        edited = c.rest(route, dict(rotate, src=img_media['source_url']))
+        new_id = int(edited['id'])
+        after_file = lab.wp('eval', f'echo get_attached_file({new_id});').strip()
+        size = lab.wp('eval', f'echo implode("x",array_slice(getimagesize(get_attached_file({new_id})),0,2));').strip()
+        journal = lab.journal_summary()
+        after_j = journal['counts']['total']
         st = lab.preservation_status()
+        if (new_id == media_id or before_file == after_file or size != '16x32'
+                or after_j != before_j + 1 or journal['counts']['registered'] != after_j or st['gap']):
+            raise AssertionError(f'Unexpected image edit result {new_id}, {size}, {journal["counts"]}, {st["gap"]}')
         return {
             'image_editor_supported': True,
-            'rest_error': err,
+            'missing_src_error': rejection['code'],
+            'source_id': media_id, 'edited_id': new_id, 'edited_size': size,
+            'rest_error': None,
             'file_changed': before_file != after_file,
             'before_file': before_file,
             'after_file': after_file,

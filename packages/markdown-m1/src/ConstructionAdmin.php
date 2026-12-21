@@ -139,6 +139,9 @@ final class ConstructionAdmin {
     }
     /** The activity log never decides the current storage status. */
     public static function preservationText(array $status): string {
+        if($status['state']==='gap'&&$status['transfer']==='confirmed'){
+            return SetupReadiness::text('Recorded items transferred. Changes are missing. Pause edits and start a new initial save.','記録済みの分は転送済みですが、未記録の変更があります。編集を一時中断し、新しい初回保存を開始してください。');
+        }
         return SetupReadiness::text('Local journal: ','操作記録：').self::stateText($status['state'])
             .' / '.SetupReadiness::text('Storage: ','保存先：').self::stateText($status['transfer']);
     }
