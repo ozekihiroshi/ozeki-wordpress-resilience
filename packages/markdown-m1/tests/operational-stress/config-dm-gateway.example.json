@@ -1,0 +1,48 @@
+{
+  "docker": [
+    "/srv/dm-laravel-clone-20261116/docker/docker",
+    "-H",
+    "unix:///srv/dm-laravel-clone-20261116/docker.sock"
+  ],
+  "web_image": "wordpress:php8.3-apache",
+  "db_image": "mariadb:10.11",
+  "wp_cli": "/srv/dm-recovery-gateway-20261116/software/wp.phar",
+  "cgroup_parent": "owrsim.slice",
+  "db_memory": "192m",
+  "web_memory": "256m",
+  "max_request_workers": 6,
+  "wordpress_archive": "/srv/dm-recovery-gateway-20261116/software/wordpress-7.1.4.tar.gz",
+  "expected_wordpress_version": "7.1.4",
+  "plugins": {
+    "acf": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/advanced-custom-fields.zip",
+      "slug": "advanced-custom-fields",
+      "version": "6.8.11"
+    },
+    "markdown": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/ozeki-markdown-documents.zip",
+      "slug": "ozeki-markdown-documents",
+      "version": "0.1.2"
+    },
+    "tablepress": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/tablepress.zip",
+      "slug": "tablepress",
+      "version": "3.4.1"
+    },
+    "contact-form-7": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/contact-form-7.zip",
+      "slug": "contact-form-7",
+      "version": "6.2.5"
+    },
+    "flamingo": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/flamingo.zip",
+      "slug": "flamingo",
+      "version": "2.6.4"
+    },
+    "wp-members": {
+      "path": "/srv/dm-recovery-gateway-20261116/software/wp-members.zip",
+      "slug": "wp-members",
+      "version": "3.5.8.3"
+    }
+  }
+}
