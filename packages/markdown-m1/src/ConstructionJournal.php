@@ -36,11 +36,15 @@ final class ConstructionJournal {
         }
         // One lock per site's options table. Connection loss releases it.
         $name='ozeki_resilience_'.substr(hash('sha256',DB_NAME.'/'.$wpdb->options),0,40);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only a live GET_LOCK on this DB connection can acquire ownership; a cached success would admit concurrent writers.
         if((string)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)',$name))!=='1'){
             throw new \RuntimeException('Construction writer unavailable');
         }
         try{return $fn();}
-        finally{$wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$name));}
+        finally{
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- RELEASE_LOCK must execute on the owning connection for every acquisition, including exceptional exits.
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$name));
+        }
     }
     public static function gap(string $reason,array $identity=[]): void {
         $record=static function()use($reason,$identity){

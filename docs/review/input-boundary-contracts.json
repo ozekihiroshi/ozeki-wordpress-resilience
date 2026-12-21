@@ -2659,6 +2659,28 @@
         "packages/markdown-m1/tests/construction-persistence.php",
         "packages/markdown-m1/tests/operational-stress/scenarios.py"
       ]
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionJournal.php::exclusive",
+      "sha256": "b48d634cfff2ee81bce681fba2dd5453170885ad6e23ef4cde002bd2d1de904a",
+      "status": "reviewed",
+      "purpose": "DB名とoptionsテーブルから固定長のロック名を生成しprepareで渡す。GET_LOCKとRELEASE_LOCKは接続状態を変更するためキャッシュ不可。取得成功時のみfinallyで解放し、競合後も再取得する。抑制はこの2文のDirectQueryとNoCachingだけ。",
+      "criteria": [
+        "R3",
+        "R7",
+        "R8"
+      ],
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionJournal.php::exclusive",
+          "sha256": "b48d634cfff2ee81bce681fba2dd5453170885ad6e23ef4cde002bd2d1de904a"
+        }
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/construction-persistence.php",
+        "packages/markdown-m1/tests/operational-stress/scenarios.py"
+      ]
     }
   ],
   "fields": {
@@ -2940,7 +2962,7 @@
     "packages/markdown-m1/tests/admin-intent-controls.php": "ac5d981d94f460e45de45d8fd0d222326837c2ef1523ed995e4b1b6fa0a59793",
     "packages/markdown-m1/tests/construction-management/managed-bridge.py": "89039dc61b591962c9691127fd1f000a985d107124dff9f41e94af3d78c42b20",
     "packages/markdown-m1/tests/construction-management/operational-check.py": "368c3f32b8a00e02eac60e89151af79f0374bbebe55a95319a7acb5969dfd0f0",
-    "packages/markdown-m1/tests/construction-persistence.php": "1a5eab3cf7c8bfcc78c059318955132f2932ffee4b310c9d10c7124d3b809503",
+    "packages/markdown-m1/tests/construction-persistence.php": "8f9077e14d5d2e7d6c7e0363d6a11f5307150ad3bcac241f53f56e53bc6dd0df",
     "packages/markdown-m1/tests/operational-stress/scenarios.py": "9623fdc15b5443980cca88ba69b1391cb84d7c22b30564823c19be272d9dff17"
   },
   "supporting_files": {
