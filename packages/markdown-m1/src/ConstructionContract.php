@@ -74,5 +74,21 @@ final class ConstructionContract {
         $id=$contract['output_type']==='table'?(string)$id:(int)$id;
         return [['type'=>$contract['output_type'],'id'=>$id]];
     }
+    /** Same bytes as the original JSON digest, with only one encoded entry in memory. */
+    public static function journalHash(array $journal,?array $anchor=null): string {
+        if(array_keys($journal)!==['schema','source','entries']||!array_is_list($journal['entries'])){
+            return self::hash($anchor===null?$journal:['anchor'=>$anchor,'journal'=>$journal]);
+        }
+        $ctx=hash_init('sha256');
+        if($anchor!==null)hash_update($ctx,'{"anchor":'.wp_json_encode($anchor).',"journal":');
+        $entries=$journal['entries'];$journal['entries']=[];
+        hash_update($ctx,substr(wp_json_encode($journal),0,-2));
+        foreach($entries as $i=>$entry){
+            if($i)hash_update($ctx,',');
+            hash_update($ctx,wp_json_encode($entry));
+        }
+        hash_update($ctx,$anchor===null?']}':']}}');
+        return hash_final($ctx);
+    }
     public static function hash(array $value): string {return hash('sha256',wp_json_encode($value));}
 }

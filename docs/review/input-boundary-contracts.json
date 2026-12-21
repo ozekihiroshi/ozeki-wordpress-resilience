@@ -485,7 +485,7 @@
       "unit": "packages/markdown-m1/src/ConstructionAdmin.php::page",
       "sha256": "a4121b5ef3e96f36417a94d77248df0401f878129c4052358da2cd9484140f8f",
       "status": "reviewed",
-      "purpose": "Follow-up U12: Follow-up limited checks passed; see boundary-followup-results-20261207.md for exact scope and exceptions.",
+      "purpose": "Follow-up U12: Follow-up limited checks passed; see boundary-followup-results-20261207.md for exact scope and exceptions. 欠落時は転送完了と区別し新しい初回保存を案内。",
       "criteria": [
         "R6"
       ],
@@ -501,15 +501,15 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionAdmin.php::preservationText",
-          "sha256": "a0c593d0de440600adac70d6a2afbd4cc715334c7466e7b811750ece6e52028a"
+          "sha256": "596211083abd02cf494f002fd522332489e16e17c33933623b0975e6aa4001bd"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionPreservation.php::status",
-          "sha256": "933c2ee2492ddc8c303ab2512dea766a279cc182dfeb0b2ec510f7dfe90fad7b"
+          "sha256": "6fe5400b33fa872d762d98460bd2ef52d9b6741397b15d696f6c1006aa6b5bc9"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionJournal.php::status",
-          "sha256": "896de3ca67ca77b1ca3f97e96b8fe468b96c232afbfaae5919a01ffa0f9274a5"
+          "sha256": "613639abd6cdf7b2ef77f4586666527caa685b5fede8274359bd818aae6fdded"
         }
       ],
       "tests": [
@@ -731,7 +731,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionJournal.php::gap",
-          "sha256": "ec1c90961a4ea8920eb8c816660cfbd3e957eb03eb690ddc611f07834028fd73"
+          "sha256": "1e930ea7b03132bc6bddebb04bee1ed1dd8b7708b71f106f878a73f043908929"
         }
       ],
       "tests": [
@@ -740,9 +740,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-      "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f",
+      "sha256": "5536fdd7e5cc7fee9acac157ba745389745342059b86ee6417a026205232d433",
       "status": "reviewed",
-      "purpose": "RESTはpermission後のdispatch、管理操作はnonce成功通知。ACF boolean sentinelは文字列入力扱いせず追加のaction/権限確認に接続。 認証済み操作内の書込み前後を対にし、受理された素材と通知順を区別。",
+      "purpose": "RESTはpermission後のdispatch、管理操作はnonce成功通知。ACF boolean sentinelは文字列入力扱いせず追加のaction/権限確認に接続。 認証済み操作内の書込み前後を対にし、受理された素材と通知順を区別。 表ID変更と無効化イベントは保護元での欠落検出に使用。イベントを通さない停止は検知不能。",
       "criteria": [
         "R1",
         "R2",
@@ -754,14 +754,15 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
+          "sha256": "5536fdd7e5cc7fee9acac157ba745389745342059b86ee6417a026205232d433"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-recording-boundary.php",
         "packages/markdown-m1/tests/construction-input-boundary.php",
         "packages/markdown-m1/tests/construction-follow/combined-operations.py",
-        "packages/markdown-m1/tests/construction-management/upload-continuation.py"
+        "packages/markdown-m1/tests/construction-management/upload-continuation.py",
+        "packages/markdown-m1/tests/operational-stress/scenarios.py"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -812,9 +813,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionCapture.php::importCompleted",
-      "sha256": "d8fab4bfc1f6e1568931effeb7c04f5392b41caf90700bc461e9188827cdee7f",
+      "sha256": "4a9343bda0f4db277d299cceb7a4841c2625d96d76518ff591b1109b6a55e3f0",
       "status": "reviewed",
-      "purpose": "Follow-up U20: Follow-up limited checks passed; see boundary-followup-results-20261207.md for exact scope and exceptions. ACFの取込ファイルと完了通知のグループキー集合を照合。",
+      "purpose": "Follow-up U20: Follow-up limited checks passed; see boundary-followup-results-20261207.md for exact scope and exceptions. ACFの取込ファイルと完了通知のグループキー集合を照合。 ACF取込は保留中の入力または同じ操作番号の検証済み入力を使い、グループキーを照合。",
       "criteria": [
         "R3",
         "R5"
@@ -823,7 +824,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::importCompleted",
-          "sha256": "d8fab4bfc1f6e1568931effeb7c04f5392b41caf90700bc461e9188827cdee7f"
+          "sha256": "4a9343bda0f4db277d299cceb7a4841c2625d96d76518ff591b1109b6a55e3f0"
         }
       ],
       "tests": [
@@ -1041,7 +1042,7 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionOperations.php::begin",
-          "sha256": "70c57ea6bf9d7c0f19ed85a4b653137b81baaecb633716bf7003f4c9e7c05a6b"
+          "sha256": "1a07a6903f7c57dfba0210dbfc82a479fbdec4a2ea4abaaa1aecd6e6064eed3c"
         },
         {
           "unit": "packages/markdown-m1/src/ReceiptMaterials.php::validate",
@@ -1499,9 +1500,9 @@
     },
     {
       "unit": "packages/markdown-m1/src/ConstructionTransfer.php::load",
-      "sha256": "b88598025f2311173d61ee6de324140c0fe428bbb3d82d6fef74b8faaac627c4",
+      "sha256": "942524a2edbd57e9a10c04cfc8345316bc184be9ede03de6cebaa5a3189f02d3",
       "status": "reviewed",
-      "purpose": "入口参照の厳密形式、固定version/hash、schema、順序/source/anchorを確認。利用不能資源は別結果にし原本は変えない。",
+      "purpose": "入口参照の厳密形式、固定version/hash、schema、順序/source/anchorを確認。利用不能資源は別結果にし原本は変えない。 画像引数は入力と厳密一致する場合だけ共有し、保存物を変更しない。",
       "criteria": [
         "R3",
         "R5"
@@ -1510,13 +1511,14 @@
       "evidence": [
         {
           "unit": "packages/markdown-m1/src/ConstructionTransfer.php::load",
-          "sha256": "b88598025f2311173d61ee6de324140c0fe428bbb3d82d6fef74b8faaac627c4"
+          "sha256": "942524a2edbd57e9a10c04cfc8345316bc184be9ede03de6cebaa5a3189f02d3"
         }
       ],
       "tests": [
         "packages/markdown-m1/tests/construction-management.php",
         "packages/markdown-m1/tests/construction-continuation.php",
-        "packages/markdown-m1/tests/construction-reference-review.php"
+        "packages/markdown-m1/tests/construction-reference-review.php",
+        "packages/markdown-m1/tests/construction-transfer-attempts.php"
       ],
       "assessment": {
         "date": "2026-12-07",
@@ -2491,7 +2493,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
+          "sha256": "5536fdd7e5cc7fee9acac157ba745389745342059b86ee6417a026205232d433"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
@@ -2527,7 +2529,7 @@
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::boot",
-          "sha256": "6f9a922630b97ad779ffc43f8d9ea0d6224846cb7c2f470305545a981977031f"
+          "sha256": "5536fdd7e5cc7fee9acac157ba745389745342059b86ee6417a026205232d433"
         },
         {
           "unit": "packages/markdown-m1/src/ConstructionCapture.php::adminBefore",
@@ -2636,6 +2638,27 @@
         "packages/markdown-m1/tests/construction-follow/combined-operations.py"
       ],
       "sha256": "a38401423519bbed6ce304819dbf5ed88a91cc322647f3d00279396879447276"
+    },
+    {
+      "unit": "packages/markdown-m1/src/ConstructionJournal.php::status",
+      "sha256": "613639abd6cdf7b2ef77f4586666527caa685b5fede8274359bd818aae6fdded",
+      "status": "reviewed",
+      "purpose": "GLOBALS は WordPress DB 接続の options プロパティの有無だけを参照。リクエスト値を取得しない。旧ロックを消さず、欠落や未確定を区別。",
+      "criteria": [
+        "R1",
+        "R7"
+      ],
+      "questions": [],
+      "evidence": [
+        {
+          "unit": "packages/markdown-m1/src/ConstructionJournal.php::status",
+          "sha256": "613639abd6cdf7b2ef77f4586666527caa685b5fede8274359bd818aae6fdded"
+        }
+      ],
+      "tests": [
+        "packages/markdown-m1/tests/construction-persistence.php",
+        "packages/markdown-m1/tests/operational-stress/scenarios.py"
+      ]
     }
   ],
   "fields": {
@@ -2897,7 +2920,7 @@
     "packages/markdown-m1/tests/member-reference-contract.php": "f35a4daf6f7f0f46d133efb62f03a3fa26de5cc38cd294a1945644caec79fd3f",
     "packages/markdown-m1/tests/current-reference-contract.php": "7072e9022f2db6af7509d5d6ad56c8894d6b3151d289020a2b7dce1fefea1302",
     "packages/markdown-m1/tests/construction-continuation.php": "630347c429148ac2a7ec20ebdc2847811f93597c91fbbaaf6af00ad33706d263",
-    "packages/markdown-m1/tests/construction-transfer-attempts.php": "f4e8c015f7de10e902a05c0ca731eca07b4a4aabd1dc7722c111b6db16193c26",
+    "packages/markdown-m1/tests/construction-transfer-attempts.php": "4a92d7668a96d58db31c309a2e05cc5f00262ac94894bb101890da115f676b23",
     "packages/markdown-m1/tests/construction-dependencies.php": "4d243cfbf7f43139262606a79c6e3d9fd4638ea6034964a6a48fb564675562ac",
     "packages/markdown-m1/tests/pure-url-boundary.php": "257e502fc7b9568fa4e3d81f816931940787ef34dcaaed200e777b9adbb88f7c",
     "packages/markdown-m1/tests/recording-state.php": "e36a55115da43af4f59b947d6bc8c5ed478d0c33ea3875d3d0c7a55f342f5bc6",
@@ -2916,7 +2939,9 @@
     "packages/markdown-m1/tests/save-outcome.php": "1b23f80b7204b6dd5673af9d356153ef04608c18f2e5aa5dc545d9b7c9f89c33",
     "packages/markdown-m1/tests/admin-intent-controls.php": "ac5d981d94f460e45de45d8fd0d222326837c2ef1523ed995e4b1b6fa0a59793",
     "packages/markdown-m1/tests/construction-management/managed-bridge.py": "89039dc61b591962c9691127fd1f000a985d107124dff9f41e94af3d78c42b20",
-    "packages/markdown-m1/tests/construction-management/operational-check.py": "368c3f32b8a00e02eac60e89151af79f0374bbebe55a95319a7acb5969dfd0f0"
+    "packages/markdown-m1/tests/construction-management/operational-check.py": "368c3f32b8a00e02eac60e89151af79f0374bbebe55a95319a7acb5969dfd0f0",
+    "packages/markdown-m1/tests/construction-persistence.php": "1a5eab3cf7c8bfcc78c059318955132f2932ffee4b310c9d10c7124d3b809503",
+    "packages/markdown-m1/tests/operational-stress/scenarios.py": "9623fdc15b5443980cca88ba69b1391cb84d7c22b30564823c19be272d9dff17"
   },
   "supporting_files": {
     "packages/markdown-m1/src/construction-policy.json": "479c1e2642b6be3f070314d0cfbdcdb67658b8482207c9576cde9a849dd2b1b1",

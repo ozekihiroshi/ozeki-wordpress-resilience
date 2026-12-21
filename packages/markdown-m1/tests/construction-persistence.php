@@ -90,3 +90,30 @@ $options=$complete;
 echo "PASS immutable start, accepted material and separate completion\n";
 
 $options=$clean;
+
+// A later operation can finish independently. Full reads still reject corruption.
+$journal=O::read();
+$anchor=['source'=>'https://example.org/','label'=>'原文'];
+foreach([$journal,array_replace($journal,['entries'=>[]])] as $view){
+    $class=\OzekiResilience\M1\ConstructionContract::class;
+    check($class::journalHash($view)===$class::hash($view),'Journal digest changed');
+    check($class::journalHash($view,$anchor)===$class::hash(['anchor'=>$anchor,'journal'=>$view]),'Binding changed');
+}
+unset($options[J::key().'_input_1']);
+$n=O::begin('rest',['actor'=>7,'route'=>'/wp/v2/posts','body'=>['title'=>'Independent']]);
+O::finish($n,['response'=>['id'=>132]]);
+check(J::entry($n)['state']==='registered'&&rejects(fn()=>O::read()),'Old corruption hidden or new save blocked');
+$options=$clean;
+
+$upload=['base64'=>base64_encode('synthetic'),'content_type'=>'image/png','content_disposition'=>'attachment; filename="diagram.png"'];
+$n=O::begin('rest',['route'=>'/wp/v2/media','body'=>[],'upload'=>$upload]);
+O::finish($n,['response'=>['id'=>12],'reference_values'=>['image-url:full'=>'https://fixture.invalid/uploads/diagram.png']]);
+$local=$options[J::key().'_input_'.$n];
+check($local['media_arguments_from_input']===true&&$local['contract']['arguments']===null,'Small upload duplicated');
+check(J::entry($n)['contract']['arguments']===$upload,'Media arguments changed');
+$m=O::begin('rest',['method'=>'DELETE','route'=>'/wp/v2/media/12','body'=>[],'query'=>['force'=>'true']]);
+O::finish($m,['response'=>['deleted'=>true,'previous'=>['id'=>12]]]);
+$past=J::mediaHistory('https://fixture.invalid');
+check(isset($past->deletedMedia[12])&&$past->media[12]['image-url:full']==='https://fixture.invalid/uploads/diagram.png','Missing deleted media identity');
+echo "PASS operation isolation, compatible digests and media history\n";
+$options=$clean;

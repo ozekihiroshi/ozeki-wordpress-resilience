@@ -65,7 +65,7 @@ final class ConstructionReferenceReview {
         return $e;
     }
     public static function binding(array $packet,array $journal): string {
-        return ConstructionContract::hash(['anchor'=>$packet['construction_anchor'],'journal'=>$journal]);
+        return ConstructionContract::journalHash($journal,$packet['construction_anchor']);
     }
     private static function refs(array $c): array {
         $r=array_merge($c['references']??[],$c['spans']??[]);

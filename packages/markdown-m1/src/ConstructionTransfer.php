@@ -16,7 +16,7 @@ final class ConstructionTransfer {
             ||!is_string($ref['sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$ref['sha256']))throw new \RuntimeException('Invalid construction commit reference');
         return ['key'=>$ref['key'],'version'=>$ref['version'],'sha256'=>$ref['sha256']];
     }
-    public function flush(array $packet,array $journal): array {
+    public function flush(array $packet,array $journal,?array &$verified=null): array {
         ConstructionOperations::afterInitialSave($packet['construction_anchor'],$packet['manifest'],$packet['files'],$journal,true);
         $base='construction-experiment/'.hash('sha256',Store::json($packet['construction_anchor'])).'/';
         $files=[];
@@ -44,9 +44,9 @@ final class ConstructionTransfer {
         $review=ConstructionReferenceReview::run($packet,$journal);
         $reviewRef=$this->store->put($base.'reference-reviews/'.hash('sha256',Store::json($review)).'.json',Store::json($review),'application/json');
         if($this->store->get($reviewRef)!==Store::json($review))throw new \RuntimeException('Reference review read-back differs');
-        $commit=['schema'=>'owr-construction-commit-experiment-3','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source'],'reference_review'=>$reviewRef,'interruptions'=>get_option(ConstructionJournal::key().'_gap',null)];
+        $commit=['schema'=>'owr-construction-commit-experiment-3','initial'=>$initialRef,'operations'=>$refs,'source'=>$journal['source'],'reference_review'=>$reviewRef,'interruptions'=>ConstructionJournal::fresh(ConstructionJournal::key().'_gap')];
         $ref=$this->store->put($base.'commits/'.hash('sha256',Store::json($commit)).'.json',Store::json($commit),'application/json');
-        $this->load($ref);return $ref;
+        $verified=$this->load($ref);return $ref;
     }
     public function load(array $ref,bool $allowUnavailableAssets=false): array {
         $ref=self::reference($ref);
@@ -69,6 +69,9 @@ final class ConstructionTransfer {
             $row=json_decode($this->store->get($op),true,512,JSON_THROW_ON_ERROR);
             if(($row['schema']??'')!=='owr-construction-history-experiment-1'||$row['sequence']!==$index+1||$row['source']!==$c['source'])throw new \RuntimeException('Operation history gap');
             $e=json_decode($this->store->get($row['original']),true,512,JSON_THROW_ON_ERROR);
+            // Share identical decoded values without altering stored bytes.
+            if(($e['contract']['endpoint']??null)==='wordpress.media-upload'&&isset($e['input']['upload']['base64'])
+                && $e['contract']['arguments']===$e['input']['upload'])$e['contract']['arguments']=$e['input']['upload'];
             if($e['sequence']!==$row['sequence'])throw new \RuntimeException('Operation identity mismatch');$j['entries'][]=$e;
             }catch(\Throwable $e){$unavailable[]=['target'=>'operation:'.($index+1),'reason'=>'saved_operation_unavailable','next_action'=>'check_reader_access_and_saved_object'];}
         }

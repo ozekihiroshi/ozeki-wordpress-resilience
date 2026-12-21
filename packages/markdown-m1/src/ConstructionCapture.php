@@ -466,6 +466,14 @@ final class ConstructionCapture {
     }
     public function boot(): void {
         if(self::$booted)return;self::$booted=true;
+        add_action('tablepress_event_changed_table_id',function($new,$old){
+            $this->effect('table-id-change',['old_id'=>(string)$old,'new_id'=>(string)$new]);
+        },PHP_INT_MAX,2);
+        if(function_exists('register_deactivation_hook')){
+            register_deactivation_hook(dirname(__DIR__).'/ozeki-wordpress-resilience.php',function(){
+                $this->effect('monitoring-paused',[]);
+            });
+        }
         // WordPress calls this only AFTER the endpoint's permission callback.
         add_filter('rest_dispatch_request',$this->guarded('restDispatch'),PHP_INT_MAX,4);
         add_filter('rest_request_after_callbacks',$this->guarded('restAfter'),PHP_INT_MAX,3);
@@ -604,7 +612,7 @@ final class ConstructionCapture {
     }
     private function importCompleted(): bool {
         if(!$this->importedGroups||$this->active===null)return false;
-        $i=$this->pendingInput??ConstructionOperations::read()['entries'][$this->active-1]['input'];
+        $i=$this->pendingInput??ConstructionJournal::entry($this->active)['input'];
         if(($i['query']['page']??'')!=='acf-tools'||($i['body']['import_type']??'')!=='json')return false;
         $raw=base64_decode($i['files']['acf_import_file']['base64']??'',true);
         $groups=$raw===false?null:json_decode($raw,true);if(!is_array($groups)||!$groups)return false;

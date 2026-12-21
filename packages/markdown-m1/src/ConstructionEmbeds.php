@@ -71,7 +71,7 @@ final class ConstructionEmbeds {
         // A deleted asset has no current WordPress row. Keep its explicitly
         // recorded tombstone, never historical live URLs over current values.
         if(!$offline&&$context===null&&!self::$sourceContext&&class_exists(ConstructionOperations::class)){
-            $past=(new ReferenceState($sourceUrl))->applyOperations(ConstructionOperations::read()['entries']??[]);
+            $past=ConstructionJournal::mediaHistory($sourceUrl);
             foreach($past->deletedMedia as $id=>$yes)if(!isset($media[$id])){
                 $deleted[$id]=true;$media[$id]=$past->media[$id]??[];
             }
